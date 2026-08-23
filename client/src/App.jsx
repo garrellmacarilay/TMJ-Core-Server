@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './lib/supabase'
+import Login from './components/Login'
 
 function App() {
+  const [session, setSession] = useState(null)
+  const [loadingSession, setLoadingSession] = useState(true)
   const [message, setMessage] = useState('')
   const [supabaseStatus, setSupabaseStatus] = useState({
     server: { connected: null, data: null },
@@ -9,13 +12,24 @@ function App() {
   })
 
   useEffect(() => {
-    // Fetch from Express backend
+    // 1. Check active session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session)
+      setLoadingSession(false)
+    })
+
+    // 2. Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session)
+    })
+
+    // 3. Fetch from Express backend
     fetch('/api/hello')
       .then(res => res.json())
       .then(data => setMessage(data.message))
       .catch(err => console.error('Failed to fetch:', err))
 
-    // Check Supabase via Express server
+    // 4. Check Supabase via Express server
     fetch('/api/supabase-status')
       .then(res => res.json())
       .then(data =>
@@ -31,7 +45,7 @@ function App() {
         }))
       )
 
-    // Check Supabase directly from client
+    // 5. Check Supabase directly from client
     const checkClientSupabase = async () => {
       try {
         const { data, error } = await supabase
@@ -54,7 +68,13 @@ function App() {
       }
     }
     checkClientSupabase()
+
+    return () => subscription.unsubscribe()
   }, [])
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
+  }
 
   const StatusBadge = ({ connected, label }) => (
     <span
@@ -102,12 +122,58 @@ function App() {
     </span>
   )
 
+  if (loadingSession) {
+    return (
+      <div style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', fontFamily: 'sans-serif' }}>
+        <p style={{ color: '#666', fontSize: '1.1rem' }}>Loading session...</p>
+      </div>
+    )
+  }
+
+  // Show Login page if user is not authenticated
+  if (!session) {
+    return <Login onLoginSuccess={(user) => setSession({ user })} />
+  }
+
+  // Show Dashboard if authenticated
   return (
-    <div style={{ padding: '2rem', fontFamily: 'sans-serif' }}>
-      <h1>TMJ App</h1>
-      <p>
-        Backend says: <strong>{message || 'Loading...'}</strong>
-      </p>
+    <div style={{ padding: '2rem', fontFamily: 'sans-serif', maxWidth: '800px', margin: '0 auto' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #eee', paddingBottom: '1rem', marginBottom: '2rem' }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: '1.8rem', color: '#111' }}>TMJ Dashboard</h1>
+          <p style={{ margin: '0.2rem 0 0 0', color: '#666', fontSize: '0.9rem' }}>Welcome, <strong>{session.user.email}</strong></p>
+        </div>
+        <button
+          onClick={handleLogout}
+          style={{
+            backgroundColor: '#fff',
+            color: '#dc3545',
+            border: '1px solid #dc3545',
+            borderRadius: '6px',
+            padding: '0.5rem 1rem',
+            fontSize: '0.9rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            transition: 'all 0.2s',
+          }}
+          onMouseEnter={(e) => {
+            e.target.style.backgroundColor = '#dc3545'
+            e.target.style.color = '#fff'
+          }}
+          onMouseLeave={(e) => {
+            e.target.style.backgroundColor = '#fff'
+            e.target.style.color = '#dc3545'
+          }}
+        >
+          Logout
+        </button>
+      </div>
+
+      <div style={{ padding: '1.5rem', backgroundColor: '#f8f9fa', borderRadius: '8px', border: '1px solid #e9ecef', marginBottom: '1.5rem' }}>
+        <p style={{ margin: 0, fontSize: '1.1rem' }}>
+          Backend API says: <strong>{message || 'Loading...'}</strong>
+        </p>
+      </div>
 
       <div style={{ marginTop: '1.5rem' }}>
         <h2 style={{ fontSize: '1.1rem', marginBottom: '0.8rem' }}>
@@ -127,15 +193,16 @@ function App() {
         {supabaseStatus.client.connected && supabaseStatus.client.data && (
           <div
             style={{
-              marginTop: '1rem',
-              padding: '0.8rem',
-              background: '#f8f9fa',
+              marginTop: '1.5rem',
+              padding: '1rem',
+              background: '#e8f5e9',
+              border: '1px solid #c8e6c9',
               borderRadius: '8px',
-              fontSize: '0.9rem',
+              fontSize: '0.95rem',
+              color: '#2e7d32'
             }}
           >
-            <strong>Test data:</strong>{' '}
-            {supabaseStatus.client.data[0]?.message}
+            <strong>Connection verified:</strong> {supabaseStatus.client.data[0]?.message}
           </div>
         )}
       </div>
@@ -144,4 +211,3 @@ function App() {
 }
 
 export default App
-

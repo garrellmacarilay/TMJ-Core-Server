@@ -6,3 +6,339 @@ body {
   margin: 0;
   padding: 0;
 }
+
+/* ==========================================
+   Login Page Styles
+   ========================================== */
+
+.login-container {
+  display: flex;
+  min-height: 100vh;
+  width: 100vw;
+  background-color: #fff;
+  font-family: 'Inter', sans-serif;
+}
+
+.login-form-panel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem;
+  overflow-y: auto;
+  animation: fadeIn 0.6s ease-out;
+}
+
+.login-form-wrapper {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-brand-header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 3rem;
+}
+
+.login-logo-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FFD700, #FFA500);
+  border: 3px solid #2E8B57;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+.login-logo-text-inside {
+  font-family: 'Outfit', serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #D2143A;
+}
+
+.login-brand-text-container {
+  display: flex;
+  flex-direction: column;
+  font-family: 'Outfit', sans-serif;
+}
+
+.login-brand-title {
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #1a1a1a;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.login-brand-subtitle {
+  font-size: 0.72rem;
+  color: #F24E08;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.login-intro-container {
+  margin-bottom: 2rem;
+}
+
+.login-main-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.login-sub-text {
+  font-size: 0.95rem;
+  color: #6B7280;
+  margin-top: 0.4rem;
+  margin-bottom: 0;
+}
+
+.login-error-alert {
+  background-color: #FEF2F2;
+  border: 1px solid #FEE2E2;
+  color: #DC2626;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 1.5rem;
+  animation: slideIn 0.3s ease-out;
+}
+
+.login-success-alert {
+  background-color: #F0FDF4;
+  border: 1px solid #DCFCE7;
+  color: #15803D;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 1.5rem;
+  animation: slideIn 0.3s ease-out;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+
+.login-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.login-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.login-input, .login-password-input {
+  padding: 0.8rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #D1D5DB;
+  font-size: 0.95rem;
+  outline: none;
+  transition: all 0.2s;
+  font-family: 'Inter', sans-serif;
+}
+
+.login-input:focus, .login-password-input:focus {
+  border-color: #F24E08;
+  box-shadow: 0 0 0 3px rgba(242, 78, 8, 0.15);
+}
+
+.login-password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.login-password-input {
+  width: 100%;
+  padding-right: 2.8rem;
+}
+
+.login-eye-button {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.login-helper-text {
+  font-size: 0.78rem;
+  color: #9CA3AF;
+  margin-top: 0.2rem;
+}
+
+.login-remember-me-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+
+.login-checkbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid #D1D5DB;
+  cursor: pointer;
+  accent-color: #F24E08;
+}
+
+.login-checkbox-label {
+  font-size: 0.9rem;
+  color: #4B5563;
+  cursor: pointer;
+  user-select: none;
+}
+
+.login-submit-button {
+  background-color: #F24E08;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.9rem;
+  font-size: 1rem;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(242, 78, 8, 0.25);
+  transition: all 0.2s;
+  margin-top: 0.5rem;
+  font-family: 'Inter', sans-serif;
+}
+
+.login-submit-button:hover:not(:disabled) {
+  background-color: #d64104;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(242, 78, 8, 0.35);
+}
+
+.login-submit-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.login-divider-container {
+  display: flex;
+  align-items: center;
+  margin: 1.8rem 0;
+}
+
+.login-divider-line {
+  flex: 1;
+  height: 1px;
+  background-color: #E5E7EB;
+}
+
+.login-divider-text {
+  padding: 0 1rem;
+  font-size: 0.85rem;
+  color: #9CA3AF;
+  text-transform: lowercase;
+}
+
+.login-facebook-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #fff;
+  color: #F24E08;
+  border: 1px solid #F24E08;
+  border-radius: 8px;
+  padding: 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Inter', sans-serif;
+}
+
+.login-facebook-button:hover {
+  background-color: rgba(242, 78, 8, 0.05);
+}
+
+.login-visual-panel {
+  display: none;
+  flex: 1.1;
+  position: relative;
+  background-image: url('./assets/login_bg.png');
+  background-size: 200% 100%;
+  background-position: right center;
+  background-repeat: no-repeat;
+  animation: fadeIn 1s ease-out;
+}
+
+.login-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.6) 100%);
+}
+
+.login-overlay-brand {
+  position: absolute;
+  bottom: 4rem;
+  left: 4rem;
+  color: #fff;
+  z-index: 2;
+  font-family: 'Outfit', sans-serif;
+  animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.login-overlay-title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  display: block;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.login-overlay-subtitle {
+  font-size: 1.1rem;
+  color: #E5E7EB;
+  margin-top: 0.5rem;
+  display: block;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  font-weight: 400;
+}
+
+@media (min-width: 768px) {
+  .login-visual-panel {
+    display: block;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideIn {
+  from { transform: translateY(-10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
