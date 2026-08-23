@@ -279,7 +279,7 @@ body {
   display: none;
   flex: 1.1;
   position: relative;
-  background-image: url('./assets/login_bg.png');
+  background-image: url('../login_bg.png');
   background-size: 200% 100%;
   background-position: right center;
   background-repeat: no-repeat;
