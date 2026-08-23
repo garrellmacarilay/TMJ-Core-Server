@@ -1,7 +1,11 @@
-import { useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { useState, FormEvent } from 'react'
+import { supabase } from '../../../shared/config/supabase'
 
-export default function Login({ onLoginSuccess }) {
+interface LoginFormProps {
+  onLoginSuccess?: (user: unknown) => void
+}
+
+export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -10,7 +14,7 @@ export default function Login({ onLoginSuccess }) {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  const handleLogin = async (e) => {
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError('')
@@ -124,7 +128,6 @@ export default function Login({ onLoginSuccess }) {
                   aria-label="Toggle password visibility"
                 >
                   {showPassword ? (
-                    // Eye off icon
                     <svg
                       width="20"
                       height="20"
@@ -139,7 +142,6 @@ export default function Login({ onLoginSuccess }) {
                       <line x1="1" y1="1" x2="23" y2="23" />
                     </svg>
                   ) : (
-                    // Eye icon
                     <svg
                       width="20"
                       height="20"
@@ -198,7 +200,6 @@ export default function Login({ onLoginSuccess }) {
 
           {/* Social Sign-in */}
           <button onClick={handleFacebookLogin} className="login-facebook-button">
-            {/* Facebook custom brand color SVG icon */}
             <svg
               width="20"
               height="20"
