@@ -1,51 +1,51 @@
 import { useState, useEffect } from 'react'
-import { supabase } from './lib/supabase'
-import Login from './components/Login'
+import { supabase } from '../shared/config/supabase'
+import { useSession } from '../modules/auth/hooks/useSession'
+import LoginForm from '../modules/auth/components/LoginForm'
 
-function App() {
-  const [session, setSession] = useState(null)
-  const [loadingSession, setLoadingSession] = useState(true)
+interface ConnectionData {
+  id: string
+  message: string
+  created_at: string
+}
+
+interface SupabaseStatus {
+  server: { connected: boolean | null; data: ConnectionData[] | null }
+  client: { connected: boolean | null; data: ConnectionData[] | null }
+}
+
+export default function App() {
+  const { session, loading: loadingSession, setSession } = useSession()
   const [message, setMessage] = useState('')
-  const [supabaseStatus, setSupabaseStatus] = useState({
+  const [supabaseStatus, setSupabaseStatus] = useState<SupabaseStatus>({
     server: { connected: null, data: null },
     client: { connected: null, data: null },
   })
 
   useEffect(() => {
-    // 1. Check active session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session)
-      setLoadingSession(false)
-    })
-
-    // 2. Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session)
-    })
-
-    // 3. Fetch from Express backend
+    // 1. Fetch from Express backend
     fetch('/api/hello')
-      .then(res => res.json())
-      .then(data => setMessage(data.message))
-      .catch(err => console.error('Failed to fetch:', err))
+      .then((res) => res.json())
+      .then((data) => setMessage(data.message))
+      .catch((err) => console.error('Failed to fetch:', err))
 
-    // 4. Check Supabase via Express server
+    // 2. Check Supabase via Express server
     fetch('/api/supabase-status')
-      .then(res => res.json())
-      .then(data =>
-        setSupabaseStatus(prev => ({
+      .then((res) => res.json())
+      .then((data) =>
+        setSupabaseStatus((prev) => ({
           ...prev,
           server: { connected: data.connected, data: data.data },
         }))
       )
       .catch(() =>
-        setSupabaseStatus(prev => ({
+        setSupabaseStatus((prev) => ({
           ...prev,
           server: { connected: false, data: null },
         }))
       )
 
-    // 5. Check Supabase directly from client
+    // 3. Check Supabase directly from client
     const checkClientSupabase = async () => {
       try {
         const { data, error } = await supabase
@@ -53,30 +53,28 @@ function App() {
           .select('*')
           .limit(1)
 
-        setSupabaseStatus(prev => ({
+        setSupabaseStatus((prev) => ({
           ...prev,
           client: {
             connected: !error,
-            data: error ? null : data,
+            data: (error ? null : data) as ConnectionData[] | null,
           },
         }))
       } catch {
-        setSupabaseStatus(prev => ({
+        setSupabaseStatus((prev) => ({
           ...prev,
           client: { connected: false, data: null },
         }))
       }
     }
     checkClientSupabase()
-
-    return () => subscription.unsubscribe()
   }, [])
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
   }
 
-  const StatusBadge = ({ connected, label }) => (
+  const StatusBadge = ({ connected, label }: { connected: boolean | null; label: string }) => (
     <span
       style={{
         display: 'inline-flex',
@@ -90,14 +88,14 @@ function App() {
           connected === null
             ? '#f0f0f0'
             : connected
-              ? '#d4edda'
-              : '#f8d7da',
+            ? '#d4edda'
+            : '#f8d7da',
         color:
           connected === null
             ? '#666'
             : connected
-              ? '#155724'
-              : '#721c24',
+            ? '#155724'
+            : '#721c24',
       }}
     >
       <span
@@ -109,16 +107,16 @@ function App() {
             connected === null
               ? '#999'
               : connected
-                ? '#28a745'
-                : '#dc3545',
+              ? '#28a745'
+              : '#dc3545',
         }}
       />
       {label}:{' '}
       {connected === null
         ? 'Checking...'
         : connected
-          ? 'Connected'
-          : 'Disconnected'}
+        ? 'Connected'
+        : 'Disconnected'}
     </span>
   )
 
@@ -132,7 +130,7 @@ function App() {
 
   // Show Login page if user is not authenticated
   if (!session) {
-    return <Login onLoginSuccess={(user) => setSession({ user })} />
+    return <LoginForm onLoginSuccess={(user) => setSession({ user } as any)} />
   }
 
   // Show Dashboard if authenticated
@@ -141,7 +139,9 @@ function App() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #eee', paddingBottom: '1rem', marginBottom: '2rem' }}>
         <div>
           <h1 style={{ margin: 0, fontSize: '1.8rem', color: '#111' }}>TMJ Dashboard</h1>
-          <p style={{ margin: '0.2rem 0 0 0', color: '#666', fontSize: '0.9rem' }}>Welcome, <strong>{session.user.email}</strong></p>
+          <p style={{ margin: '0.2rem 0 0 0', color: '#666', fontSize: '0.9rem' }}>
+            Welcome, <strong>{session.user?.email}</strong>
+          </p>
         </div>
         <button
           onClick={handleLogout}
@@ -157,12 +157,14 @@ function App() {
             transition: 'all 0.2s',
           }}
           onMouseEnter={(e) => {
-            e.target.style.backgroundColor = '#dc3545'
-            e.target.style.color = '#fff'
+            const target = e.currentTarget
+            target.style.backgroundColor = '#dc3545'
+            target.style.color = '#fff'
           }}
           onMouseLeave={(e) => {
-            e.target.style.backgroundColor = '#fff'
-            e.target.style.color = '#dc3545'
+            const target = e.currentTarget
+            target.style.backgroundColor = '#fff'
+            target.style.color = '#dc3545'
           }}
         >
           Logout
@@ -209,5 +211,3 @@ function App() {
     </div>
   )
 }
-
-export default App
