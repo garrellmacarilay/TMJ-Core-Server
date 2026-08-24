@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../shared/config/supabase'
 import { useSession } from '../modules/auth/hooks/useSession'
 import LoginForm from '../modules/auth/components/LoginForm'
+import LandingPage from '../modules/marketing/components/LandingPage'
 
 interface ConnectionData {
   id: string
@@ -15,7 +16,8 @@ interface SupabaseStatus {
 }
 
 export default function App() {
-  const { session, loading: loadingSession, setSession } = useSession()
+  const { session, loading: loadingSession } = useSession()
+  const [view, setView] = useState<'landing' | 'login'>('landing')
   const [message, setMessage] = useState('')
   const [supabaseStatus, setSupabaseStatus] = useState<SupabaseStatus>({
     server: { connected: null, data: null },
@@ -72,6 +74,7 @@ export default function App() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
+    setView('landing')
   }
 
   const StatusBadge = ({ connected, label }: { connected: boolean | null; label: string }) => (
@@ -128,13 +131,9 @@ export default function App() {
     )
   }
 
-  // Show Login page if user is not authenticated
-  if (!session) {
-    return <LoginForm onLoginSuccess={(user) => setSession({ user } as any)} />
-  }
-
-  // Show Dashboard if authenticated
-  return (
+  // If user is authenticated, direct them to Dashboard
+  if (session) {
+    return (
     <div style={{ padding: '2rem', fontFamily: 'sans-serif', maxWidth: '800px', margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #eee', paddingBottom: '1rem', marginBottom: '2rem' }}>
         <div>
@@ -209,5 +208,17 @@ export default function App() {
         )}
       </div>
     </div>
+  )
+  }
+
+  // Unauthenticated views
+  if (view === 'landing') {
+    return <LandingPage onNavigateToLogin={() => setView('login')} />
+  }
+
+  return (
+    <LoginForm 
+      onBackToLanding={() => setView('landing')} 
+    />
   )
 }
