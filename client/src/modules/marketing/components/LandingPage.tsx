@@ -44,9 +44,9 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
     <div className="min-h-screen w-full overflow-x-hidden bg-white text-zinc-900 font-sans transition-colors duration-200">
       {/* Navigation Header */}
       <header className="sticky top-0 z-50 border-b border-zinc-100 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1154px] items-center justify-between px-6 py-4 lg:px-0">
+        <div className="mx-auto flex max-w-content items-center justify-between px-6 py-4 lg:px-0">
           <a href="#top" className="flex items-center gap-3 no-underline">
-            <img src={logoImage} alt="TMJ Manpower Services logo" className="h-[60px] w-[60px] object-contain" />
+            <img src={logoImage} alt="TMJ Manpower Services logo" className="h-logo w-logo object-contain" />
             <span className="text-sm font-semibold text-zinc-800 sm:text-base tracking-tight">TMJ Manpower Services</span>
           </a>
           <nav className="hidden items-center gap-8 lg:flex">
@@ -63,13 +63,13 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
           <div className="flex items-center gap-2 sm:gap-[18px]">
             <button 
               onClick={onNavigateToLogin} 
-              className="h-12 rounded-[10px] bg-primary px-5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-primary-600 sm:w-[130px] cursor-pointer"
+              className="h-12 rounded-button bg-primary px-5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-primary-600 sm:w-[130px] cursor-pointer"
             >
               Sign Up
             </button>
             <button 
               onClick={onNavigateToLogin} 
-              className="h-12 rounded-[10px] border border-primary px-5 text-base font-semibold text-primary transition hover:bg-primary-50 sm:w-[100px] cursor-pointer"
+              className="h-12 rounded-button border border-primary px-5 text-base font-semibold text-primary transition hover:bg-primary-50 sm:w-[100px] cursor-pointer"
             >
               Login
             </button>
@@ -79,17 +79,17 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
 
       <main id="top">
         {/* About Section */}
-        <section id="about" className="mx-auto grid max-w-[1154px] items-center gap-12 px-6 py-16 lg:grid-cols-[532px_1fr] lg:gap-16 lg:px-0 lg:py-[109px]">
+        <section id="about" className="mx-auto grid max-w-content items-center gap-12 px-6 py-16 lg:grid-cols-[var(--width-hero-text)_1fr] lg:gap-16 lg:px-0 lg:py-[var(--spacing-hero-py)]">
           <div className="animate-slide-in">
-            <h1 className="max-w-[475px] text-4xl font-bold leading-[1.15] tracking-tight text-zinc-900 sm:text-[48px]">
+            <h1 className="max-w-hero-title text-4xl font-bold leading-[1.15] tracking-tight text-zinc-900 sm:text-[48px]">
               Connecting Top<br />Talent with Leading<br />Industries
             </h1>
-            <p className="mt-6 max-w-[532px] text-base leading-relaxed text-zinc-500 sm:text-lg">
+            <p className="mt-6 max-w-hero-text text-base leading-relaxed text-zinc-500 sm:text-lg">
               Streamlined Recruitment. Compliance Deployment<br className="hidden sm:block" /> Tracking. Reliable Manpower for Operational success.
             </p>
             <button 
               onClick={onNavigateToLogin} 
-              className="mt-8 rounded-[10px] bg-primary px-6 py-3.5 text-base font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-primary-600 cursor-pointer"
+              className="mt-8 rounded-button bg-primary px-6 py-3.5 text-base font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-primary-600 cursor-pointer"
             >
               Join Our Network
             </button>
@@ -97,19 +97,19 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
           <img 
             src={heroImage} 
             alt="Recruitment team collaborating in an office" 
-            className="h-[300px] sm:h-[400px] lg:h-[450px] w-full rounded-2xl object-cover shadow-lg" 
+            className="h-[300px] sm:h-[400px] lg:h-[450px] w-full rounded-card object-cover shadow-lg" 
           />
         </section>
 
         {/* Services Section */}
         <section id="services" className="px-6 py-20 lg:px-0 lg:py-[100px] border-t border-zinc-100">
-          <div className="mx-auto max-w-[1154px]">
+          <div className="mx-auto max-w-content">
             <h2 className="text-center text-3xl font-bold text-zinc-900 sm:text-[36px] tracking-tight">Our Services</h2>
             <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
               {services.map(([title, description], index) => (
                 <article 
                   key={title} 
-                  className="group relative min-h-[290px] rounded-2xl border border-zinc-100 bg-white p-8 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+                  className="group relative min-h-[290px] rounded-card border border-zinc-100 bg-white p-8 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
                 >
                   <img src={serviceIcons[index]} alt="" className="h-[50px] w-[50px] object-contain" />
                   <h3 className="mt-6 text-lg font-bold text-zinc-950">{title}</h3>
@@ -127,7 +127,7 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
         </section>
 
         {/* FAQs Section */}
-        <section id="faqs" className="mx-auto grid max-w-[1143px] gap-12 px-6 py-20 lg:grid-cols-[380px_1fr] lg:px-0 border-t border-zinc-100">
+        <section id="faqs" className="mx-auto grid max-w-faq gap-12 px-6 py-20 lg:grid-cols-[var(--width-faq-sidebar)_1fr] lg:px-0 border-t border-zinc-100">
           <div>
             <h2 className="text-3xl font-bold leading-tight text-zinc-900 sm:text-[36px] tracking-tight">
               Frequently asked<br />questions
@@ -171,7 +171,7 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
         </section>
 
         {/* Contact Section */}
-        <section id="contact" className="mx-auto grid max-w-[1153px] gap-12 px-6 py-20 lg:grid-cols-2 lg:px-0 border-t border-zinc-100">
+        <section id="contact" className="mx-auto grid max-w-contact gap-12 px-6 py-20 lg:grid-cols-2 lg:px-0 border-t border-zinc-100">
           <div>
             <h2 className="text-3xl font-bold text-zinc-900 sm:text-[36px] tracking-tight">Contact information</h2>
             <p className="mt-4 max-w-lg text-base leading-relaxed text-zinc-500">
@@ -188,17 +188,17 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
               ))}
             </div>
           </div>
-          <div className="relative min-h-[320px] overflow-hidden rounded-2xl shadow-md border border-zinc-100/80" aria-label="Map showing the TMJ Manpower Services office location">
+          <div className="relative min-h-[320px] overflow-hidden rounded-card shadow-md border border-zinc-100/80" aria-label="Map showing the TMJ Manpower Services office location">
             <img src={mapImage} alt="Map showing Bagbaguin, Meycauayan, Bulacan" className="h-full min-h-[320px] w-full object-cover" />
           </div>
         </section>
       </main>
 
       {/* Footer */}
-      <footer className="bg-[#0B1220] px-6 py-16 text-zinc-400 lg:px-0">
-        <div className="mx-auto grid max-w-[1154px] gap-12 sm:grid-cols-2 lg:grid-cols-4">
+      <footer className="bg-footer-bg px-6 py-16 text-zinc-400 lg:px-0">
+        <div className="mx-auto grid max-w-content gap-12 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <img src={logoImage} alt="TMJ Manpower Services logo" className="h-20 w-20 object-contain" />
+            <img src={logoImage} alt="TMJ Manpower Services logo" className="h-logo-footer w-logo-footer object-contain" />
             <p className="mt-4 max-w-xs text-xs leading-relaxed text-zinc-400">
               TMJ Manpower Services provides streamlined recruitment, compliant deployment tracking, and reliable workforce solutions across Bulacan.
             </p>
@@ -235,7 +235,7 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
             </div>
           </div>
         </div>
-        <div className="mx-auto mt-12 max-w-[1154px] border-t border-white/5 pt-8 text-xs text-zinc-500 text-center sm:text-left">
+        <div className="mx-auto mt-12 max-w-content border-t border-footer-divider pt-8 text-xs text-zinc-500 text-center sm:text-left">
           © 2025 TMJ Manpower Services. All rights reserved.
         </div>
       </footer>

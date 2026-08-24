@@ -42,6 +42,20 @@
   --font-mono: var(--font-family-mono);
   --radius-default: var(--radius-default);
   --shadow-default: var(--shadow-default);
+  
+  --color-footer-bg: rgb(var(--color-footer-bg));
+  --color-footer-divider: rgba(var(--color-footer-divider-raw) / 0.1);
+  --radius-button: var(--radius-button);
+  --radius-card: var(--radius-card);
+  --spacing-logo: var(--spacing-logo);
+  --spacing-logo-footer: var(--spacing-logo-footer);
+  --width-content: var(--width-content);
+  --width-faq: var(--width-faq);
+  --width-contact: var(--width-contact);
+  --width-hero-text: var(--width-hero-text);
+  --width-hero-title: var(--width-hero-title);
+  --width-faq-sidebar: var(--width-faq-sidebar);
+  --spacing-hero-py: var(--spacing-hero-py);
 }
 
 :root {
@@ -50,6 +64,21 @@
   --font-family-mono: monospace;
   --radius-default: 8px;
   --shadow-default: 0 4px 14px rgba(0, 0, 0, 0.05);
+
+  /* Page layout elements custom variables */
+  --color-footer-bg: 11 18 32;
+  --color-footer-divider-raw: 255 255 255;
+  --radius-button: 10px;
+  --radius-card: 16px;
+  --spacing-logo: 60px;
+  --spacing-logo-footer: 80px;
+  --width-content: 1154px;
+  --width-faq: 1143px;
+  --width-contact: 1153px;
+  --width-hero-text: 532px;
+  --width-hero-title: 475px;
+  --width-faq-sidebar: 380px;
+  --spacing-hero-py: 109px;
 
   /* Primary (Orange/Red #F24E08) */
   --color-primary-50: 255 247 245;
