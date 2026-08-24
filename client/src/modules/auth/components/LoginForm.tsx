@@ -3,9 +3,10 @@ import { supabase } from '../../../shared/config/supabase'
 
 interface LoginFormProps {
   onLoginSuccess?: (user: unknown) => void
+  onBackToLanding?: () => void
 }
 
-export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
+export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginFormProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -65,7 +66,11 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
       <div className="login-form-panel">
         <div className="login-form-wrapper">
           {/* Brand Header */}
-          <div className="login-brand-header">
+          <div 
+            className="login-brand-header" 
+            onClick={onBackToLanding} 
+            style={{ cursor: onBackToLanding ? 'pointer' : 'default' }}
+          >
             <div className="login-logo-circle">
               <span className="login-logo-text-inside">TMJ</span>
             </div>
