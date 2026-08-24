@@ -1,6 +1,7 @@
 import express, { Request, Response } from 'express'
 import cors from 'cors'
 import { authRouter } from './modules/auth/routes/auth.routes'
+import { errorMiddleware } from './shared/middleware/error.middleware'
 
 export const app = express()
 
@@ -14,3 +15,6 @@ app.get('/api/hello', (_req: Request, res: Response) => {
 
 // Mount Auth routes under /api
 app.use('/api', authRouter)
+
+// Global Error Handler (must be registered last)
+app.use(errorMiddleware)
