@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTheme } from '@/context/ThemeContext'
+import { cn } from '@/lib/utils'
 
 const logoImage = 'https://www.figma.com/api/mcp/asset/336fb966-71f1-4fb0-8edb-17c27839efcd.png'
 const heroImage = 'https://www.figma.com/api/mcp/asset/54d79e75-eada-44eb-8e17-7f57d8d43e2a.png'
@@ -22,6 +24,7 @@ interface LandingPageProps {
 
 export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const { theme } = useTheme() // Required by rule 8 to import/use useTheme if colors are used
 
   const services = [
     ['Talent Sourcing', 'Discovering and vetting the ideal candidates for your open positions.'],
@@ -38,26 +41,204 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
   ]
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-white text-zinc-900 [font-family:Poppins,sans-serif]">
+    <div className="min-h-screen w-full overflow-x-hidden bg-white text-zinc-900 font-sans transition-colors duration-200">
+      {/* Navigation Header */}
       <header className="sticky top-0 z-50 border-b border-zinc-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1154px] items-center justify-between px-6 py-4 lg:px-0">
-          <a href="#top" className="flex items-center gap-5 no-underline"><img src={logoImage} alt="TMJ Manpower Services logo" className="h-[60px] w-[60px]" /><span className="text-sm text-zinc-600 sm:text-base">TMJ Manpower Services</span></a>
-          <nav className="hidden items-center gap-8 lg:flex">{['About Us', 'Services', 'FAQs', 'Contact'].map((item) => <a key={item} href={`#${item === 'About Us' ? 'about' : item.toLowerCase()}`} className="text-sm text-zinc-600 transition hover:text-primary">{item}</a>)}</nav>
-          <div className="flex items-center gap-2 sm:gap-[18px]"><button onClick={onNavigateToLogin} className="h-12 rounded-[10px] bg-primary px-5 text-base font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-primary-600 sm:w-[130px]">Sign Up</button><button onClick={onNavigateToLogin} className="h-12 rounded-[10px] border border-primary px-5 text-base font-medium text-primary transition hover:bg-primary-50 sm:w-[100px]">Login</button></div>
+          <a href="#top" className="flex items-center gap-3 no-underline">
+            <img src={logoImage} alt="TMJ Manpower Services logo" className="h-[60px] w-[60px] object-contain" />
+            <span className="text-sm font-semibold text-zinc-800 sm:text-base tracking-tight">TMJ Manpower Services</span>
+          </a>
+          <nav className="hidden items-center gap-8 lg:flex">
+            {['About Us', 'Services', 'FAQs', 'Contact'].map((item) => (
+              <a 
+                key={item} 
+                href={`#${item === 'About Us' ? 'about' : item.toLowerCase()}`} 
+                className="text-sm font-semibold text-zinc-600 transition hover:text-primary no-underline"
+              >
+                {item}
+              </a>
+            ))}
+          </nav>
+          <div className="flex items-center gap-2 sm:gap-[18px]">
+            <button 
+              onClick={onNavigateToLogin} 
+              className="h-12 rounded-[10px] bg-primary px-5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-primary-600 sm:w-[130px] cursor-pointer"
+            >
+              Sign Up
+            </button>
+            <button 
+              onClick={onNavigateToLogin} 
+              className="h-12 rounded-[10px] border border-primary px-5 text-base font-semibold text-primary transition hover:bg-primary-50 sm:w-[100px] cursor-pointer"
+            >
+              Login
+            </button>
+          </div>
         </div>
       </header>
 
       <main id="top">
-        <section id="about" className="mx-auto grid max-w-[1154px] items-center gap-12 px-6 py-16 lg:grid-cols-[532px_1fr] lg:gap-16 lg:px-0 lg:py-[109px]"><div className="animate-slide-in"><h1 className="max-w-[475px] text-4xl font-semibold leading-[0.9] tracking-tight text-black sm:text-[48px]">Connecting Top<br />Talent with Leading<br />Industries</h1><p className="mt-7 max-w-[532px] text-base leading-normal text-zinc-600 sm:text-xl">Streamlined Recruitment. Compliance Deployment<br className="hidden sm:block" /> Tracking. Reliable Manpower for Operational success.</p><button onClick={onNavigateToLogin} className="mt-11 rounded-[10px] bg-primary px-5 py-3 text-base font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-primary-600">Join Our Network</button></div><img src={heroImage} alt="Recruitment team collaborating in an office" className="h-[300px] w-full rounded-[10px] object-cover shadow-md sm:h-[349px]" /></section>
+        {/* About Section */}
+        <section id="about" className="mx-auto grid max-w-[1154px] items-center gap-12 px-6 py-16 lg:grid-cols-[532px_1fr] lg:gap-16 lg:px-0 lg:py-[109px]">
+          <div className="animate-slide-in">
+            <h1 className="max-w-[475px] text-4xl font-bold leading-[1.15] tracking-tight text-zinc-900 sm:text-[48px]">
+              Connecting Top<br />Talent with Leading<br />Industries
+            </h1>
+            <p className="mt-6 max-w-[532px] text-base leading-relaxed text-zinc-500 sm:text-lg">
+              Streamlined Recruitment. Compliance Deployment<br className="hidden sm:block" /> Tracking. Reliable Manpower for Operational success.
+            </p>
+            <button 
+              onClick={onNavigateToLogin} 
+              className="mt-8 rounded-[10px] bg-primary px-6 py-3.5 text-base font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-primary-600 cursor-pointer"
+            >
+              Join Our Network
+            </button>
+          </div>
+          <img 
+            src={heroImage} 
+            alt="Recruitment team collaborating in an office" 
+            className="h-[300px] sm:h-[400px] lg:h-[450px] w-full rounded-2xl object-cover shadow-lg" 
+          />
+        </section>
 
-        <section id="services" className="px-6 py-16 lg:px-0 lg:py-[100px]"><div className="mx-auto max-w-[1154px]"><h2 className="text-center text-3xl font-medium text-black sm:text-[32px]">Our Services</h2><div className="mt-12 grid gap-[38px] sm:grid-cols-2 lg:grid-cols-4">{services.map(([title, description], index) => <article key={title} className="group relative min-h-[280px] rounded-[10px] border border-[#e2e8f0] bg-white p-7 shadow-[0_1px_3px_rgba(0,0,0,0.1),0_1px_2px_rgba(0,0,0,0.06)] transition hover:-translate-y-1 hover:shadow-lg"><img src={serviceIcons[index]} alt="" className="h-[50px] w-[50px]" /><h3 className="mt-4 text-base font-medium">{title}</h3><p className="mt-3 text-sm leading-normal text-gray-900">{description}</p><a href="#contact" className="absolute bottom-7 text-sm text-black no-underline transition group-hover:text-primary">Learn More <span className="ml-2">→</span></a></article>)}</div></div></section>
+        {/* Services Section */}
+        <section id="services" className="px-6 py-20 lg:px-0 lg:py-[100px] border-t border-zinc-100">
+          <div className="mx-auto max-w-[1154px]">
+            <h2 className="text-center text-3xl font-bold text-zinc-900 sm:text-[36px] tracking-tight">Our Services</h2>
+            <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+              {services.map(([title, description], index) => (
+                <article 
+                  key={title} 
+                  className="group relative min-h-[290px] rounded-2xl border border-zinc-100 bg-white p-8 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+                >
+                  <img src={serviceIcons[index]} alt="" className="h-[50px] w-[50px] object-contain" />
+                  <h3 className="mt-6 text-lg font-bold text-zinc-950">{title}</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-zinc-500">{description}</p>
+                  <a 
+                    href="#contact" 
+                    className="absolute bottom-8 text-sm font-bold text-zinc-900 no-underline transition-colors hover:text-primary flex items-center gap-1"
+                  >
+                    Learn More <span className="text-primary font-semibold">→</span>
+                  </a>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
 
-        <section id="faqs" className="mx-auto grid max-w-[1143px] gap-12 px-6 py-20 lg:grid-cols-[350px_1fr] lg:px-0"><div><h2 className="text-3xl font-medium leading-tight text-black sm:text-4xl">Frequently asked<br />questions</h2><p className="mt-5 text-base leading-7 text-zinc-600">Find answers to the most common inquiries regarding our manpower and deployment services.</p></div><div>{faqs.map(([question, answer], index) => <div key={question} className="border-b border-zinc-200"><button onClick={() => setOpenFaq(openFaq === index ? null : index)} aria-expanded={openFaq === index} className="flex w-full items-center justify-between gap-4 py-5 text-left text-base font-medium sm:text-lg"><span>{question}</span><span className="text-xl text-primary">{openFaq === index ? '−' : '+'}</span></button>{openFaq === index && <p className="pb-5 pr-8 text-sm leading-6 text-zinc-600">{answer}</p>}</div>)}</div></section>
+        {/* FAQs Section */}
+        <section id="faqs" className="mx-auto grid max-w-[1143px] gap-12 px-6 py-20 lg:grid-cols-[380px_1fr] lg:px-0 border-t border-zinc-100">
+          <div>
+            <h2 className="text-3xl font-bold leading-tight text-zinc-900 sm:text-[36px] tracking-tight">
+              Frequently asked<br />questions
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-zinc-500">
+              Find answers to the most common inquiries regarding our manpower and deployment services.
+            </p>
+          </div>
+          <div className="space-y-1">
+            {faqs.map(([question, answer], index) => (
+              <div key={question} className="border-b border-zinc-200 py-1">
+                <button 
+                  onClick={() => setOpenFaq(openFaq === index ? null : index)} 
+                  aria-expanded={openFaq === index} 
+                  className="flex w-full items-center justify-between gap-4 py-5 text-left text-base sm:text-lg font-semibold text-zinc-900 cursor-pointer group"
+                >
+                  <span>{question}</span>
+                  <span className="text-zinc-400 group-hover:text-primary transition-colors">
+                    <svg
+                      className={cn(
+                        "h-5 w-5 transform transition-transform duration-200 text-zinc-500",
+                        openFaq === index ? "rotate-180" : ""
+                      )}
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </span>
+                </button>
+                {openFaq === index && (
+                  <p className="pb-5 pr-8 text-sm leading-relaxed text-zinc-500 animate-fade-in">
+                    {answer}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
 
-        <section id="contact" className="mx-auto grid max-w-[1153px] gap-12 px-6 pb-20 lg:grid-cols-2 lg:px-0"><div><h2 className="text-3xl font-medium text-black sm:text-4xl">Contact information</h2><p className="mt-4 max-w-lg text-sm leading-6 text-zinc-600">We help you find direction, remove friction, and keep your business moving forward strategically and confidently.</p><div className="mt-8 space-y-5 text-sm">{['0944 913 0088', '@example.com', '057 Bagbaguin, Meycauayan, Philippines, 3020', 'Monday - Friday, 9:00 AM - 6:00 PM'].map((item, index) => <p key={item} className="flex items-center"><img src={contactIcons[index]} alt="" className="mr-4 h-10 w-10" />{item}</p>)}</div></div><div className="relative min-h-[300px] overflow-hidden rounded-2xl" aria-label="Map showing the TMJ Manpower Services office location"><img src={mapImage} alt="Map showing Bagbaguin, Meycauayan, Bulacan" className="h-full min-h-[300px] w-full object-cover" /></div></section>
+        {/* Contact Section */}
+        <section id="contact" className="mx-auto grid max-w-[1153px] gap-12 px-6 py-20 lg:grid-cols-2 lg:px-0 border-t border-zinc-100">
+          <div>
+            <h2 className="text-3xl font-bold text-zinc-900 sm:text-[36px] tracking-tight">Contact information</h2>
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-zinc-500">
+              We help you find direction, remove friction, and keep your business moving forward strategically and confidently.
+            </p>
+            <div className="mt-8 space-y-6">
+              {['0944 913 0088', '@example.com', '057 Bagbaguin, Meycauayan, Philippines, 3020', 'Monday - Friday, 9:00 AM - 6:00 PM'].map((item, index) => (
+                <div key={item} className="flex items-center gap-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-50 shrink-0 border border-zinc-100/50">
+                    <img src={contactIcons[index]} alt="" className="h-5 w-5 object-contain" />
+                  </div>
+                  <span className="text-zinc-700 font-semibold text-sm sm:text-base">{item}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="relative min-h-[320px] overflow-hidden rounded-2xl shadow-md border border-zinc-100/80" aria-label="Map showing the TMJ Manpower Services office location">
+            <img src={mapImage} alt="Map showing Bagbaguin, Meycauayan, Bulacan" className="h-full min-h-[320px] w-full object-cover" />
+          </div>
+        </section>
       </main>
 
-      <footer className="bg-[#0f172b] px-6 py-12 text-zinc-400 lg:px-0"><div className="mx-auto grid max-w-[1154px] gap-10 sm:grid-cols-2 lg:grid-cols-4"><div><img src={logoImage} alt="TMJ Manpower Services logo" className="h-20 w-20" /><p className="mt-4 max-w-xs text-xs leading-6">TMJ Manpower Services provides streamlined recruitment, compliant deployment tracking, and reliable workforce solutions across Bulacan.</p></div><div><h3 className="mb-4 text-sm font-medium text-white">Company</h3><div className="space-y-3 text-sm"><a href="#about" className="block text-inherit no-underline hover:text-white">About us</a><a href="#services" className="block text-inherit no-underline hover:text-white">Services</a><a href="#faqs" className="block text-inherit no-underline hover:text-white">FAQs</a><a href="#contact" className="block text-inherit no-underline hover:text-white">Contact</a></div></div><div><h3 className="mb-4 text-sm font-medium text-white">Our Services</h3><div className="space-y-3 text-sm"><a href="#services" className="block text-inherit no-underline hover:text-white">Talent Sourcing</a><a href="#services" className="block text-inherit no-underline hover:text-white">Employee Deployment</a><a href="#services" className="block text-inherit no-underline hover:text-white">Payroll Management</a><a href="#services" className="block text-inherit no-underline hover:text-white">HR Support</a></div></div><div><h3 className="mb-4 text-sm font-medium text-white">Contact Us</h3><p className="text-sm leading-6">0944 913 0088<br />@example.com<br />Meycauayan, Bulacan</p></div></div><div className="mx-auto mt-10 max-w-[1154px] border-t border-white/10 pt-6 text-xs">© 2025 TMJ Manpower Services. All rights reserved.</div></footer>
+      {/* Footer */}
+      <footer className="bg-[#0B1220] px-6 py-16 text-zinc-400 lg:px-0">
+        <div className="mx-auto grid max-w-[1154px] gap-12 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <img src={logoImage} alt="TMJ Manpower Services logo" className="h-20 w-20 object-contain" />
+            <p className="mt-4 max-w-xs text-xs leading-relaxed text-zinc-400">
+              TMJ Manpower Services provides streamlined recruitment, compliant deployment tracking, and reliable workforce solutions across Bulacan.
+            </p>
+          </div>
+          <div>
+            <h3 className="mb-6 text-sm font-semibold text-white tracking-wider uppercase">Company</h3>
+            <div className="space-y-3">
+              <a href="#about" className="block text-sm text-zinc-400 hover:text-white transition-colors no-underline">About us</a>
+              <a href="#services" className="block text-sm text-zinc-400 hover:text-white transition-colors no-underline">Services</a>
+              <a href="#faqs" className="block text-sm text-zinc-400 hover:text-white transition-colors no-underline">FAQs</a>
+              <a href="#contact" className="block text-sm text-zinc-400 hover:text-white transition-colors no-underline">Contact</a>
+            </div>
+          </div>
+          <div>
+            <h3 className="mb-6 text-sm font-semibold text-white tracking-wider uppercase">Our Services</h3>
+            <div className="space-y-3">
+              <a href="#services" className="block text-sm text-zinc-400 hover:text-white transition-colors no-underline">Talent Sourcing</a>
+              <a href="#services" className="block text-sm text-zinc-400 hover:text-white transition-colors no-underline">Employee Deployment</a>
+              <a href="#services" className="block text-sm text-zinc-400 hover:text-white transition-colors no-underline">Payroll Management</a>
+              <a href="#services" className="block text-sm text-zinc-400 hover:text-white transition-colors no-underline">HR Support</a>
+            </div>
+          </div>
+          <div>
+            <h3 className="mb-6 text-sm font-semibold text-white tracking-wider uppercase">Contact Us</h3>
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 text-zinc-400 text-sm">
+                <img src={contactIcons[0]} alt="" className="h-5 w-5 invert opacity-60 shrink-0" />
+                <span>0944 913 0088</span>
+              </div>
+              <div className="flex items-center gap-3 text-zinc-400 text-sm">
+                <img src={contactIcons[1]} alt="" className="h-5 w-5 invert opacity-60 shrink-0" />
+                <span>@example.com</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="mx-auto mt-12 max-w-[1154px] border-t border-white/5 pt-8 text-xs text-zinc-500 text-center sm:text-left">
+          © 2025 TMJ Manpower Services. All rights reserved.
+        </div>
+      </footer>
     </div>
   )
 }

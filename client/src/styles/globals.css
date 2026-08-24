@@ -46,7 +46,7 @@
 
 :root {
   /* Light Theme Variables (TMJ Branding) */
-  --font-family-sans: 'Inter', sans-serif;
+  --font-family-sans: 'Poppins', 'Inter', sans-serif;
   --font-family-mono: monospace;
   --radius-default: 8px;
   --shadow-default: 0 4px 14px rgba(0, 0, 0, 0.05);
@@ -136,7 +136,7 @@
 
 .corporate {
   /* Corporate Theme Variables (Blue/Teal) */
-  --font-family-sans: 'Inter', sans-serif;
+  --font-family-sans: 'Poppins', 'Inter', sans-serif;
   --font-family-mono: monospace;
   --radius-default: 6px;
   --shadow-default: 0 4px 12px rgba(15, 23, 42, 0.08);
