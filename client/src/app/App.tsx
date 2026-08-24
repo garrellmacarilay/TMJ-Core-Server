@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react'
-import { supabase } from '../shared/config/supabase'
-import { useSession } from '../modules/auth/hooks/useSession'
-import LoginForm from '../modules/auth/components/LoginForm'
-import LandingPage from '../modules/marketing/components/LandingPage'
+import { supabase } from '@/shared/config/supabase'
+import { useSession } from '@/modules/auth/hooks/useSession'
+import LoginForm from '@/modules/auth/components/LoginForm'
+import LandingPage from '@/modules/marketing/components/LandingPage'
+import { useTheme } from '@/context/ThemeContext'
+import { cn } from '@/lib/utils'
+import ThemeToggle from '@/components/ThemeToggle'
+import Card from '@/components/Card'
 
 interface ConnectionData {
   id: string
@@ -17,6 +21,7 @@ interface SupabaseStatus {
 
 export default function App() {
   const { session, loading: loadingSession } = useSession()
+  const { theme } = useTheme() // Required by rule 8
   const [view, setView] = useState<'landing' | 'login'>('landing')
   const [message, setMessage] = useState('')
   const [supabaseStatus, setSupabaseStatus] = useState<SupabaseStatus>({
@@ -79,40 +84,24 @@ export default function App() {
 
   const StatusBadge = ({ connected, label }: { connected: boolean | null; label: string }) => (
     <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '0.4rem',
-        padding: '0.3rem 0.8rem',
-        borderRadius: '999px',
-        fontSize: '0.85rem',
-        fontWeight: 600,
-        background:
-          connected === null
-            ? '#f0f0f0'
-            : connected
-            ? '#d4edda'
-            : '#f8d7da',
-        color:
-          connected === null
-            ? '#666'
-            : connected
-            ? '#155724'
-            : '#721c24',
-      }}
+      className={cn(
+        "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold font-sans",
+        connected === null
+          ? "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+          : connected
+          ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400"
+          : "bg-red-50 text-red-800 dark:bg-red-950/30 dark:text-red-400"
+      )}
     >
       <span
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: '50%',
-          background:
-            connected === null
-              ? '#999'
-              : connected
-              ? '#28a745'
-              : '#dc3545',
-        }}
+        className={cn(
+          "w-2 h-2 rounded-full",
+          connected === null
+            ? "bg-zinc-400 dark:bg-zinc-500"
+            : connected
+            ? "bg-emerald-500"
+            : "bg-red-500"
+        )}
       />
       {label}:{' '}
       {connected === null
@@ -125,8 +114,8 @@ export default function App() {
 
   if (loadingSession) {
     return (
-      <div style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', fontFamily: 'sans-serif' }}>
-        <p style={{ color: '#666', fontSize: '1.1rem' }}>Loading session...</p>
+      <div className="flex min-h-screen items-center justify-center font-sans bg-white dark:bg-zinc-950">
+        <p className="text-zinc-500 dark:text-zinc-400 text-lg font-medium">Loading session...</p>
       </div>
     )
   }
@@ -134,81 +123,58 @@ export default function App() {
   // If user is authenticated, direct them to Dashboard
   if (session) {
     return (
-    <div style={{ padding: '2rem', fontFamily: 'sans-serif', maxWidth: '800px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #eee', paddingBottom: '1rem', marginBottom: '2rem' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '1.8rem', color: '#111' }}>TMJ Dashboard</h1>
-          <p style={{ margin: '0.2rem 0 0 0', color: '#666', fontSize: '0.9rem' }}>
-            Welcome, <strong>{session.user?.email}</strong>
-          </p>
-        </div>
-        <button
-          onClick={handleLogout}
-          style={{
-            backgroundColor: '#fff',
-            color: '#dc3545',
-            border: '1px solid #dc3545',
-            borderRadius: '6px',
-            padding: '0.5rem 1rem',
-            fontSize: '0.9rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-          }}
-          onMouseEnter={(e) => {
-            const target = e.currentTarget
-            target.style.backgroundColor = '#dc3545'
-            target.style.color = '#fff'
-          }}
-          onMouseLeave={(e) => {
-            const target = e.currentTarget
-            target.style.backgroundColor = '#fff'
-            target.style.color = '#dc3545'
-          }}
-        >
-          Logout
-        </button>
-      </div>
+      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
+        <div className="p-8 max-w-3xl mx-auto font-sans">
+          <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-zinc-200 dark:border-zinc-800 pb-6 mb-8 gap-4">
+            <div>
+              <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+                TMJ Dashboard
+              </h1>
+              <p className="text-zinc-500 dark:text-zinc-400 text-sm mt-1">
+                Welcome, <strong className="text-zinc-800 dark:text-zinc-200">{session.user?.email}</strong>
+              </p>
+            </div>
+            <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+              <ThemeToggle />
+              <button
+                onClick={handleLogout}
+                className="bg-transparent text-red-600 hover:bg-red-600 hover:text-white border border-red-600 dark:border-red-500 dark:text-red-500 dark:hover:bg-red-500 dark:hover:text-zinc-950 px-4 py-2 text-sm font-semibold rounded-default cursor-pointer transition-all"
+              >
+                Logout
+              </button>
+            </div>
+          </header>
 
-      <div style={{ padding: '1.5rem', backgroundColor: '#f8f9fa', borderRadius: '8px', border: '1px solid #e9ecef', marginBottom: '1.5rem' }}>
-        <p style={{ margin: 0, fontSize: '1.1rem' }}>
-          Backend API says: <strong>{message || 'Loading...'}</strong>
-        </p>
-      </div>
+          <Card variant="outline" className="mb-6 border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50">
+            <p className="text-lg text-zinc-700 dark:text-zinc-300">
+              Backend API status: <strong className="text-primary font-semibold">{message || 'Loading...'}</strong>
+            </p>
+          </Card>
 
-      <div style={{ marginTop: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.1rem', marginBottom: '0.8rem' }}>
-          Supabase Connection Status
-        </h2>
-        <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
-          <StatusBadge
-            connected={supabaseStatus.server.connected}
-            label="Server"
-          />
-          <StatusBadge
-            connected={supabaseStatus.client.connected}
-            label="Client"
-          />
-        </div>
+          <div className="mt-8">
+            <h2 className="text-xl font-bold mb-4 text-zinc-800 dark:text-zinc-200">
+              Supabase Connection Status
+            </h2>
+            <div className="flex gap-3 flex-wrap">
+              <StatusBadge
+                connected={supabaseStatus.server.connected}
+                label="Server"
+              />
+              <StatusBadge
+                connected={supabaseStatus.client.connected}
+                label="Client"
+              />
+            </div>
 
-        {supabaseStatus.client.connected && supabaseStatus.client.data && (
-          <div
-            style={{
-              marginTop: '1.5rem',
-              padding: '1rem',
-              background: '#e8f5e9',
-              border: '1px solid #c8e6c9',
-              borderRadius: '8px',
-              fontSize: '0.95rem',
-              color: '#2e7d32'
-            }}
-          >
-            <strong>Connection verified:</strong> {supabaseStatus.client.data[0]?.message}
+            {supabaseStatus.client.connected && supabaseStatus.client.data && (
+              <div className="mt-6 p-4 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800/50 rounded-default text-emerald-800 dark:text-emerald-300 text-sm animate-fade-in">
+                <strong>Connection verified:</strong> {supabaseStatus.client.data[0]?.message}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
-    </div>
-  )
+    )
   }
 
   // Unauthenticated views
