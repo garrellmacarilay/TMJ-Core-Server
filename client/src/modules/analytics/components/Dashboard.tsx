@@ -27,7 +27,7 @@ const distribution = [
   { name: 'Metro Retail', value: 268, height: 123 },
   { name: 'Delta Foods', value: 224, height: 102 },
   { name: 'Prime Textiles', value: 190, height: 87 },
-  { name: 'Coastal Freight', value: 156, height: 71 },
+  { name: 'Coastal', value: 156, height: 71 },
   { name: 'Urban Malls', value: 134, height: 61 },
 ]
 
@@ -46,15 +46,14 @@ const history = [
 
 const navigation = [
   ['Dashboard', dashboardIcon],
-  ['Deployment Records', deploymentIcon],
-  ['User Accounts', accountsIcon],
   ['Reports', reportsIcon],
 ]
 
 export default function Dashboard({ user, onLogout }: DashboardProps) {
   const [activePage, setActivePage] = useState('Dashboard')
   const [collapsed, setCollapsed] = useState(false)
-  const displayName = user.user_metadata?.full_name || 'Carlo Ramirez'
+  const displayName = user.user_metadata?.full_name || 'Roberto Ramirez'
+  const userRole = user.user_metadata?.role || 'Agency Owner'
   const firstName = displayName.split(' ')[0]
 
   return (
@@ -81,7 +80,12 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         <div className="flex-1" />
         <button type="button" onClick={onLogout} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
           <img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />
-          {!collapsed && <span className="flex flex-col whitespace-nowrap"><strong className="text-[13px] font-medium">{displayName}</strong><span className="text-[11px] text-[#525252]">HR Manager</span></span>}
+          {!collapsed && (
+            <span className="flex flex-col whitespace-nowrap">
+              <strong className="text-[13px] font-medium">{displayName}</strong>
+              <span className="text-[11px] text-[#525252]">{userRole}</span>
+            </span>
+          )}
         </button>
         <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
           <img src={collapseIcon} alt="" className={`h-3.5 w-3.5 object-contain transition-transform ${collapsed ? 'rotate-180' : ''}`} />
@@ -105,7 +109,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
           <section className="mt-6 grid gap-4 lg:grid-cols-3">
             {[
               ['Total Active Worker', '1,100', '+42 this month', workerIcon],
-              ['Total Active Client Factory', '11', 'Across in the Area', factoryIcon],
+              ['Total Active Factory', '11', 'Across 12 cities', factoryIcon],
               ['Urgent Alerts', '6', 'Compliance expirations this month', alertIcon],
             ].map(([label, value, detail, icon]) => (
               <article key={label} className="flex min-h-[111px] flex-col gap-4 rounded-xl border border-[#e2e8f0] bg-white px-4 py-4 sm:px-6 sm:py-5">
@@ -119,7 +123,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
           <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex min-w-0 flex-col gap-6">
               <section className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)] sm:p-6">
-                <h2 className="text-lg font-medium">Workers Distribution</h2>
+                <h2 className="text-lg font-medium">Workers by Client</h2>
                 <div className="mt-5 flex h-[200px] items-end justify-center gap-2 sm:gap-6">
                   {distribution.map((item) => (
                     <div key={item.name} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-2">
@@ -131,21 +135,76 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                 </div>
               </section>
 
-              <section className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)] sm:h-[271px] sm:p-6">
+              <section className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)] sm:p-6">
                 <h2 className="text-lg font-medium">Retention Rate</h2>
-                <div className="relative mt-4 h-[140px] w-full overflow-hidden">
-                  <img src={chartGrid} alt="" className="absolute inset-0 h-full w-full object-fill" />
-                  <img src={chartFill} alt="" className="absolute inset-[20%_1.4%_0] h-[80%] w-[97.2%] object-fill" />
-                  <img src={chartLine} alt="" className="absolute inset-[20%_1.4%_30%] h-1/2 w-[97.2%] object-fill" />
-                  <div className="absolute inset-x-0 top-0 flex justify-between px-[1%] text-[11px] font-medium text-[#f54a00]"><span>94%</span><span>92%</span><span>95%</span><span>91%</span><span>93%</span><span>96%</span></div>
-                  <img src={chartPoint} alt="" className="absolute left-[1%] top-[29%] h-2 w-2" />
-                  <img src={chartPoint} alt="" className="absolute left-[20.2%] top-[49%] h-2 w-2" />
-                  <img src={chartPoint} alt="" className="absolute left-[39.7%] top-[20%] h-2 w-2" />
-                  <img src={chartPoint} alt="" className="absolute left-[59.1%] top-[59%] h-2 w-2" />
-                  <img src={chartPoint} alt="" className="absolute left-[78.7%] top-[39%] h-2 w-2" />
-                  <img src={chartPoint} alt="" className="absolute right-[1%] top-[9%] h-2 w-2" />
+                <div className="relative mt-4 h-[140px] w-full">
+                  <svg viewBox="0 0 600 140" className="w-full h-full overflow-visible">
+                    <defs>
+                      <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#f54a00" stopOpacity="0.15" />
+                        <stop offset="100%" stopColor="#f54a00" stopOpacity="0.0" />
+                      </linearGradient>
+                    </defs>
+                    {/* Grid Lines */}
+                    <line x1="0" y1="20" x2="600" y2="20" stroke="#f1f5f9" strokeWidth="1" />
+                    <line x1="0" y1="50" x2="600" y2="50" stroke="#f1f5f9" strokeWidth="1" />
+                    <line x1="0" y1="80" x2="600" y2="80" stroke="#f1f5f9" strokeWidth="1" />
+                    <line x1="0" y1="110" x2="600" y2="110" stroke="#f1f5f9" strokeWidth="1" />
+
+                    {/* Fill Area */}
+                    <path
+                      d="M 20 50 L 132 80 L 244 35 L 356 95 L 468 65 L 580 35 L 580 110 L 20 110 Z"
+                      fill="url(#chartGradient)"
+                    />
+
+                    {/* Line */}
+                    <path
+                      d="M 20 50 L 132 80 L 244 35 L 356 95 L 468 65 L 580 35"
+                      fill="none"
+                      stroke="#f54a00"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+
+                    {/* Dots, Values, and Months */}
+                    {[
+                      { x: 20, y: 50, val: '94%', month: 'Jan' },
+                      { x: 132, y: 80, val: '92%', month: 'Feb' },
+                      { x: 244, y: 35, val: '95%', month: 'Mar' },
+                      { x: 356, y: 95, val: '91%', month: 'Apr' },
+                      { x: 468, y: 65, val: '93%', month: 'May' },
+                      { x: 580, y: 35, val: '95%', month: 'Jun' },
+                    ].map((pt, idx) => (
+                      <g key={idx}>
+                        {/* Dot */}
+                        <circle cx={pt.x} cy={pt.y} r="4.5" fill="#f54a00" stroke="#ffffff" strokeWidth="2" />
+                        
+                        {/* Value Label */}
+                        <text
+                          x={pt.x}
+                          y={pt.y - 12}
+                          textAnchor="middle"
+                          fill="#f54a00"
+                          className="text-[11px] font-semibold font-sans"
+                        >
+                          {pt.val}
+                        </text>
+
+                        {/* Month Label */}
+                        <text
+                          x={pt.x}
+                          y={135}
+                          textAnchor="middle"
+                          fill="#525252"
+                          className="text-[11px] font-medium font-sans"
+                        >
+                          {pt.month}
+                        </text>
+                      </g>
+                    ))}
+                  </svg>
                 </div>
-                <div className="flex justify-between text-[11px] text-[#525252]"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span></div>
               </section>
             </div>
 
