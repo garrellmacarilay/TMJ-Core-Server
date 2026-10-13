@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "TMJ_Core_Main",
+  "project_id": "3633d201-0bb0-4f11-96ec-492e00c05569"
+}
