@@ -7,7 +7,18 @@ import type {
   HrEmployeeSortColumn,
   HrClientSortColumn,
   HrSortDirection,
+  ComplianceBadge,
 } from '../types'
+
+const COMPLIANCE_BADGES: ComplianceBadge[] = ['Compliant', 'Pending', 'At Risk', 'Failed']
+
+/** Validate a compliance filter value so an unknown badge surfaces as a 400
+ *  instead of silently matching nothing. */
+function parseCompliance(value: unknown): ComplianceBadge | null {
+  return typeof value === 'string' && (COMPLIANCE_BADGES as string[]).includes(value)
+    ? (value as ComplianceBadge)
+    : null
+}
 
 const EMPLOYEE_SORT_COLUMNS: HrEmployeeSortColumn[] = [
   'employee_no',
@@ -46,12 +57,18 @@ export class HrController {
    */
   list = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { search, status, company_id: companyParam, limit, offset } = req.query as Record<string, string>
+      const { search, status, company_id: companyParam, compliance, limit, offset } = req.query as Record<string, string>
+      const parsedCompliance = parseCompliance(compliance)
+      if (compliance !== undefined && compliance !== '' && !parsedCompliance) {
+        sendError(res, `Invalid compliance filter '${compliance}'. Use one of: ${COMPLIANCE_BADGES.join(', ')}.`, 400)
+        return
+      }
       const result = await this.workerService.listDeploymentRecords({
         accessToken: req.accessToken!,
         search: search || undefined,
         status: status || undefined,
         company_id: companyParam || undefined,
+        compliance: parsedCompliance || undefined,
         limit: limit ? Number(limit) : 50,
         offset: offset ? Number(offset) : 0,
       })

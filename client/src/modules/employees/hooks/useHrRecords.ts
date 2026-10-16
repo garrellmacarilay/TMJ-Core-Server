@@ -15,7 +15,7 @@ import {
   fetchClientMaster,
   fetchComplianceOverview,
 } from '../api/hr.api'
-import type { EmployeeSortColumn, ClientSortColumn } from '../api/hr.api'
+import type { ComplianceBadge, EmployeeSortColumn, ClientSortColumn } from '../api/hr.api'
 
 export const HR_RECORDS_QUERY_KEY = ['hr-deployment-records'] as const
 export const HR_RECORD_QUERY_KEY = ['hr-deployment-record'] as const
@@ -53,11 +53,16 @@ export function useComplianceOverview(params: {
   })
 }
 
-/** Hook to fetch all deployment records for management. */
+/** Hook to fetch all deployment records for management.
+   *
+   *  US-4.3: the query key carries every filter dimension so a filter change
+   *  is a distinct cache entry — switching from "All statuses" to "Trainee"
+   *  must not reuse the unfiltered rows. */
 export function useHrRecords(params: {
   search?: string
   status?: string
   company_id?: string
+  compliance?: ComplianceBadge
   limit?: number
   offset?: number
 } = {}) {

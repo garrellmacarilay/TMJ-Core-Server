@@ -322,12 +322,16 @@ export class WorkerService {
     search?: string
     status?: string
     company_id?: string
+    /** US-4.3: filter by the derived compliance badge. The badge is computed
+     *  on read (see `deriveComplianceBadge`) — there is no stored column to
+     *  query — so this filter is applied in JS over the fetched rows. */
+    compliance?: ComplianceBadge
     limit?: number
     offset?: number
   }): Promise<{ data: HrDeploymentRecordWithRequirements[]; count: number | null }> {
     const client = this.hrClient(params.accessToken)
 
-    const { search, status, company_id, limit = 50, offset = 0 } = params
+    const { search, status, company_id, compliance, limit = 50, offset = 0 } = params
 
     // Build the base query with the employee + profile + deployment + company
     // joins that the management view needs. `deployment!left` so employees
@@ -409,7 +413,14 @@ export class WorkerService {
       } as HrDeploymentRecordWithRequirements
     })
 
-    return { data: formatted, count }
+    // US-4.3: the compliance filter is applied AFTER the badge is derived
+    // (there is no stored column to push into the PostgREST query). When the
+    // filter is active the reported count is the filtered count; when it is
+    // not, the PostgREST `count` (the true total for the SQL filters) is
+    // preserved so the UI's "X of Y" stays accurate.
+    const filtered = compliance ? formatted.filter((r: HrDeploymentRecordWithRequirements) => r.compliance === compliance) : formatted
+
+    return { data: filtered, count: compliance ? filtered.length : count }
   }
 
   /**

@@ -10,7 +10,7 @@ import {
   useHrRecord
 } from '@/modules/employees/hooks/useHrRecords'
 import { useRole } from '@/employees/hooks/useRole'
-import type { HrDeploymentRecordWithRequirements, HrReferenceData, HrDeploymentDetail, AuditLogRow } from '@/modules/employees/api/hr.api'
+import type { HrDeploymentRecordWithRequirements, HrReferenceData, HrDeploymentDetail, AuditLogRow, ComplianceBadge } from '@/modules/employees/api/hr.api'
 import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
 import IdCardPreviewModal from '@/modules/employees/components/IdCardPreviewModal'
@@ -79,6 +79,8 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   const [collapsed, setCollapsed] = useState(false)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [companyFilter, setCompanyFilter] = useState('')
+  const [complianceFilter, setComplianceFilter] = useState('')
   const [viewState, setViewState] = useState<ViewState>('list')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
@@ -94,7 +96,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
     data: recordsData,
     isLoading: recordsLoading,
     refetch: refetchRecords,
-  } = useHrRecords({ search, status: statusFilter, limit: 50 })
+  } = useHrRecords({ search, status: statusFilter, company_id: companyFilter, compliance: (complianceFilter || undefined) as ComplianceBadge | undefined, limit: 50 })
 
   const { data: referenceData } = useHrReference()
   const { data: detailRecord, isError: detailError } = useHrRecord(selectedId)
@@ -211,7 +213,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
 
           {errorMsg && <AlertBanner variant="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
 
-          <div className="flex h-12 items-center gap-3 py-3">
+          <div className="flex h-12 flex-wrap items-center gap-3 py-3">
             <label className="flex h-8 w-[280px] items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-2.5">
               <img src={searchIcon} alt="" className="h-4 w-4" />
               <input
@@ -221,14 +223,48 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                 className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#525252]"
               />
             </label>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-9 rounded-lg border border-[#e2e8f0] bg-white px-2.5 text-[13px] outline-none focus:border-[#f54a00]"
+              aria-label="Filter by employment status"
+            >
+              <option value="">All statuses</option>
+              <option value="Trainee">Trainee</option>
+              <option value="Regular">Regular</option>
+            </select>
+            <select
+              value={companyFilter}
+              onChange={(e) => setCompanyFilter(e.target.value)}
+              className="h-9 max-w-[220px] rounded-lg border border-[#e2e8f0] bg-white px-2.5 text-[13px] outline-none focus:border-[#f54a00]"
+              aria-label="Filter by client factory"
+            >
+              <option value="">All factories</option>
+              {referenceData?.companies.map((c) => (
+                <option key={c.id} value={c.id}>{c.company_name}</option>
+              ))}
+            </select>
+            <select
+              value={complianceFilter}
+              onChange={(e) => setComplianceFilter(e.target.value)}
+              className="h-9 rounded-lg border border-[#e2e8f0] bg-white px-2.5 text-[13px] outline-none focus:border-[#f54a00]"
+              aria-label="Filter by compliance status"
+            >
+              <option value="">All compliance</option>
+              <option value="Compliant">Compliant</option>
+              <option value="Pending">Pending</option>
+              <option value="At Risk">At Risk</option>
+              <option value="Failed">Failed</option>
+            </select>
             <div className="flex-1" />
             <button
               type="button"
-              onClick={() => setStatusFilter(statusFilter === 'Trainee' ? '' : 'Trainee')}
-              className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium ${statusFilter === 'Trainee' ? 'border-[#f54a00] text-[#f54a00]' : 'border-[#e2e8f0]'}`}
+              onClick={() => { setStatusFilter(''); setCompanyFilter(''); setComplianceFilter('') }}
+              disabled={!statusFilter && !companyFilter && !complianceFilter}
+              className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium ${(!statusFilter && !companyFilter && !complianceFilter) ? 'border-[#e2e8f0] text-[#a3a3a3] cursor-not-allowed' : 'border-[#f54a00] text-[#f54a00] hover:bg-[#feefe9]'}`}
             >
               <img src={filterIcon} alt="" className="h-4 w-4" />
-              {statusFilter === 'Trainee' ? 'Clear Filter' : 'Filter: Trainee'}
+              Reset Filters
             </button>
           </div>
 

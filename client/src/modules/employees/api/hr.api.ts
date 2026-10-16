@@ -143,7 +143,8 @@ export interface FetchHrRecordsResult {
 /**
  * Fetch the list of deployment records for HR management:
  *  - searchable by worker name, employee number, department, or position
- *  - filterable by employment status and client factory
+ *  - filterable by employment status, client factory, and derived
+ *    compliance badge (US-4.3)
  *  - paginated via limit/offset
  *
  * Each row includes a requirement summary (complete vs missing) and contract
@@ -153,6 +154,8 @@ export async function fetchHrRecords(params: {
   search?: string
   status?: string
   company_id?: string
+  /** US-4.3: derived compliance badge filter (Compliant/Pending/At Risk/Failed). */
+  compliance?: ComplianceBadge
   limit?: number
   offset?: number
 } = {}): Promise<FetchHrRecordsResult> {
@@ -161,6 +164,7 @@ export async function fetchHrRecords(params: {
   if (params.search) url.searchParams.set('search', params.search)
   if (params.status) url.searchParams.set('status', params.status)
   if (params.company_id) url.searchParams.set('company_id', params.company_id)
+  if (params.compliance) url.searchParams.set('compliance', params.compliance)
   if (params.limit) url.searchParams.set('limit', String(params.limit))
   if (params.offset) url.searchParams.set('offset', String(params.offset))
 
