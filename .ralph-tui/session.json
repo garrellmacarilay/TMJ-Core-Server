@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "sessionId": "cd5e47f3-ace7-4363-8c2a-a708232222f9",
+  "sessionId": "d4054ebb-b050-450b-8030-42db7082025f",
   "status": "running",
-  "startedAt": "2026-10-15T22:16:18.113Z",
-  "updatedAt": "2026-10-16T00:43:30.760Z",
-  "currentIteration": 5,
+  "startedAt": "2026-10-16T00:47:27.179Z",
+  "updatedAt": "2026-10-16T01:02:19.948Z",
+  "currentIteration": 1,
   "maxIterations": 0,
   "tasksCompleted": 0,
   "isPaused": false,
@@ -24,7 +24,7 @@
       {
         "id": "US-1.1",
         "title": "Applicant Records and Document Submission",
-        "status": "open",
+        "status": "completed",
         "completedInSession": false
       },
       {
@@ -212,59 +212,17 @@
   "iterations": [
     {
       "iteration": 1,
-      "status": "failed",
+      "status": "completed",
       "taskId": "US-1.0",
       "taskTitle": "Applicant Signup & Authentication",
       "taskCompleted": false,
-      "durationMs": 185499,
-      "startedAt": "2026-10-15T22:16:34.138Z",
-      "endedAt": "2026-10-15T22:19:39.637Z"
-    },
-    {
-      "iteration": 2,
-      "status": "completed",
-      "taskId": "US-1.1",
-      "taskTitle": "Applicant Records and Document Submission",
-      "taskCompleted": false,
-      "durationMs": 779228,
-      "startedAt": "2026-10-15T22:19:40.734Z",
-      "endedAt": "2026-10-15T22:32:39.962Z"
-    },
-    {
-      "iteration": 3,
-      "status": "completed",
-      "taskId": "US-1.1",
-      "taskTitle": "Applicant Records and Document Submission",
-      "taskCompleted": false,
-      "durationMs": 611974,
-      "startedAt": "2026-10-15T22:32:41.043Z",
-      "endedAt": "2026-10-15T22:42:53.017Z"
-    },
-    {
-      "iteration": 4,
-      "status": "completed",
-      "taskId": "US-1.1",
-      "taskTitle": "Applicant Records and Document Submission",
-      "taskCompleted": false,
-      "durationMs": 860829,
-      "startedAt": "2026-10-15T22:42:54.084Z",
-      "endedAt": "2026-10-15T22:57:14.913Z"
-    },
-    {
-      "iteration": 5,
-      "status": "completed",
-      "taskId": "US-1.1",
-      "taskTitle": "Applicant Records and Document Submission",
-      "taskCompleted": false,
-      "durationMs": 2908865,
-      "startedAt": "2026-10-15T22:57:15.998Z",
-      "endedAt": "2026-10-15T23:45:44.863Z"
+      "durationMs": 469461,
+      "startedAt": "2026-10-16T00:47:30.284Z",
+      "endedAt": "2026-10-16T00:55:19.745Z"
     }
   ],
   "skippedTaskIds": [],
   "cwd": "C:\\Users\\Gar\\Documents\\Capstone Research\\TMJ-Core-Main",
-  "activeTaskIds": [
-    "US-1.0"
-  ],
+  "activeTaskIds": [],
   "subagentPanelVisible": false
 }
