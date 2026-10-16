@@ -1,0 +1,73 @@
+{
+  "files": {
+    "code": [
+      "client/src/app/App.tsx",
+      "client/src/app/providers.tsx",
+      "client/src/app/query-client.ts",
+      "client/src/app/router.tsx",
+      "client/src/components/Card.tsx",
+      "client/src/components/ThemeToggle.tsx",
+      "client/src/context/ThemeContext.tsx",
+      "client/src/lib/utils.ts",
+      "client/src/main.tsx",
+      "client/src/modules/analytics/components/Dashboard.tsx",
+      "client/src/modules/auth/components/LoginForm.tsx",
+      "client/src/modules/auth/hooks/useSession.ts",
+      "client/src/modules/marketing/components/LandingPage.tsx",
+      "client/src/shared/config/supabase.ts",
+      "client/src/vite-env.d.ts",
+      "client/tailwind.config.js",
+      "client/vite.config.ts",
+      "server/src/app.ts",
+      "server/src/config/supabase.ts",
+      "server/src/index.ts",
+      "server/src/modules/auth/controllers/auth.controller.ts",
+      "server/src/modules/auth/routes/auth.routes.ts",
+      "server/src/modules/auth/services/auth.service.ts",
+      "server/src/shared/middleware/error.middleware.ts",
+      "server/supabase/migrations/00001_initial_schema.sql"
+    ],
+    "document": [
+      ".beads/README.md",
+      ".beads/config.yaml",
+      "client/index.html"
+    ],
+    "paper": [],
+    "image": [
+      "client/src/assets/landing_hero.png",
+      "client/src/assets/login_bg.png"
+    ],
+    "video": []
+  },
+  "total_files": 30,
+  "total_words": 24182,
+  "needs_graph": false,
+  "warning": "Corpus is ~24,182 words - fits in a single context window. You may not need a graph.",
+  "skipped_sensitive": [],
+  "graphifyignore_patterns": 21,
+  "git": {
+    "source_owner": "git",
+    "source_hash": "d797ad695811bc10d60ddc4d0b6c8067c8087f93",
+    "branches": [
+      "main"
+    ],
+    "max_commits": 200,
+    "active_within_days": 30
+  },
+  "scope": {
+    "requested_mode": "auto",
+    "resolved_mode": "committed",
+    "source": "default-auto",
+    "root": ".",
+    "git_root": ".",
+    "head": "d797ad695811bc10d60ddc4d0b6c8067c8087f93",
+    "candidate_count": 43,
+    "included_count": 30,
+    "excluded_untracked_count": 134,
+    "excluded_ignored_count": 9276,
+    "excluded_sensitive_count": 0,
+    "missing_committed_count": 0,
+    "warnings": [],
+    "recommendation": "Use --scope all or graphify.yaml inputs.corpus for a knowledge-base folder."
+  }
+}

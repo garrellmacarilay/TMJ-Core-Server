@@ -1,0 +1,401 @@
+{
+  "name": "TMJ Core - Web-Based Worker Records Management and Compliance Tracking System",
+  "description": "Web-Based Deployment and Compliance Tracking System (DCTS) for TMJ Manpower Services.",
+  "branchName": "main",
+  "userStories": [
+    {
+      "id": "US-1.0",
+      "title": "Applicant Signup & Authentication",
+      "description": "As an applicant, I want to sign up for an account using email/password or Facebook so that I can access the system.",
+      "acceptanceCriteria": [
+        "System allows signup with email/password or Facebook OAuth",
+        "Validates email format and password strength",
+        "Sends verification email to registered address",
+        "Prevents duplicate account registration with existing email"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-1.1",
+      "title": "Applicant Records and Document Submission",
+      "description": "As an applicant, I want to submit my online application, required documents, and personal profile.",
+      "acceptanceCriteria": [
+        "Online form for Personal, Legal, Educational, and Employment info",
+        "Upload required files (2x2 photo, IDs, Clearances, Certificates)",
+        "Validation for required fields and document attachments",
+        "Confirmation notification on successful submission"
+      ],
+      "priority": 1,
+      "passes": true,
+      "completionNotes": "Completed by agent"
+    },
+    {
+      "id": "US-1.4",
+      "title": "Mobile Access for Applicants",
+      "description": "As an applicant, I want a mobile-first interface to complete my application on my phone.",
+      "acceptanceCriteria": [
+        "Mobile-first responsive design",
+        "Touch-friendly inputs and document upload controls",
+        "All application features fully functional on mobile devices"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-2.0",
+      "title": "Deployed Worker Login Credentials",
+      "description": "As a deployed worker, I want to log in using my email and issued password or Facebook.",
+      "acceptanceCriteria": [
+        "Login with email and issued password or Facebook OAuth",
+        "Validate credentials against database",
+        "Clear error messages for invalid credentials",
+        "Prompt for first-time password change"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-2.1",
+      "title": "View Worker Information & Deployment Records",
+      "description": "As an employee, I want to view my records and current deployment status.",
+      "acceptanceCriteria": [
+        "Secure dashboard showing personal records and deployment status (trainee/regular)",
+        "Highlight missing or expiring requirements",
+        "Strictly restrict access to worker's own records only"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-2.2",
+      "title": "View Worker Compliance Requirements",
+      "description": "As an employee, I want to check my compliance requirements so that I can submit missing documents on time.",
+      "acceptanceCriteria": [
+        "Show completed vs missing requirements checklist",
+        "Display expiration dates for contracts and clearances",
+        "List all government IDs and clearances (SSS, PhilHealth, Pag-IBIG, NBI, etc.)"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-2.3",
+      "title": "Worker In-Dashboard Notifications",
+      "description": "As an employee, I want to receive notifications regarding my application and documents.",
+      "acceptanceCriteria": [
+        "In-dashboard alerts for missing and expiring documents",
+        "Mark-as-read or dismissal handling",
+        "Synchronize alerts with HR staff notifications"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-2.5",
+      "title": "View Assigned Client Factory",
+      "description": "As an employee, I want to view my assigned client factory and work location.",
+      "acceptanceCriteria": [
+        "Display assigned client factory name and location details",
+        "Show assigned department and supervisor contact info"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-3.0",
+      "title": "HR Staff Login Credentials",
+      "description": "As an HR Staff member, I want to log in to the administrative portal securely.",
+      "acceptanceCriteria": [
+        "Secure email and password authentication for HR Staff role",
+        "Access control restricted to HR Staff operational permissions",
+        "Session timeout and security validations"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-3.1",
+      "title": "HR Staff Deployment Records CRUD",
+      "description": "As an HR Staff member, I want to manage deployment records with an audit trail.",
+      "acceptanceCriteria": [
+        "CRUD operations on worker deployment records",
+        "Display complete vs missing requirements and contract dates",
+        "Maintain audit trail recording the HR user who performed each action"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-3.2",
+      "title": "HR Staff Search Employee Records",
+      "description": "As an HR Staff member, I want to search employee records quickly.",
+      "acceptanceCriteria": [
+        "Search bar with instant results by name, employee ID, or status",
+        "Show empty state message when no records match"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-3.3",
+      "title": "HR Staff System Notifications",
+      "description": "As an HR Staff member, I want to receive notifications regarding deployment end dates and missing requirements.",
+      "acceptanceCriteria": [
+        "Dashboard notifications for contracts ending within 30 days",
+        "Alerts for missing compliance documents across assigned workers"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-3.4",
+      "title": "HR Staff Review Online Application",
+      "description": "As an HR Staff member, I want to review submitted applicant records and approve or reject them.",
+      "acceptanceCriteria": [
+        "Application review view with document previews",
+        "Ability to correct or edit applicant submitted data",
+        "Approve and Reject action buttons with audit logging"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-3.5",
+      "title": "Generate Trainee & Regular ID Templates",
+      "description": "As an HR Staff member, I want to auto-generate filled ID templates with live preview.",
+      "acceptanceCriteria": [
+        "Auto-populate ID template from validated worker records",
+        "Distinct templates for Trainee and Regular IDs",
+        "Live preview before printing or exporting",
+        "Log ID generation events in audit trail"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-3.6",
+      "title": "Generate Certificate of Employment (COE)",
+      "description": "As an HR Staff member, I want to auto-generate Certificates of Employment for employees.",
+      "acceptanceCriteria": [
+        "Auto-populate COE with name, position, hire date, and status",
+        "Preview mode before saving or printing",
+        "Download as PDF or print directly",
+        "Record issuance in audit logs"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-3.7",
+      "title": "Dispatch Form Document Generation",
+      "description": "As an HR Staff member, I want to generate a formal dispatch form for deployed workers.",
+      "acceptanceCriteria": [
+        "Populate dispatch form with worker profile, client factory, and deployment dates",
+        "Include signature blocks for worker and dispatcher",
+        "Record document generation in system logs"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-3.8",
+      "title": "Dispatch Slip Thermal Printing",
+      "description": "As an HR Staff member, I want to generate a thermal dispatch slip for receipt printers.",
+      "acceptanceCriteria": [
+        "Generate compact receipt slip (Name, ID, Status, Factory, TMJ stamp)",
+        "Support printing to thermal receipt printer via QZ Tray or browser print",
+        "Log issuance in system logs"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-3.9",
+      "title": "Master List Management",
+      "description": "As an HR Staff member, I want centralized Master Lists for Employees and Clients/Factories.",
+      "acceptanceCriteria": [
+        "Centralized Employee Master List with sorting and filtering",
+        "Centralized Client/Factory Master List",
+        "Export capabilities for Master Lists"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-3.10",
+      "title": "Applicant Status and Regular ID Activation",
+      "description": "As an HR Staff member, I want status transitions to automatically activate Regular IDs.",
+      "acceptanceCriteria": [
+        "Update applicant status to Passed or Rejected",
+        "Generating Regular ID automatically activates worker account and ID status",
+        "Log status and ID activations in audit trail"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-3.11",
+      "title": "Data Integrity & Record Immutability",
+      "description": "As an HR Staff member, I want updates without hard deletes to preserve historical audit data.",
+      "acceptanceCriteria": [
+        "Prevent hard deletion of historical worker records",
+        "Enforce soft-updates with audit versioning",
+        "Read-only historical audit logs"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-3.12",
+      "title": "Archive Operations",
+      "description": "As an HR Staff member, I want to move inactive records to archive pages.",
+      "acceptanceCriteria": [
+        "Move inactive/completed records to dedicated archive view",
+        "Archive view is isolated from operational lists",
+        "Archived records are strictly read-only for HR staff"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-3.13",
+      "title": "Contract Extension Processing",
+      "description": "As an HR Staff member, I want to add contract extensions using dropdown duration options.",
+      "acceptanceCriteria": [
+        "Dropdown selector for extension duration (days/months)",
+        "Auto-calculate new contract expiration date",
+        "Log contract extension action in audit history"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-4.0",
+      "title": "HR Manager & Admin Login",
+      "description": "As an HR Manager/Admin, I want to log in with administrative privileges.",
+      "acceptanceCriteria": [
+        "Secure admin login with email and password",
+        "Validate admin privileges before unlocking management views",
+        "Audit login sessions"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-4.2",
+      "title": "Automated Enterprise Compliance Monitoring",
+      "description": "As an Admin/HR Manager, I want real-time compliance tracking across all deployed workers.",
+      "acceptanceCriteria": [
+        "Display submitted vs missing requirements across all workers",
+        "Highlight expired documents and upcoming lapses",
+        "Automatically compute and update compliance badges"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-4.3",
+      "title": "Multi-Criteria Record Filtering",
+      "description": "As an Admin/HR Manager, I want to filter records by status, company, and compliance simultaneously.",
+      "acceptanceCriteria": [
+        "Simultaneous multi-filter support (deployment status, compliance, client factory)",
+        "Real-time reactive filtered list",
+        "Clear and reset filters with one click"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-4.4",
+      "title": "Persistent Compliance Alerts for Management",
+      "description": "As an Admin/HR Manager, I want persistent alerts for critical expiring documents.",
+      "acceptanceCriteria": [
+        "Detect documents expiring within 14-30 days",
+        "Persistent alert badges on dashboard until resolved",
+        "Escalation tracking for unresolved lapses"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-4.5",
+      "title": "HR Manager Analytics Dashboard",
+      "description": "As an Admin/HR Manager, I want a comprehensive analytics dashboard of operations.",
+      "acceptanceCriteria": [
+        "Metrics: Total Active Headcount, Active Factories, Urgent Alerts counter",
+        "Charts: Department/factory drill-down, churn/retention trend",
+        "Upcoming renewals list (expiring in 30-60 days)",
+        "Recent history audit feed"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-4.6",
+      "title": "Manage User Accounts & Roles",
+      "description": "As an Admin/HR Manager, I want to manage user accounts and role-based permissions.",
+      "acceptanceCriteria": [
+        "Create, edit, deactivate, and delete user accounts",
+        "Assign role-based permissions (Applicant, Worker, HR Staff, HR Manager, Owner)",
+        "Audit trail of user account modifications"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-4.7",
+      "title": "System Activity Logs Page",
+      "description": "As an HR Manager, I want an audit log page of all actions performed by staff.",
+      "acceptanceCriteria": [
+        "Table of actions: Account Name, Record Affected, Data Diff, Timestamp",
+        "Search and filter by staff member or action type",
+        "Export logs for compliance auditing"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-4.9",
+      "title": "HR Staff Activity Performance Dashboard",
+      "description": "As an HR Manager, I want to track HR Staff performance and records processed.",
+      "acceptanceCriteria": [
+        "Summary cards of records updated and deployments processed per staff member",
+        "Filter performance data by individual staff member",
+        "Visual activity charts"
+      ],
+      "priority": 2,
+      "passes": false
+    },
+    {
+      "id": "US-5.0",
+      "title": "Agency Owner Login Credentials",
+      "description": "As an Agency Owner, I want secure login to access executive dashboards.",
+      "acceptanceCriteria": [
+        "Email and password authentication for Owner role",
+        "Strict read-only access enforcement",
+        "Access to executive reports"
+      ],
+      "priority": 1,
+      "passes": false
+    },
+    {
+      "id": "US-5.1",
+      "title": "Agency Owner Executive Analytics Dashboard",
+      "description": "As an Agency Owner, I want a high-level executive dashboard of agency health.",
+      "acceptanceCriteria": [
+        "Live KPIs: Active Headcount, Factory distribution, Urgent Alerts",
+        "Churn and retention trend line chart over 6 months",
+        "Upcoming renewals list and financial/contract exposure overview"
+      ],
+      "priority": 1,
+      "passes": false
+    }
+  ],
+  "metadata": {
+    "createdAt": "2026-10-13T10:21:28.333Z",
+    "version": "1.0.0",
+    "sourcePrd": "docs/TMJ_Core_PRD.md",
+    "updatedAt": "2026-10-16T00:43:30.757Z"
+  }
+}

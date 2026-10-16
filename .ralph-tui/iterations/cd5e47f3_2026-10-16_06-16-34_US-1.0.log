@@ -1,0 +1,47 @@
+# Iteration 1 Log
+
+## Metadata
+
+- **Task ID**: US-1.0
+- **Task Title**: Applicant Signup & Authentication
+- **Description**: As an applicant, I want to sign up for an account using email/password or Facebook so that I can access the system.
+- **Status**: failed
+- **Task Completed**: No
+- **Promise Detected**: No
+- **Started At**: 2026-10-15T22:16:34.138Z
+- **Ended At**: 2026-10-15T22:19:39.637Z
+- **Duration**: 3m 5s
+- **Input Tokens**: 0
+- **Output Tokens**: 0
+- **Total Tokens**: 0
+- **Agent**: claude
+- **Model**: auto
+- **Sandbox Mode**: auto
+- **Sandbox Network**: Enabled
+--- RAW OUTPUT ---
+
+[91m[Error: unknown][0m
+
+[91m[Error: unknown][0m
+
+[91m[Error: unknown][0m
+
+[91m[Error: unknown][0m
+
+[91m[Error: unknown][0m
+
+[91m[Error: unknown][0m
+
+[91m[Error: unknown][0m
+
+[91m[Error: unknown][0m
+
+[91m[Error: unknown][0m
+
+[91m[Error: unknown][0m
+API Error: Connection refused — a firewall or proxy may be blocking it (ECONNREFUSED)
+
+[91m[Error: server_error][0m
+
+--- STDERR ---
+[claude-code:unrecognized_model] {"model":"auto","query_source":"sdk"}

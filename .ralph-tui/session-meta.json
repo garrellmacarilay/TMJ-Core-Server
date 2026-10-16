@@ -1,0 +1,15 @@
+{
+  "id": "cd5e47f3-ace7-4363-8c2a-a708232222f9",
+  "status": "running",
+  "startedAt": "2026-10-15T22:16:16.727Z",
+  "updatedAt": "2026-10-15T23:45:44.988Z",
+  "agentPlugin": "claude",
+  "trackerPlugin": "json",
+  "executionScopes": [],
+  "prdPath": "./prd.json",
+  "currentIteration": 5,
+  "maxIterations": 0,
+  "totalTasks": 0,
+  "tasksCompleted": 0,
+  "cwd": "C:\\Users\\Gar\\Documents\\Capstone Research\\TMJ-Core-Main"
+}
