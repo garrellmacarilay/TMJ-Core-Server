@@ -17,11 +17,6 @@ const chartFill = 'https://www.figma.com/api/mcp/asset/10ff2a11-a37b-472c-8d0e-8
 const chartLine = 'https://www.figma.com/api/mcp/asset/3e60f622-daa9-4cba-8a7f-f0d663f8b3ea.svg'
 const chartPoint = 'https://www.figma.com/api/mcp/asset/f086ce35-2913-4932-beaa-60227677bf78.svg'
 
-interface DashboardProps {
-  user: User
-  onLogout: () => void
-}
-
 const distribution = [
   { name: 'ABC Logistics', value: 312, height: 143 },
   { name: 'Metro Retail', value: 268, height: 123 },
@@ -44,14 +39,23 @@ const history = [
   ['Carlo Ramirez generated a dispatch slip', 'Yesterday'],
 ]
 
+const fileIcon = 'https://www.figma.com/api/mcp/asset/689f7175-0dc8-4c7f-8bed-2744c8e77ba6.svg'
+
 const navigation = [
   ['Dashboard', dashboardIcon],
+  ['Application Review', fileIcon],
   ['Deployment Records', deploymentIcon],
   ['User Accounts', accountsIcon],
   ['Reports', reportsIcon],
 ]
 
-export default function Dashboard({ user, onLogout }: DashboardProps) {
+interface DashboardProps {
+  user: User
+  onLogout: () => void
+  onNavigate?: (page: string) => void
+}
+
+export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps) {
   const [activePage, setActivePage] = useState('Dashboard')
   const [collapsed, setCollapsed] = useState(false)
   const displayName = user.user_metadata?.full_name || 'Carlo Ramirez'
@@ -69,7 +73,10 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
             <button
               key={label}
               type="button"
-              onClick={() => setActivePage(label)}
+              onClick={() => {
+                setActivePage(label)
+                if (label !== 'Dashboard' && onNavigate) onNavigate(label)
+              }}
               className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left transition-colors ${activePage === label ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
               aria-current={activePage === label ? 'page' : undefined}
             >

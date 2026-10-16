@@ -10,9 +10,10 @@ import SessionTimeoutWarning from '@/modules/auth/components/SessionTimeoutWarni
 import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
 import DeploymentRecords from '@/modules/analytics/components/DeploymentRecords'
+import ApplicationReview from '@/modules/recruitment/components/ApplicationReview'
 import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardView'
 
-type View = 'landing' | 'login' | 'deployment-records' | 'password-change'
+type View = 'landing' | 'login' | 'deployment-records' | 'application-review' | 'password-change'
 
 /**
  * Roles permitted to operate the HR / admin portal.
@@ -110,7 +111,12 @@ export default function App() {
     const isEmployee = role === 'Employee'
 
     if (view === 'deployment-records') {
-      return <DeploymentRecords user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Deployment Records' ? 'deployment-records' : 'landing')} />
+      return <DeploymentRecords user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Deployment Records' ? 'deployment-records' : page === 'Application Review' ? 'application-review' : 'landing')} />
+    }
+
+    // US-3.4: HR Staff application review (approve / reject submitted applications)
+    if (view === 'application-review') {
+      return <ApplicationReview user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Deployment Records' ? 'deployment-records' : page === 'Application Review' ? 'application-review' : 'landing')} />
     }
 
     // Deployed Worker Dashboard (Employee role) - shows compliance checklist, deployment, and profile
@@ -122,7 +128,13 @@ export default function App() {
     if (isHrRole) {
       return (
         <>
-          <Dashboard user={session.user} onLogout={handleLogout} />
+          <Dashboard
+            user={session.user}
+            onLogout={handleLogout}
+            onNavigate={(page) =>
+              setView(page === 'Deployment Records' ? 'deployment-records' : page === 'Application Review' ? 'application-review' : 'landing')
+            }
+          />
           <SessionTimeoutWarning
             open={showWarning}
             remainingMs={warningRemainingMs}

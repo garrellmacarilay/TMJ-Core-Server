@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { ApplicantController } from '../controllers/applicant.controller'
 import { authenticate } from '../../../shared/utils/http'
+import { requireRole } from '../../../shared/middleware/role.middleware'
 
 export const applicantRouter = Router()
 const controller = new ApplicantController()
@@ -17,5 +18,17 @@ applicantRouter.get('/me/documents', controller.listDocuments)
 applicantRouter.post('/upload', controller.uploadFile)
 
 applicantRouter.post('/submit-application', controller.submitApplication)
+
+// --- US-3.4: HR Staff application review -----------------------------------
+// Protected by `requireRole` so only HR operational roles can review
+// applications; `req.hrProfileId` is set for audit attribution. These routes
+// must be registered before '/:id'-style patterns would conflict; the review
+// prefix keeps them unambiguous.
+const hrRoles = ['HR Staff', 'HR Manager', 'Owner']
+
+applicantRouter.get('/review', requireRole(hrRoles), controller.listForReview)
+applicantRouter.get('/review/:id', requireRole(hrRoles), controller.getForReview)
+applicantRouter.put('/review/:id', requireRole(hrRoles), controller.updateApplication)
+applicantRouter.post('/review/:id/decision', requireRole(hrRoles), controller.decideApplication)
 
 export default applicantRouter

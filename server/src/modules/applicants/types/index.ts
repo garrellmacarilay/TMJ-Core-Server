@@ -110,6 +110,55 @@ export interface ApplicantProfile {
   applicant_id?: string | null
 }
 
+// --- US-3.4 HR Staff application review -------------------------------------
+
+/** A row in the HR application-review queue list. */
+export interface ApplicationReviewListItem {
+  id: string
+  application_no: string
+  status: ApplicationStatus
+  date_applied: string
+  remarks: string | null
+  created_at: string
+  profile: {
+    id: string
+    first_name: string
+    middle_name: string | null
+    last_name: string
+  }
+  document_count: number
+}
+
+/** A document uploaded with the application, enriched with a signed preview
+ *  URL when the backing file asset can be resolved. */
+export interface ApplicantDocumentWithPreview extends ApplicantDocument {
+  preview_url: string | null
+}
+
+/** Full application record for the HR review view. */
+export interface ApplicationReviewDetail {
+  id: string
+  profile_id: string
+  application_no: string
+  status: ApplicationStatus
+  date_applied: string
+  remarks: string | null
+  profile: {
+    id: string
+    first_name: string
+    middle_name: string | null
+    last_name: string
+  }
+  personal_information: PersonalInformation | null
+  legal_information: ApplicantLegalInformation | null
+  educational_background: ApplicantEducationalBackground[]
+  employment_history: ApplicantEmploymentHistory[]
+  documents: ApplicantDocumentWithPreview[]
+  stage_history: ApplicantStageHistory[]
+}
+
+export type ApplicationReviewDecision = 'Approved' | 'Rejected'
+
 export interface ApplicantFullRecord {
   applicant: Applicant
   profile: ApplicantProfile

@@ -52,8 +52,10 @@
       "client/src/modules/auth/components/SessionTimeoutWarning.tsx",
       "client/src/modules/auth/hooks/useSession.ts",
       "client/src/modules/auth/hooks/useSessionTimeout.ts",
+      "client/src/modules/employees/api/hr.api.ts",
       "client/src/modules/employees/api/worker.api.ts",
       "client/src/modules/employees/components/WorkerDashboardView.tsx",
+      "client/src/modules/employees/hooks/useHrRecords.ts",
       "client/src/modules/employees/hooks/useWorkerDashboard.ts",
       "client/src/modules/employees/types/index.ts",
       "client/src/modules/marketing/components/LandingPage.tsx",
@@ -78,6 +80,7 @@
       "server/src/modules/auth/controllers/auth.controller.ts",
       "server/src/modules/auth/routes/auth.routes.ts",
       "server/src/modules/auth/services/auth.service.ts",
+      "server/src/modules/employees/controllers/hr.controller.ts",
       "server/src/modules/employees/controllers/worker.controller.ts",
       "server/src/modules/employees/routes/worker.routes.ts",
       "server/src/modules/employees/services/worker.service.ts",
@@ -112,10 +115,10 @@
     ],
     "video": []
   },
-  "total_files": 103,
-  "total_words": 48089,
-  "needs_graph": false,
-  "warning": "Corpus is ~48,089 words - fits in a single context window. You may not need a graph.",
+  "total_files": 106,
+  "total_words": 53899,
+  "needs_graph": true,
+  "warning": null,
   "skipped_sensitive": [
     "client/src/modules/auth/components/PasswordChangeForm.tsx",
     "server/supabase/migrations/00003_password_change_tracking.sql"
@@ -123,7 +126,7 @@
   "graphifyignore_patterns": 21,
   "git": {
     "source_owner": "git",
-    "source_hash": "496ca171af5af42129681657aef342bfcb8d139a",
+    "source_hash": "275156f1deef11531d6c13f3c78ce509604cfda1",
     "branches": [
       "main"
     ],
@@ -136,10 +139,10 @@
     "source": "default-auto",
     "root": ".",
     "git_root": ".",
-    "head": "496ca171af5af42129681657aef342bfcb8d139a",
-    "candidate_count": 252,
-    "included_count": 103,
-    "excluded_untracked_count": 4,
+    "head": "275156f1deef11531d6c13f3c78ce509604cfda1",
+    "candidate_count": 271,
+    "included_count": 106,
+    "excluded_untracked_count": 14,
     "excluded_ignored_count": 9295,
     "excluded_sensitive_count": 2,
     "missing_committed_count": 0,

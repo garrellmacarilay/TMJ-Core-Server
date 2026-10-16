@@ -87,3 +87,46 @@ export const submitApplicationSchema = z.object({
 })
 
 export type SubmitApplicationInput = z.infer<typeof submitApplicationSchema>
+
+// --- US-3.4 HR application review schemas ---------------------------------
+
+/** Profile name fields HR Staff may correct while reviewing an application. */
+export const reviewProfileSchema = z.object({
+  first_name: z.string().min(1, 'First name is required'),
+  middle_name: z.string().nullable().optional(),
+  last_name: z.string().min(1, 'Last name is required'),
+})
+
+/** Educational-background row in a review correction. `id` marks an existing
+ *  row to update; a missing id inserts a new row; rows omitted from the payload
+ *  are deleted (see ApplicationReviewService.syncChildRows). */
+export const reviewEducationalBackgroundSchema = educationalBackgroundSchema.extend({
+  id: z.string().optional(),
+})
+
+export const reviewEmploymentHistorySchema = employmentHistorySchema.extend({
+  id: z.string().optional(),
+})
+
+/** Partial correction of an application's submitted data (US-3.4). Each
+ *  section is optional and replaces that section's stored data. */
+export const updateApplicationSchema = z.object({
+  profile: reviewProfileSchema.optional(),
+  personal_information: personalInformationSchema.optional(),
+  legal_information: legalInformationSchema.optional(),
+  educational_background: z.array(reviewEducationalBackgroundSchema).optional(),
+  employment_history: z.array(reviewEmploymentHistorySchema).optional(),
+})
+
+export const applicationDecisionSchema = z
+  .object({
+    decision: z.enum(['Approved', 'Rejected']),
+    remarks: z.string().nullable().optional(),
+  })
+  .refine(
+    (d) => d.decision !== 'Rejected' || (d.remarks ?? '').trim().length > 0,
+    { message: 'A reason is required when rejecting an application.', path: ['remarks'] }
+  )
+
+export type UpdateApplicationInput = z.infer<typeof updateApplicationSchema>
+export type ApplicationDecisionInput = z.infer<typeof applicationDecisionSchema>

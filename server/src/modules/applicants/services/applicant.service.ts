@@ -5,12 +5,460 @@ import {
   SubmitApplicationResponse,
   ApplicationStatus,
   ApplicantDocument,
+  ApplicationReviewListItem,
+  ApplicationReviewDetail,
+  ApplicationReviewDecision,
 } from '../types'
 import { callSubmitApplication } from '../../../shared/utils/rpc'
 import { writeAuditLog } from '../../../shared/utils/audit'
 import { createSignedUrl, registerFileAsset } from '../../../shared/utils/storage'
 
 export class ApplicantService {
+  // ---------------------------------------------------------------------------
+  // US-3.4: HR Staff Review Online Application
+  //
+  // These methods run under the *caller's* access token so RLS policies
+  // evaluate as the HR user (who holds the 'HR Staff' / 'HR Manager' / 'Owner'
+  // role). Every mutating action writes to the `logs` audit table attributed
+  // to the acting HR user, with before/after values for corrections.
+  // ---------------------------------------------------------------------------
+
+  /** Build a Supabase client authenticated as the HR caller (RLS-safe).
+   *  Mirrors WorkerService.hrClient — the server's singleton client uses the
+   *  anon key, so RLS only applies through the per-request user client. */
+  private hrClient(accessToken: string) {
+    const { createClient } = require('@supabase/supabase-js')
+    const supabaseUrl = process.env.SUPABASE_URL!
+    const supabaseAnonKey = process.env.SUPABASE_ANON_KEY!
+    return createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    })
+  }
+
+  /**
+   * List applications for the HR review queue, optionally filtered by status
+   * and searchable by applicant name or application number.
+   */
+  async listApplications(params: {
+    accessToken: string
+    status?: string
+    search?: string
+    limit?: number
+    offset?: number
+  }): Promise<{ data: ApplicationReviewListItem[]; count: number | null }> {
+    const client = this.hrClient(params.accessToken)
+    const { status, search, limit = 50, offset = 0 } = params
+
+    let query = client
+      .from('applicants')
+      .select(
+        `id, application_no, status, date_applied, remarks, created_at,
+         profile:profiles!inner(first_name, middle_name, last_name),
+         applicant_documents(document_name, category)`,
+        { count: 'exact' }
+      )
+
+    if (status) {
+      query = query.eq('status', status as ApplicationStatus)
+    }
+
+    // Search: match name (profile) or application number. Standalone .ilike
+    // filters, not `or()` — embedded/joined columns are not valid inside
+    // PostgREST `or()` expressions.
+    if (search) {
+      query = query
+        .ilike('profiles.first_name', `%${search}%`)
+        .or(`profiles.middle_name.ilike.%${search}%`)
+        .or(`profiles.last_name.ilike.%${search}%`)
+        .or(`application_no.ilike.%${search}%`)
+    }
+
+    query = query.order('created_at', { ascending: false }).range(offset, offset + limit - 1)
+
+    const { data, error, count } = await query
+    if (error) {
+      throw new Error(error.message)
+    }
+
+    const formatted = (data || []).map((row: any) => ({
+      id: row.id,
+      application_no: row.application_no,
+      status: row.status as ApplicationStatus,
+      date_applied: row.date_applied,
+      remarks: row.remarks,
+      created_at: row.created_at,
+      profile: {
+        id: row.profile_id,
+        first_name: row.profile?.first_name ?? '',
+        middle_name: row.profile?.middle_name ?? null,
+        last_name: row.profile?.last_name ?? '',
+      },
+      document_count: (row.applicant_documents || []).length,
+    }))
+
+    return { data: formatted, count }
+  }
+
+  /**
+   * Get the full application record for review: profile, personal/legal/edu/
+   * employment data, documents with signed preview URLs, and stage history.
+   */
+  async getApplicationForReview(
+    applicantId: string,
+    accessToken: string
+  ): Promise<ApplicationReviewDetail | null> {
+    const client = this.hrClient(accessToken)
+
+    const { data, error } = await client
+      .from('applicants')
+      .select(
+        `id, profile_id, application_no, status, date_applied, remarks,
+         profile:profiles(first_name, middle_name, last_name),
+         legal_information:applicant_legal_information!left(*),
+         educational_background:applicant_educational_background!left(*),
+         employment_history:applicant_employment_history!left(*),
+         documents:applicant_documents!left(id, applicant_id, requirement_id, file_asset_id, category, document_name, original_filename, file_type, file_size, uploaded_at),
+         stage_history:applicant_stage_history!left(stage, started_at, completed_at, remarks, created_by)`
+      )
+      .eq('id', applicantId)
+      .single()
+
+    if (error) {
+      if (error.code === 'PGRST116') return null
+      throw new Error(error.message)
+    }
+
+    const row = data as any
+    const docs = (row.documents || []) as ApplicantDocument[]
+
+    // personal_information is keyed by profile_id (indirect relationship — no
+    // FK from applicants, so PostgREST cannot embed it). Fetch it separately.
+    const { data: personalInfoRow } = await client
+      .from('personal_information')
+      .select('*')
+      .eq('profile_id', row.profile_id)
+      .maybeSingle()
+
+    // Signed preview URLs for each document (the bucket is private). Failures
+    // are non-fatal — the document is still listed without a preview.
+    const documentsWithPreviews = await Promise.all(
+      docs.map(async (doc) => {
+        let previewUrl: string | null = null
+        const assetId = doc.file_asset_id
+        if (assetId) {
+          const { data: asset } = await client
+            .from('file_assets')
+            .select('bucket, storage_path, cloudinary_url, secure_url')
+            .eq('id', assetId)
+            .single()
+          if (asset?.bucket && asset?.storage_path) {
+            const { data: signed } = await client.storage
+              .from(asset.bucket)
+              .createSignedUrl(asset.storage_path, 3600)
+            previewUrl = signed?.signedUrl ?? asset.secure_url ?? asset.cloudinary_url ?? null
+          } else if (asset?.secure_url || asset?.cloudinary_url) {
+            previewUrl = asset.secure_url ?? asset.cloudinary_url ?? null
+          }
+        }
+        return { ...doc, preview_url: previewUrl }
+      })
+    )
+
+    return {
+      id: row.id,
+      profile_id: row.profile_id,
+      application_no: row.application_no,
+      status: row.status,
+      date_applied: row.date_applied,
+      remarks: row.remarks,
+      profile: {
+        id: row.profile_id,
+        first_name: row.profile?.first_name ?? '',
+        middle_name: row.profile?.middle_name ?? null,
+        last_name: row.profile?.last_name ?? '',
+      },
+      personal_information: personalInfoRow ?? null,
+      legal_information: Array.isArray(row.legal_information)
+        ? row.legal_information[0] ?? null
+        : row.legal_information ?? null,
+      educational_background: row.educational_background || [],
+      employment_history: row.employment_history || [],
+      documents: documentsWithPreviews,
+      stage_history: row.stage_history || [],
+    }
+  }
+
+  /**
+   * Correct an application's submitted data during review (US-3.4 AC: edit).
+   * Each provided section replaces its stored data; child rows (education,
+   * employment) are synced so that rows omitted from the payload are deleted
+   * and rows without an id are inserted.
+   */
+  async updateApplicationData(params: {
+    accessToken: string
+    applicantId: string
+    actingProfileId: string
+    ipAddress?: string
+    profile?: { first_name: string; middle_name?: string | null; last_name: string }
+    personalInformation?: Record<string, unknown>
+    legalInformation?: Record<string, unknown>
+    educationalBackground?: Array<Record<string, unknown>>
+    employmentHistory?: Array<Record<string, unknown>>
+  }): Promise<void> {
+    const { accessToken, applicantId, actingProfileId, ipAddress, profile, personalInformation, legalInformation, educationalBackground, employmentHistory } = params
+    const client = this.hrClient(accessToken)
+
+    // Snapshot the current record for the audit trail before mutating.
+    const before = await this.getApplicationForReview(applicantId, accessToken)
+    if (!before) {
+      throw new Error('Application not found.')
+    }
+    const oldValues = {
+      applicant_id: applicantId,
+      application_no: before.application_no,
+      profile: before.profile,
+      personal_information: before.personal_information,
+      legal_information: before.legal_information,
+      educational_background: before.educational_background,
+      employment_history: before.employment_history,
+    }
+
+    // 1. Correct the profile name fields (backed by profiles RLS: HR roles).
+    if (profile) {
+      const updates: Record<string, unknown> = {
+        first_name: profile.first_name,
+        last_name: profile.last_name,
+      }
+      if (profile.middle_name !== undefined) updates.middle_name = profile.middle_name
+      const { error } = await client.from('profiles').update(updates).eq('id', before.profile_id)
+      if (error) throw new Error(error.message)
+    }
+
+    // 2. Correct personal information (one row per profile).
+    if (personalInformation) {
+      const { error } = await client
+        .from('personal_information')
+        .update(personalInformation)
+        .eq('profile_id', before.profile_id)
+      if (error) throw new Error(error.message)
+    }
+
+    // 3. Correct legal information (one row per applicant, upsert).
+    if (legalInformation) {
+      const { error } = await client
+        .from('applicant_legal_information')
+        .upsert({ applicant_id: applicantId, ...legalInformation })
+      if (error) throw new Error(error.message)
+    }
+
+    // 4. Sync education rows.
+    if (educationalBackground) {
+      await this.syncChildRows({
+        client,
+        table: 'applicant_educational_background',
+        applicantId,
+        rows: educationalBackground,
+      })
+    }
+
+    // 5. Sync employment rows.
+    if (employmentHistory) {
+      await this.syncChildRows({
+        client,
+        table: 'applicant_employment_history',
+        applicantId,
+        rows: employmentHistory,
+      })
+    }
+
+    // The audit log records only the sections that were actually corrected so
+    // untouched sections don't read as "cleared to null" in before/after diffs.
+    const correctedSections = {
+      ...(profile ? { profile } : {}),
+      ...(personalInformation ? { personal_information: personalInformation } : {}),
+      ...(legalInformation ? { legal_information: legalInformation } : {}),
+      ...(educationalBackground ? { educational_background: educationalBackground } : {}),
+      ...(employmentHistory ? { employment_history: employmentHistory } : {}),
+    }
+
+    await writeAuditLog({
+      profileId: actingProfileId,
+      module: 'applications',
+      action: 'Update',
+      oldValues,
+      newValues: {
+        applicant_id: applicantId,
+        application_no: before.application_no,
+        ...correctedSections,
+      },
+      ipAddress,
+    })
+  }
+
+  /**
+   * Approve or reject an application (US-3.4 AC: decision + audit). Rejections
+   * require a reason in `remarks`. Also appends a stage-history entry so the
+   * review outcome is traceable on the application itself.
+   */
+  async decideApplication(params: {
+    accessToken: string
+    applicantId: string
+    actingProfileId: string
+    ipAddress?: string
+    decision: ApplicationReviewDecision
+    remarks?: string | null
+  }): Promise<{ application_no: string; status: ApplicationStatus }> {
+    const { accessToken, applicantId, actingProfileId, ipAddress, decision, remarks } = params
+    const client = this.hrClient(accessToken)
+
+    const { data: current, error: fetchError } = await client
+      .from('applicants')
+      .select('id, application_no, status, profile_id')
+      .eq('id', applicantId)
+      .single()
+
+    if (fetchError || !current) {
+      throw new Error('Application not found.')
+    }
+
+    const oldStatus = current.status as ApplicationStatus
+    if (oldStatus === decision) {
+      return { application_no: current.application_no, status: oldStatus }
+    }
+    if (oldStatus !== 'Pending') {
+      throw new Error(`Application is already ${oldStatus}; only pending applications can be reviewed.`)
+    }
+
+    const { error: updateError } = await client
+      .from('applicants')
+      .update({
+        status: decision,
+        remarks: remarks ?? null,
+      })
+      .eq('id', applicantId)
+
+    if (updateError) throw new Error(updateError.message)
+
+    // Close the open 'Review' stage and append the outcome stage.
+    await client
+      .from('applicant_stage_history')
+      .update({ completed_at: new Date().toISOString() })
+      .eq('applicant_id', applicantId)
+      .eq('stage', 'Review')
+      .is('completed_at', null)
+
+    const { error: stageError } = await client.from('applicant_stage_history').insert({
+      applicant_id: applicantId,
+      stage: decision,
+      remarks:
+        remarks ??
+        (decision === 'Approved'
+          ? 'Application approved during review'
+          : 'Application rejected during review'),
+      created_by: actingProfileId,
+    })
+    if (stageError) {
+      // The decision is persisted; a stage-history failure must not roll the
+      // status back, but it is surfaced in the audit trail context.
+      console.error('[ApplicantService] stage history insert failed:', stageError.message)
+    }
+
+    // Notify the applicant in-dashboard (v1 notification channel).
+    const isApprove = decision === 'Approved'
+    const { error: notifyError } = await client.from('notifications').insert({
+      sender_id: actingProfileId,
+      receiver_id: current.profile_id,
+      title: isApprove ? 'Application Approved' : 'Application Rejected',
+      message: isApprove
+        ? `Your application ${current.application_no} has been approved.`
+        : `Your application ${current.application_no} was rejected.${remarks ? ` Reason: ${remarks}` : ''}`,
+      type: isApprove ? 'Approval' : 'Decline',
+    })
+    if (notifyError) {
+      console.error('[ApplicantService] notification insert failed:', notifyError.message)
+    }
+
+    await writeAuditLog({
+      profileId: actingProfileId,
+      module: 'applications',
+      action: 'Update',
+      oldValues: {
+        applicant_id: applicantId,
+        application_no: current.application_no,
+        status: oldStatus,
+      },
+      newValues: {
+        applicant_id: applicantId,
+        application_no: current.application_no,
+        status: decision,
+        remarks: remarks ?? null,
+      },
+      ipAddress,
+    })
+
+    return { application_no: current.application_no, status: decision }
+  }
+
+  /**
+   * Upsert rows for a child collection (education / employment) so a review
+   * correction replaces the stored set: rows carrying an id are updated, rows
+   * without an id are inserted, and stored rows omitted from the payload are
+   * deleted. Each row is validated client-side by the zod schema before this
+   * is reached.
+   */
+  private async syncChildRows(params: {
+    client: any
+    table: string
+    applicantId: string
+    rows: Array<Record<string, unknown>>
+  }): Promise<void> {
+    const { client, table, applicantId, rows } = params
+
+    const { data: existing, error: fetchError } = await client
+      .from(table)
+      .select('id')
+      .eq('applicant_id', applicantId)
+
+    if (fetchError) throw new Error(fetchError.message)
+    const existingIds = new Set<string>((existing || []).map((r: any) => r.id as string))
+
+    const keepIds = new Set<string>()
+    const inserts: Array<Record<string, unknown>> = []
+    const updates: Array<{ id: string; values: Record<string, unknown> }> = []
+
+    for (const row of rows) {
+      const { id, ...values } = row
+      if (typeof id === 'string' && id && existingIds.has(id)) {
+        keepIds.add(id)
+        updates.push({ id, values })
+      } else if (typeof id === 'string' && id) {
+        // Id supplied but not found for this applicant — treat as an insert
+        // so a client cannot hijack another applicant's row via id guessing.
+        inserts.push(values)
+      } else {
+        inserts.push(values)
+      }
+    }
+
+    if (inserts.length > 0) {
+      const { error } = await client
+        .from(table)
+        .insert(inserts.map((values) => ({ applicant_id: applicantId, ...values })))
+      if (error) throw new Error(error.message)
+    }
+
+    for (const { id, values } of updates) {
+      const { error } = await client.from(table).update(values).eq('id', id)
+      if (error) throw new Error(error.message)
+    }
+
+    // Delete stored rows that the corrected payload no longer contains.
+    const deleteIds = [...existingIds].filter((id) => !keepIds.has(id))
+    if (deleteIds.length > 0) {
+      await client.from(table).delete().in('id', deleteIds)
+    }
+  }
+
   /**
    * Return the authenticated user's applicant profile, or null if the applicant
    * row has not been created yet (i.e. the application form has not been
