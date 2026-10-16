@@ -287,6 +287,77 @@ export async function fetchComplianceAlerts(params: {
   return { success: true, data: data.data }
 }
 
+// ---------------------------------------------------------------------------
+// US-4.5: HR Manager Analytics Dashboard
+// ---------------------------------------------------------------------------
+
+/** One bar of the department / client drill-down charts. */
+export interface AnalyticsDrilldownBucket {
+  name: string
+  worker_count: number
+}
+
+/** One point of the churn/retention trend (last 3 calendar months). */
+export interface AnalyticsMonthlyTrend {
+  month: string
+  contracts_ended: number
+  active_workers: number
+}
+
+/** One upcoming contract renewal (contract ending 30–60 days out). */
+export interface AnalyticsUpcomingRenewal {
+  employee_id: string
+  employee_no: string
+  worker_name: string
+  company_name: string | null
+  contract_end: string
+  days_remaining: number
+}
+
+/** One row of the recent-history audit feed. */
+export interface AnalyticsAuditEntry {
+  id: string
+  profile_id: string | null
+  module: string
+  action: 'Create' | 'Update' | 'Delete' | 'Login' | 'Generate'
+  old_values: Record<string, unknown> | null
+  new_values: Record<string, unknown> | null
+  ip_address: string | null
+  created_at: string
+  actor?: { id: string; first_name: string; middle_name: string | null; last_name: string } | null
+}
+
+/** The full analytics dashboard payload (US-4.5). Every metric is derived on
+ *  read by the server — refetching after any HR mutation refreshes it. */
+export interface AnalyticsDashboard {
+  total_workers: number
+  active_workers: number
+  total_active_factories: number
+  urgent_alerts: number
+  department_drilldown: AnalyticsDrilldownBucket[]
+  client_drilldown: AnalyticsDrilldownBucket[]
+  churn_retention: AnalyticsMonthlyTrend[]
+  upcoming_renewals: AnalyticsUpcomingRenewal[]
+  recent_history: AnalyticsAuditEntry[]
+}
+
+/**
+ * Fetch the HR analytics dashboard (US-4.5): Total Active Headcount, Active
+ * Factories, Urgent Alerts, drill-down charts, churn/retention trend,
+ * upcoming renewals, and the recent-history audit feed. Derived on read —
+ * mutations elsewhere (invalidated by their own hooks) refresh this on the
+ * next fetch.
+ */
+export async function fetchAnalyticsDashboard(): Promise<{ success: boolean; data?: AnalyticsDashboard; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/analytics`, { headers })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
 /** Fetch a single employee's full deployment record (detail view). */
 export async function fetchHrRecord(id: string): Promise<{ success: boolean; data?: HrDeploymentDetail; error?: string }> {
   const headers = await authHeaders()

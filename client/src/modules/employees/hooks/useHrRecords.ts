@@ -15,12 +15,41 @@ import {
   fetchClientMaster,
   fetchComplianceOverview,
   fetchComplianceAlerts,
+  fetchAnalyticsDashboard,
 } from '../api/hr.api'
 import type { ComplianceBadge, EmployeeSortColumn, ClientSortColumn, ComplianceAlert } from '../api/hr.api'
 
 export const HR_RECORDS_QUERY_KEY = ['hr-deployment-records'] as const
 export const HR_RECORD_QUERY_KEY = ['hr-deployment-record'] as const
 export const HR_REFERENCE_QUERY_KEY = ['hr-deployment-reference'] as const
+
+// ---------------------------------------------------------------------------
+// US-4.5: HR Manager Analytics Dashboard
+// ---------------------------------------------------------------------------
+
+export const HR_ANALYTICS_QUERY_KEY = ['hr-analytics-dashboard'] as const
+
+/**
+ * US-4.5: the analytics dashboard payload (headcount, factories, urgent
+ * alerts, drill-downs, churn/retention trend, upcoming renewals, recent
+ * history). Everything is derived on read by the server, so the HR mutations
+ * below invalidate this key alongside their own query keys — resolving a
+ * requirement, archiving a record, or creating one refreshes the analytics
+ * automatically.
+ */
+export function useAnalyticsDashboard() {
+  return useQuery({
+    queryKey: HR_ANALYTICS_QUERY_KEY,
+    queryFn: async () => {
+      const result = await fetchAnalyticsDashboard()
+      if (!result.success || !result.data) {
+        throw new Error(result.error || 'Failed to load the analytics dashboard')
+      }
+      return result.data
+    },
+    staleTime: 1 * 60 * 1000,
+  })
+}
 
 // ---------------------------------------------------------------------------
 // US-4.2: Automated Enterprise Compliance Monitoring
@@ -219,6 +248,9 @@ export function useCreateHrRecord() {
     mutationFn: createHrRecord,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: HR_RECORDS_QUERY_KEY })
+      // US-4.5: headcount/factories/trend are derived from the roster —
+      // a new worker changes them.
+      queryClient.invalidateQueries({ queryKey: HR_ANALYTICS_QUERY_KEY })
     },
   })
 }
@@ -232,6 +264,8 @@ export function useUpdateHrRecord() {
     onSuccess: (_data, vars) => {
       queryClient.invalidateQueries({ queryKey: HR_RECORDS_QUERY_KEY })
       queryClient.invalidateQueries({ queryKey: [...HR_RECORD_QUERY_KEY, vars.id] })
+      // US-4.5: contract dates / status feed renewals + churn trend.
+      queryClient.invalidateQueries({ queryKey: HR_ANALYTICS_QUERY_KEY })
     },
   })
 }
@@ -243,6 +277,8 @@ export function useArchiveHrRecord() {
     mutationFn: archiveHrRecord,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: HR_RECORDS_QUERY_KEY })
+      // US-4.5: archiving ends a contract — churn trend + headcount shift.
+      queryClient.invalidateQueries({ queryKey: HR_ANALYTICS_QUERY_KEY })
     },
   })
 }
@@ -275,6 +311,8 @@ export function useUpdateHrRequirement() {
       // US-4.4: alerts are derived on read too — resolving a document drops
       // its alert (and clears its escalation-history entry on next reconcile).
       queryClient.invalidateQueries({ queryKey: HR_COMPLIANCE_ALERTS_QUERY_KEY })
+      // US-4.5: urgent alerts are derived on read as well.
+      queryClient.invalidateQueries({ queryKey: HR_ANALYTICS_QUERY_KEY })
     },
   })
 }

@@ -1,7 +1,18 @@
 import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { useComplianceOverview, useComplianceAlerts } from '@/modules/employees/hooks/useHrRecords'
-import type { ComplianceOverview, HrDeploymentRecordWithRequirements } from '@/modules/employees/api/hr.api'
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ComposedChart,
+  Area,
+  ResponsiveContainer,
+} from 'recharts'
+import { useComplianceOverview, useComplianceAlerts, useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
+import type { ComplianceOverview } from '@/modules/employees/api/hr.api'
 
 const logoImage = 'https://www.figma.com/api/mcp/asset/d21cc855-ed4c-48a8-ba3d-004d484dac91.png'
 const profileImage = 'https://www.figma.com/api/mcp/asset/32ab9829-6847-45c0-abd8-4101155f388c.png'
@@ -14,37 +25,6 @@ const bellIcon = 'https://www.figma.com/api/mcp/asset/f3456a33-61dc-417d-8f49-f7
 const workerIcon = 'https://www.figma.com/api/mcp/asset/137e8f11-6276-4ee2-b087-a5233318d4b3.svg'
 const factoryIcon = 'https://www.figma.com/api/mcp/asset/0c824705-3d4f-47c8-a5ef-fcea87ca4d5a.svg'
 const alertIcon = 'https://www.figma.com/api/mcp/asset/b11b46b9-e23e-4e4f-8bff-461303fe73ed.svg'
-const chartGrid = 'https://www.figma.com/api/mcp/asset/ebda7c7b-a2c7-4f1e-b87f-9c4bcdd9f843.svg'
-const chartFill = 'https://www.figma.com/api/mcp/asset/10ff2a11-a37b-472c-8d0e-85a17226a8ea.svg'
-const chartLine = 'https://www.figma.com/api/mcp/asset/3e60f622-daa9-4cba-8a7f-f0d663f8b3ea.svg'
-const chartPoint = 'https://www.figma.com/api/mcp/asset/f086ce35-2913-4932-beaa-60227677bf78.svg'
-
-const distribution = [
-  { name: 'ABC Logistics', value: 312, height: 143 },
-  { name: 'Metro Retail', value: 268, height: 123 },
-  { name: 'Delta Foods', value: 224, height: 102 },
-  { name: 'Prime Textiles', value: 190, height: 87 },
-  { name: 'Coastal Freight', value: 156, height: 71 },
-  { name: 'Urban Malls', value: 134, height: 61 },
-]
-
-/** US-4.2 AC2: workers whose documents lapse first, ranked by soonest
- *  expiration. Populated from the compliance overview rows (not hardcoded). */
-function upcomingRenewals(rows: HrDeploymentRecordWithRequirements[], limit = 3) {
-  return rows
-    .flatMap((row) => ({
-      row,
-      exp: row.requirements.expired,
-      soon: row.requirements.expiring_soon,
-    }))
-    .filter((r) => r.soon > 0 || r.exp > 0)
-    .map((r) => ({
-      name: `${r.row.profile?.first_name ?? ''} ${r.row.profile?.last_name ?? ''}`.trim() || r.row.employee_no,
-      company: r.row.company_name || 'Unassigned',
-      days: r.exp > 0 ? `${r.exp} expired` : `${r.soon} expiring`,
-    }))
-    .slice(0, limit)
-}
 
 /** Relative "time ago" label for the recent-history feed. */
 function timeAgo(iso: string): string {
@@ -71,6 +51,44 @@ const navigation = [
   ['Reports', reportsIcon],
 ]
 
+// ---------------------------------------------------------------------------
+// US-4.5 chart tokens — validated against the white card surface with the
+// dataviz palette validator (single-hue bars pass all checks; the blue/orange
+// line pair clears the CVD + normal-vision floors with ΔE 26.5 protan).
+// ---------------------------------------------------------------------------
+
+const BRAND_BAR = '#f54a00' // drill-down bars: nominal categories, one series → one hue
+const TREND_HEADCOUNT = '#2a78d6' // line 1: active headcount (categorical slot 1, blue)
+const TREND_CHURN = '#f54a00' // line 2: contracts ended (brand orange)
+const GRID_LINE = '#e2e8f0'
+const AXIS_INK = '#525252'
+const CHURN_AREA = 'rgba(242, 81, 12, 0.08)' // ~10% wash under the churn line
+
+/** Recharts' default tooltip styling restyled to match the dashboard chrome. */
+function ChartTooltip({ active, payload, label }: {
+  active?: boolean
+  payload?: { name?: string; value?: number | string; dataKey?: string | number }[]
+  label?: string | number
+}) {
+  if (!active || !payload?.length) return null
+  return (
+    <div className="rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.12)]">
+      {label !== undefined && <p className="text-[11px] font-medium text-[#525252]">{String(label)}</p>}
+      {payload.map((entry) => (
+        <p key={String(entry.dataKey)} className="mt-0.5 flex items-center gap-2 text-[12px]">
+          <strong className="font-medium text-[#0d0d0d]">{entry.value ?? 0}</strong>
+          <span className="text-[#525252]">{entry.name}</span>
+        </p>
+      ))}
+    </div>
+  )
+}
+
+/** Truncate long category names on the x-axis without clipping mid-word. */
+function shortenLabel(value: string, max = 12): string {
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value
+}
+
 interface DashboardProps {
   user: User
   onLogout: () => void
@@ -90,17 +108,11 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
   // after any requirement status change (AC3).
   const { data: compliance, isLoading: complianceLoading } = useComplianceOverview({ limit: 1000 })
   const overview: ComplianceOverview | undefined = compliance
-  const renewals = upcomingRenewals(overview?.rows ?? [])
-  const history = (overview?.rows ?? [])
-    .filter((r) => r.compliance === 'Failed' || r.compliance === 'At Risk')
-    .slice(0, 4)
-    .map((r) => {
-      const label =
-        r.compliance === 'Failed'
-          ? `has ${r.requirements.expired} expired document${r.requirements.expired === 1 ? '' : 's'}`
-          : `has ${r.requirements.expiring_soon} document${r.requirements.expiring_soon === 1 ? '' : 's'} expiring within 30 days`
-      return [`${r.profile?.first_name ?? 'Worker'} ${r.profile?.last_name ?? ''} ${label}`, timeAgo(r.updated_at || r.created_at)]
-    })
+
+  // US-4.5: analytics payload — headcount, factories, urgent alerts,
+  // drill-down charts, churn/retention trend, upcoming renewals, recent
+  // history. Derived on read; HR mutations invalidate HR_ANALYTICS_QUERY_KEY.
+  const { data: analytics, isLoading: analyticsLoading } = useAnalyticsDashboard()
 
   // US-4.4: itemized persistent alerts for documents expiring in the critical
   // 14–30 day band. The hook reconciles the escalated flags against its
@@ -110,6 +122,17 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
   // the mutation invalidates this key so the panel refreshes automatically.
   const { data: alertData, isLoading: alertsLoading } = useComplianceAlerts({ limit: 1000 })
   const alerts = alertData?.alerts ?? []
+
+  const renewals = analytics?.upcoming_renewals ?? []
+  const history = analytics?.recent_history ?? []
+
+  // Drill-down: both buckets come from the analytics payload (distinct
+  // worker counts per department / client factory). The metric toggle keeps
+  // one chart at a readable size when there are many departments.
+  const [drillDownMetric, setDrillDownMetric] = useState<'department' | 'factory'>('department')
+  const drillDown = drillDownMetric === 'department'
+    ? (analytics?.department_drilldown ?? [])
+    : (analytics?.client_drilldown ?? [])
 
   return (
     <div className="flex min-h-screen bg-[#f5f5f5] text-[#0d0d0d] font-sans">
@@ -159,11 +182,15 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
             <button type="button" className="w-fit rounded-[10px] border border-[#e2e8f0] bg-white px-3.5 py-2.5 text-[13px]">Last 3 months</button>
           </header>
 
+          {/* US-4.5 AC1: Total Active Headcount / Active Factories / Urgent
+              Alerts — all three now read from the analytics endpoint. The
+              compliance-overview sub-detail stays for the per-worker badge
+              breakdown; the headline values come from the roster itself. */}
           <section className="mt-6 grid gap-4 lg:grid-cols-3">
             {[
-              ['Total Active Worker', overview ? String(overview.total_workers) : '—', overview ? `${overview.compliant} compliant · ${overview.failed} failed` : complianceLoading ? 'Loading…' : 'No data', workerIcon],
-              ['Submitted vs Missing Requirements', overview ? `${overview.submitted_total + overview.expired_total > 0 ? Math.round(((overview.submitted_total) / Math.max(1, overview.submitted_total + overview.missing_total + overview.expired_total)) * 100) : 0}%` : '—', overview ? `${overview.submitted_total} submitted · ${overview.missing_total} missing` : complianceLoading ? 'Loading…' : 'No data', factoryIcon],
-              ['Urgent Alerts', overview ? String(overview.urgent_alerts) : '—', overview ? `${overview.expired_total} expired · ${alertData ? `${alertData.unresolved_count} expiring in 14–30 days` : complianceLoading ? 'Loading…' : 'none in window'}` : complianceLoading ? 'Loading…' : 'No data', alertIcon],
+              ['Total Active Headcount', analytics ? String(analytics.active_workers) : analyticsLoading ? '…' : '0', analytics ? `${analytics.total_workers} on roster incl. archived` : analyticsLoading ? 'Loading…' : 'No data', workerIcon],
+              ['Active Factories', analytics ? String(analytics.total_active_factories) : analyticsLoading ? '…' : '0', analytics ? 'client companies with active deployments' : analyticsLoading ? 'Loading…' : 'No data', factoryIcon],
+              ['Urgent Alerts', overview ? String(overview.urgent_alerts) : complianceLoading ? '…' : '0', overview ? `${overview.expired_total} expired · ${alertData ? `${alertData.unresolved_count} expiring in 14–30 days` : complianceLoading ? 'Loading…' : 'none in window'}` : complianceLoading ? 'Loading…' : 'No data', alertIcon],
             ].map(([label, value, detail, icon]) => (
               <article key={label} className="flex min-h-[111px] flex-col gap-4 rounded-xl border border-[#e2e8f0] bg-white px-4 py-4 sm:px-6 sm:py-5">
                 <div className="flex items-center justify-between"><h2 className="text-sm font-medium">{label}</h2><img src={icon} alt="" className="h-[18px] w-[18px] object-contain" /></div>
@@ -240,61 +267,191 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
 
           <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex min-w-0 flex-col gap-6">
+              {/* US-4.5 AC2: department / client factory drill-down. Real data
+                  from the analytics endpoint — distinct workers per bucket,
+                  top 8 — replaces the hardcoded distribution array. Both
+                  tables and hover tooltips carry every value, so no value is
+                  gated behind hover alone. */}
               <section className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)] sm:p-6">
-                <h2 className="text-lg font-medium">Workers Distribution</h2>
-                <div className="mt-5 flex h-[200px] items-end justify-center gap-2 sm:gap-6">
-                  {distribution.map((item) => (
-                    <div key={item.name} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-2">
-                      <strong className="text-[12px] font-medium">{item.value}</strong>
-                      <div className="w-7 rounded-[6px] bg-[#f54a00] opacity-85 sm:w-9" style={{ height: `${item.height}px` }} />
-                      <span className="h-7 w-full truncate text-center text-[10px] text-[#525252] sm:text-[11px]">{item.name}</span>
-                    </div>
-                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-medium">Workers Distribution</h2>
+                  <div className="flex rounded-lg border border-[#e2e8f0] p-0.5" role="tablist" aria-label="Distribution metric">
+                    {(['department', 'factory'] as const).map((metric) => (
+                      <button
+                        key={metric}
+                        type="button"
+                        role="tab"
+                        aria-selected={drillDownMetric === metric}
+                        onClick={() => setDrillDownMetric(metric)}
+                        className={`rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                          drillDownMetric === metric ? 'bg-[#feefe9] text-[#f54a00]' : 'text-[#525252] hover:bg-[#f8f8f8]'
+                        }`}
+                      >
+                        {metric === 'department' ? 'By Department' : 'By Factory'}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+                {drillDown.length > 0 ? (
+                  <>
+                    <div className="mt-5 h-[220px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={drillDown} margin={{ top: 8, right: 8, left: -16, bottom: 4 }}>
+                          <CartesianGrid stroke={GRID_LINE} strokeWidth={1} vertical={false} />
+                          <XAxis
+                            dataKey="name"
+                            tickFormatter={(v: string) => shortenLabel(v)}
+                            tick={{ fill: AXIS_INK, fontSize: 11 }}
+                            axisLine={{ stroke: GRID_LINE }}
+                            tickLine={false}
+                            interval={0}
+                            height={56}
+                            angle={drillDown.length > 4 ? -30 : 0}
+                            textAnchor={drillDown.length > 4 ? 'end' : 'middle'}
+                          />
+                          <YAxis allowDecimals={false} tick={{ fill: AXIS_INK, fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
+                          <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)' }} />
+                          {/* Nominal categories → one series → slot-1 hue for
+                              every bar (never a value ramp). 4px rounded cap,
+                              square baseline; ≤24px thick with air in the band. */}
+                          <Bar dataKey="worker_count" name="Workers" fill={BRAND_BAR} radius={[4, 4, 0, 0]} maxBarSize={24} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                    {/* Table twin: the accessible equivalent of the chart —
+                        same values, no hover required. */}
+                    <table className="sr-only">
+                      <caption>Workers per {drillDownMetric === 'department' ? 'department' : 'client factory'}</caption>
+                      <thead><tr><th scope="col">Name</th><th scope="col">Workers</th></tr></thead>
+                      <tbody>
+                        {drillDown.map((b) => (
+                          <tr key={b.name}><th scope="row">{b.name}</th><td>{b.worker_count}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                ) : (
+                  <div className="mt-5 flex h-[220px] items-center justify-center text-[13px] text-[#525252]">
+                    {analyticsLoading ? 'Loading distribution…' : 'No active deployments yet — deploy workers to see the distribution.'}
+                  </div>
+                )}
               </section>
 
-              <section className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)] sm:h-[271px] sm:p-6">
-                <h2 className="text-lg font-medium">Retention Rate</h2>
-                <div className="relative mt-4 h-[140px] w-full overflow-hidden">
-                  <img src={chartGrid} alt="" className="absolute inset-0 h-full w-full object-fill" />
-                  <img src={chartFill} alt="" className="absolute inset-[20%_1.4%_0] h-[80%] w-[97.2%] object-fill" />
-                  <img src={chartLine} alt="" className="absolute inset-[20%_1.4%_30%] h-1/2 w-[97.2%] object-fill" />
-                  <div className="absolute inset-x-0 top-0 flex justify-between px-[1%] text-[11px] font-medium text-[#f54a00]"><span>94%</span><span>92%</span><span>95%</span><span>91%</span><span>93%</span><span>96%</span></div>
-                  <img src={chartPoint} alt="" className="absolute left-[1%] top-[29%] h-2 w-2" />
-                  <img src={chartPoint} alt="" className="absolute left-[20.2%] top-[49%] h-2 w-2" />
-                  <img src={chartPoint} alt="" className="absolute left-[39.7%] top-[20%] h-2 w-2" />
-                  <img src={chartPoint} alt="" className="absolute left-[59.1%] top-[59%] h-2 w-2" />
-                  <img src={chartPoint} alt="" className="absolute left-[78.7%] top-[39%] h-2 w-2" />
-                  <img src={chartPoint} alt="" className="absolute right-[1%] top-[9%] h-2 w-2" />
-                </div>
-                <div className="flex justify-between text-[11px] text-[#525252]"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span></div>
+              {/* US-4.5 AC2: churn/retention trend over the last 3 months —
+                  contracts ended per month against active headcount at each
+                  month end. Real data replaces the static Figma line images. */}
+              <section className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)] sm:p-6">
+                <h2 className="text-lg font-medium">Churn / Retention Trend</h2>
+                <p className="mt-1 text-[12px] text-[#525252]">Contracts ended per month, against the active headcount at each month end.</p>
+                {analytics && analytics.churn_retention.length > 0 ? (
+                  <>
+                    {/* Two series → legend present (identity never color-alone). */}
+                    <div className="mt-3 flex items-center gap-4 text-[12px] text-[#525252]">
+                      <span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4 rounded bg-[#2a78d6]" />Active headcount</span>
+                      <span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4 rounded bg-[#f54a00]" />Contracts ended</span>
+                    </div>
+                    <div className="mt-2 h-[200px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart data={analytics.churn_retention} margin={{ top: 12, right: 16, left: -16, bottom: 4 }}>
+                          <CartesianGrid stroke={GRID_LINE} strokeWidth={1} vertical={false} />
+                          <XAxis
+                            dataKey="month"
+                            tickFormatter={(v: string) => {
+                              const [y, m] = v.split('-').map(Number)
+                              return new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'short' })
+                            }}
+                            tick={{ fill: AXIS_INK, fontSize: 11 }}
+                            axisLine={{ stroke: GRID_LINE }}
+                            tickLine={false}
+                          />
+                          <YAxis allowDecimals={false} tick={{ fill: AXIS_INK, fontSize: 11 }} axisLine={false} tickLine={false} width={40} />
+                          <Tooltip content={<ChartTooltip />} cursor={{ stroke: AXIS_INK, strokeWidth: 1 }} />
+                          <Area
+                            type="monotone"
+                            dataKey="active_workers"
+                            name="Active headcount"
+                            stroke={TREND_HEADCOUNT}
+                            strokeWidth={2}
+                            fill={TREND_HEADCOUNT}
+                            fillOpacity={0.08}
+                            dot={{ r: 4, fill: TREND_HEADCOUNT, stroke: '#ffffff', strokeWidth: 2 }}
+                            activeDot={{ r: 5, stroke: '#ffffff', strokeWidth: 2 }}
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="contracts_ended"
+                            name="Contracts ended"
+                            stroke={TREND_CHURN}
+                            strokeWidth={2}
+                            fill={CHURN_AREA}
+                            dot={{ r: 4, fill: TREND_CHURN, stroke: '#ffffff', strokeWidth: 2 }}
+                            activeDot={{ r: 5, stroke: '#ffffff', strokeWidth: 2 }}
+                          />
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <table className="sr-only">
+                      <caption>Churn and retention by month</caption>
+                      <thead><tr><th scope="col">Month</th><th scope="col">Active headcount</th><th scope="col">Contracts ended</th></tr></thead>
+                      <tbody>
+                        {analytics.churn_retention.map((t) => (
+                          <tr key={t.month}><th scope="row">{t.month}</th><td>{t.active_workers}</td><td>{t.contracts_ended}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                ) : (
+                  <div className="mt-4 flex h-[200px] items-center justify-center text-[13px] text-[#525252]">
+                    {analyticsLoading ? 'Loading trend…' : 'No trend data yet.'}
+                  </div>
+                )}
               </section>
             </div>
 
             <div className="flex flex-col gap-6">
+              {/* US-4.5 AC3: contracts ending in the 30–60 day renewal window,
+                  sorted by soonest first, from the analytics endpoint. */}
               <section className="rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
-                <div className="flex items-center justify-between"><h2 className="text-base font-medium">Upcoming Renewals</h2><button type="button" className="text-[13px] text-[#f54a00]">View All</button></div>
+                <div className="flex items-center justify-between"><h2 className="text-base font-medium">Upcoming Renewals</h2><span className="text-[11px] text-[#525252]">30–60 days</span></div>
                 <div className="mt-2 divide-y divide-transparent">
-                  {renewals.map(({ name, company, days }) => (
-                    <div key={`${name}-${company}`} className="flex h-10 items-center justify-between py-2">
+                  {renewals.map((r) => (
+                    <div key={`${r.employee_id}-${r.contract_end}`} className="flex h-10 items-center justify-between py-2">
                       <span className="flex min-w-0 flex-col gap-0.5">
-                        <strong className="text-[13px] font-normal">{name}</strong>
-                        <span className="truncate text-[11px] text-[#525252]">{company}</span>
+                        <strong className="text-[13px] font-normal">{r.worker_name}</strong>
+                        <span className="truncate text-[11px] text-[#525252]">{r.company_name || 'Unassigned'}</span>
                       </span>
-                      <span className={`rounded-lg px-2 py-1 text-[11px] font-medium ${days.includes('expired') ? 'bg-[#fef2f2] text-[#db2626]' : 'bg-[#feefe9] text-[#f54a00]'}`}>{days}</span>
+                      <span className="rounded-lg bg-[#feefe9] px-2 py-1 text-[11px] font-medium text-[#f54a00]">{r.days_remaining}d left</span>
                     </div>
                   ))}
                   {renewals.length === 0 && (
-                    <div className="py-4 text-center text-[13px] text-[#525252]">{complianceLoading ? 'Loading…' : 'No documents expiring in the next 30 days.'}</div>
+                    <div className="py-4 text-center text-[13px] text-[#525252]">
+                      {analyticsLoading ? 'Loading…' : 'No contracts expiring in the next 30–60 days.'}
+                    </div>
                   )}
                 </div>
               </section>
+
+              {/* US-4.5 AC4: recent-history audit feed — the most recent CRUD
+                  actions by HR Staff, actor-attributed, from the logs table. */}
               <section className="rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
                 <h2 className="text-base font-medium">Recent History Logs</h2>
                 <div className="mt-2 flex flex-col">
-                  {history.map(([event, time]) => <div key={event} className="flex min-h-[45px] flex-col justify-center gap-0.5 py-1.5"><strong className="truncate text-[13px] font-normal">{event}</strong><span className="text-[11px] text-[#525252]">{time}</span></div>)}
+                  {history.map((h) => {
+                    const actorName = h.actor ? `${h.actor.first_name} ${h.actor.last_name}`.trim() : 'System'
+                    const target = h.new_values?.employee_no ?? (typeof h.new_values === 'object' && h.new_values !== null ? (h.new_values as Record<string, unknown>).employee_id : undefined)
+                    return (
+                      <div key={h.id} className="flex min-h-[45px] flex-col justify-center gap-0.5 py-1.5">
+                        <strong className="truncate text-[13px] font-normal">
+                          {actorName} · {h.action} · {h.module}{target ? ` · ${String(target)}` : ''}
+                        </strong>
+                        <span className="text-[11px] text-[#525252]">{timeAgo(h.created_at)}</span>
+                      </div>
+                    )
+                  })}
                   {history.length === 0 && (
-                    <div className="py-4 text-center text-[13px] text-[#525252]">{complianceLoading ? 'Loading…' : 'No compliance events to show.'}</div>
+                    <div className="py-4 text-center text-[13px] text-[#525252]">
+                      {analyticsLoading ? 'Loading…' : 'No HR CRUD activity recorded yet.'}
+                    </div>
                   )}
                 </div>
               </section>

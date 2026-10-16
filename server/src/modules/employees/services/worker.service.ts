@@ -26,6 +26,11 @@ import type {
   ComplianceBadge,
   ComplianceAlertsResult,
   ComplianceAlert,
+  AnalyticsDashboard,
+  AnalyticsDrilldownBucket,
+  AnalyticsMonthlyTrend,
+  AnalyticsUpcomingRenewal,
+  AnalyticsAuditEntry,
 } from '../types'
 import { writeAuditLog } from '../../../shared/utils/audit'
 
@@ -617,6 +622,251 @@ export class WorkerService {
       escalated_count: 0, // frontend-derived on persistence
       total_workers: data?.length ?? 0,
       workers_with_active_alerts: workersWithActiveAlert,
+    }
+  }
+
+  /**
+   * US-4.5: HR Manager / Admin analytics dashboard.
+   *
+   * Every metric is derived on read from `employees` / `deployment` /
+   * `employee_requirements` / `logs` — no stored analytics column, no
+   * trigger, no separate analytics table (the `compliance_status` trigger
+   * design is an open issue; this follows the same read-derived discipline
+   * as US-4.2/US-4.4).
+   *
+   * Three parallel queries under the HR caller's token:
+   *  1. The roster (employees + profiles + deployment + requirements) —
+   *     headcount, factories, urgent alerts, drill-downs, churn trend.
+   *  2. `logs` ordered by created_at desc — the recent-history audit feed.
+   *  3. The same logs rows carry the actor's name via the profiles embed.
+   */
+  async getAnalyticsDashboard(accessToken: string): Promise<AnalyticsDashboard> {
+    const client = this.hrClient(accessToken)
+
+    // ---- Query 1: the roster ----------------------------------------------
+    // Same embed shape as `listDeploymentRecords` (deployment!left so
+    // never-deployed workers still count toward the roster; requirement rows
+    // for the urgent-alerts counter). Unpaged — the dashboard aggregates the
+    // whole roster, and the aggregate must not silently miss rows past a page.
+    const { data: roster, error: rosterError } = await client
+      .from('employees')
+      .select(
+        `id, employee_no, created_at,
+         profiles!inner(status, first_name, middle_name, last_name),
+         deployment(id, department, company_id, company:client_companies(company_name), contract_end, status, created_at),
+         employee_requirements(status, expiration_date)`
+      )
+      .order('created_at', { ascending: false })
+      .order('created_at', { foreignTable: 'deployment', ascending: false })
+      .range(0, 4999)
+
+    if (rosterError) throw new Error(rosterError.message)
+
+    // ---- Query 2: the recent-history audit feed ----------------------------
+    // AC6: the most recent CRUD actions by HR Staff. The audit_action enum is
+    // ('Create','Update','Delete','Login','Generate'); the feed filters to the
+    // three CRUD actions in PostgREST via in() so Login/Generate events don't
+    // drown out record activity. RLS `logs_select_hr` already scopes reads to
+    // HR roles; the actor's name comes from the profiles embed.
+    const { data: logsRows, error: logsError } = await client
+      .from('logs')
+      .select(
+        `id, profile_id, module, action, old_values, new_values, ip_address, created_at,
+         profile:profiles(first_name, middle_name, last_name)`
+      )
+      .in('action', ['Create', 'Update', 'Delete'])
+      .order('created_at', { ascending: false })
+      .range(0, 19)
+
+    if (logsError) {
+      // Same discipline as getDeploymentRecord: a failing audit feed must not
+      // read as "no history".
+      throw new Error(`Failed to load recent history: ${logsError.message}`)
+    }
+
+    const recent_history: AnalyticsAuditEntry[] = (logsRows || []).map((log: any) => ({
+      id: log.id,
+      profile_id: log.profile_id,
+      module: log.module,
+      action: log.action,
+      old_values: log.old_values ?? null,
+      new_values: log.new_values ?? null,
+      ip_address: log.ip_address ?? null,
+      created_at: log.created_at,
+      actor: log.profile
+        ? {
+            id: log.profile_id ?? '',
+            first_name: log.profile.first_name,
+            middle_name: log.profile.middle_name,
+            last_name: log.profile.last_name,
+          }
+        : null,
+    }))
+
+    // ---- Roster aggregation (all derived in JS — PostgREST has no embed
+    //      aggregates on this api version, same as the US-3.9 rollups) -------
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+
+    let total_workers = 0
+    let active_workers = 0
+    let urgent_alerts = 0
+    const activeCompanyIds = new Set<string>()
+    const departmentCounts = new Map<string, number>()
+    const companyCounts = new Map<string, number>()
+
+    // Churn trend window: the last 3 calendar months ending at the current
+    // month (US-4.5 AC5). contracts_ended = deployments whose contract ended
+    // in that month; active_workers = the roster's Active-profile headcount
+    // at the end of each month (workers on file by month end whose profile is
+    // Active today — per-worker archive dates aren't tracked, so the current
+    // roster is the authoritative snapshot).
+    const trendMonths: AnalyticsMonthlyTrend[] = []
+    const monthStarts: Date[] = []
+    const monthEnds: number[] = []
+    for (let i = 2; i >= 0; i--) {
+      const anchor = new Date(today.getFullYear(), today.getMonth() - i, 1)
+      trendMonths.push({
+        month: `${anchor.getFullYear()}-${String(anchor.getMonth() + 1).padStart(2, '0')}`,
+        contracts_ended: 0,
+        active_workers: 0,
+      })
+      monthStarts.push(new Date(anchor.getFullYear(), anchor.getMonth(), 1, 0, 0, 0, 0))
+      // Last instant of that month: first instant of the next month minus 1ms.
+      monthEnds.push(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 1, 0, 0, 0, 0).getTime() - 1)
+    }
+    // The trend counts month buckets against the OLDEST-known activity time
+    // per worker (first created_at among deployments), so a worker who
+    // arrived mid-window doesn't inflate earlier months.
+    const earliestWorkerActivity = new Map<string, number>()
+
+    for (const row of roster || []) {
+      total_workers++
+      const profile = row.profiles as any
+      const isActive = profile?.status === 'Active'
+      if (isActive) active_workers++
+
+      const deployments: any[] = row.deployment || []
+
+      // Urgent alerts (worker-level, consistent with US-4.2's overview:
+      // `expired > 0 || expiring_soon > 0`). Reusing summarizeRequirements
+      // keeps this counter and the compliance-overview counter from drifting
+      // apart — they must agree or the two dashboard tiles contradict each
+      // other.
+      const summary = summarizeRequirements(row.employee_requirements || [])
+      if (summary.expired > 0 || summary.expiring_soon > 0) urgent_alerts++
+
+      const firstActivity = deployments.length
+        ? Math.min(...deployments.map((d: any) => new Date(d.created_at).getTime()))
+        : new Date(row.created_at).getTime()
+      earliestWorkerActivity.set(row.id, firstActivity)
+
+      // Distinct companies with at least one non-Ended deployment = active
+      // factories (the client-factory rollup mirrors listClientMaster's
+      // `status !== 'Ended'` definition).
+      const companies = new Set<string>()
+      const departments = new Set<string>()
+      for (const d of deployments) {
+        if (d.status !== 'Ended' && d.company_id) {
+          companies.add(d.company_id)
+          departments.add(d.department || 'Unassigned')
+        }
+      }
+      for (const c of companies) activeCompanyIds.add(c)
+      for (const dept of departments) {
+        departmentCounts.set(dept, (departmentCounts.get(dept) ?? 0) + 1)
+      }
+      // Client drill-down counts distinct workers per company (a worker with
+      // two assignments is counted once per company they serve).
+      for (const c of companies) {
+        companyCounts.set(c, (companyCounts.get(c) ?? 0) + 1)
+      }
+
+      // Churn: contracts that ended within the trend window (the explicit
+      // windowStart bound keeps old Ended contracts from landing in the
+      // oldest bucket).
+      for (const d of deployments) {
+        if (d.status === 'Ended' && d.contract_end) {
+          const end = new Date(d.contract_end)
+          const endTime = end.getTime()
+          if (!Number.isNaN(endTime) && endTime >= monthStarts[0].getTime()) {
+            const bucket = monthEnds.findIndex((me) => endTime <= me)
+            if (bucket >= 0) trendMonths[bucket].contracts_ended++
+          }
+        }
+      }
+    }
+
+    // Active headcount at the end of each trend month = workers already on
+    // file by then whose profile is Active now (archive dates aren't tracked
+    // per-worker; the current roster is the authoritative snapshot).
+    for (let i = 0; i < trendMonths.length; i++) {
+      const end = monthEnds[i]
+      let count = 0
+      for (const row of roster || []) {
+        if ((row.profiles as any)?.status === 'Active' && (earliestWorkerActivity.get(row.id) ?? Infinity) <= end) count++
+      }
+      trendMonths[i].active_workers = count
+    }
+
+    const department_drilldown: AnalyticsDrilldownBucket[] = [...departmentCounts.entries()]
+      .map(([name, worker_count]) => ({ name, worker_count }))
+      .sort((a, b) => b.worker_count - a.worker_count || a.name.localeCompare(b.name))
+      .slice(0, 8)
+
+    const client_drilldown: AnalyticsDrilldownBucket[] = [...companyCounts.entries()]
+      .map(([name, worker_count]) => ({ name, worker_count }))
+      .sort((a, b) => b.worker_count - a.worker_count || a.name.localeCompare(b.name))
+      .slice(0, 8)
+
+    // ---- Upcoming renewals: contracts ending in the 30–60 day window ------
+    const renewalStart = new Date(today)
+    renewalStart.setDate(renewalStart.getDate() + 30)
+    const renewalEnd = new Date(today)
+    renewalEnd.setDate(renewalEnd.getDate() + 60)
+
+    const upcoming_renewals: AnalyticsUpcomingRenewal[] = []
+    for (const row of roster || []) {
+      const deployments: any[] = row.deployment || []
+      const latest = deployments[0]
+      if (!latest || latest.status === 'Ended' || !latest.contract_end) continue
+      // contract_end is a DATE column and arrives as 'YYYY-MM-DD'; appending
+      // T00:00:00 makes JS parse it as LOCAL midnight rather than UTC, so the
+      // window bounds compare like-for-like. Parsing bare date strings (UTC)
+      // against a local-midnight boundary shifts the effective window by the
+      // UTC offset — a contract ending exactly on day+30/60 would fall just
+      // outside in UTC+8 (the same ceil-breach class of bug the US-4.4
+      // review caught on days_remaining).
+      const end = new Date(`${latest.contract_end}T00:00:00`)
+      if (Number.isNaN(end.getTime())) continue
+      if (end < renewalStart || end > renewalEnd) continue
+      const profile = row.profiles as any
+      upcoming_renewals.push({
+        employee_id: row.id,
+        employee_no: row.employee_no,
+        worker_name: profile
+          ? `${profile.first_name} ${profile.last_name}`.trim()
+          : row.employee_no,
+        company_name: latest.company?.company_name || null,
+        contract_end: latest.contract_end,
+        // Cap at 60: a stray time component in contract_end could ceil past
+        // the documented 30–60 band otherwise (same discipline as the US-4.4
+        // days_remaining cap).
+        days_remaining: Math.min(60, Math.ceil((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))),
+      })
+    }
+    upcoming_renewals.sort((a, b) => a.days_remaining - b.days_remaining)
+
+    return {
+      total_workers,
+      active_workers,
+      total_active_factories: activeCompanyIds.size,
+      urgent_alerts,
+      department_drilldown,
+      client_drilldown,
+      churn_retention: trendMonths,
+      upcoming_renewals,
+      recent_history,
     }
   }
 

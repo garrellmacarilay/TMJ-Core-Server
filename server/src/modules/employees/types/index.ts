@@ -393,6 +393,76 @@ export interface HrMasterListResult<T> {
 }
 
 // ---------------------------------------------------------------------------
+// US-4.5: HR Manager Analytics Dashboard
+// ---------------------------------------------------------------------------
+
+/** One bar of the department / client drill-down: a bucket and the number of
+ *  distinct workers deployed there. Worker counts are DISTINCT per bucket so
+ *  a worker with two active assignments is not double-counted. */
+export interface AnalyticsDrilldownBucket {
+  name: string
+  worker_count: number
+}
+
+/** One point of the churn/retention trend: a calendar month, the number of
+ *  contracts that ended in that month, and the active headcount at the end of
+ *  that month. The window is the last 3 months (US-4.5) / 6 months (US-5.1),
+ *  always ending at the current month. */
+export interface AnalyticsMonthlyTrend {
+  month: string
+  contracts_ended: number
+  active_workers: number
+}
+
+/** One upcoming contract renewal: a contract ending 30–60 days out. */
+export interface AnalyticsUpcomingRenewal {
+  employee_id: string
+  employee_no: string
+  worker_name: string
+  company_name: string | null
+  contract_end: string
+  days_remaining: number
+}
+
+/** One row of the recent-history audit feed: the most recent Create/Update/
+ *  Delete actions by HR Staff, with the acting actor's name. */
+export interface AnalyticsAuditEntry {
+  id: string
+  profile_id: string | null
+  module: string
+  action: 'Create' | 'Update' | 'Delete'
+  old_values: Record<string, unknown> | null
+  new_values: Record<string, unknown> | null
+  ip_address: string | null
+  created_at: string
+  actor: HrProfileSummary | null
+}
+
+/** The full analytics dashboard payload for the HR Manager/Admin dashboard.
+ *
+ * Every metric is derived on read from `employees` / `deployment` /
+ * `employee_requirements` / `logs` — there is no stored analytics column, no
+ * trigger, and no separate analytics table (the `compliance_status` trigger
+ * design is an open issue; this module follows the same read-derived
+ * discipline as US-4.2/US-4.4). */
+export interface AnalyticsDashboard {
+  /** Total employees on file (all profile statuses — the roster count). */
+  total_workers: number
+  /** Employees whose profile status is 'Active' — the live headcount. */
+  active_workers: number
+  /** Distinct client companies with at least one non-Ended deployment. */
+  total_active_factories: number
+  /** Workers with at least one Expired requirement or a requirement expiring
+   *  within the 30-day lapse window — the "urgent alerts" counter. */
+  urgent_alerts: number
+  department_drilldown: AnalyticsDrilldownBucket[]
+  client_drilldown: AnalyticsDrilldownBucket[]
+  churn_retention: AnalyticsMonthlyTrend[]
+  upcoming_renewals: AnalyticsUpcomingRenewal[]
+  recent_history: AnalyticsAuditEntry[]
+}
+
+// ---------------------------------------------------------------------------
 // US-4.2: Automated Enterprise Compliance Monitoring
 // ---------------------------------------------------------------------------
 

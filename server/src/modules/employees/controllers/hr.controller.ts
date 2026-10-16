@@ -139,6 +139,23 @@ export class HrController {
   }
 
   /**
+   * GET /api/employees/analytics
+   * US-4.5: the HR Manager/Admin analytics dashboard — Total Active Headcount,
+   * Active Factories, Urgent Alerts counter, department/client drill-downs,
+   * churn/retention trend, upcoming renewals (30–60 days), and the
+   * recent-history audit feed. Read-only like the other dashboard endpoints —
+   * a listing, so no audit row is written.
+   */
+  analytics = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const dashboard = await this.workerService.getAnalyticsDashboard(req.accessToken!)
+      sendSuccess(res, dashboard)
+    } catch (err) {
+      next(err)
+    }
+  }
+
+  /**
    * GET /api/employees/compliance/alerts
    * US-4.4: persistent compliance alerts for management.
    *
