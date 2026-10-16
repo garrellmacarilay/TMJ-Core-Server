@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express'
 import { AuthService } from '../services/auth.service'
 import { authenticate, AuthenticatedRequest } from '../../../shared/middleware/auth.middleware'
+import { supabase } from '../../../config/supabase'
+import { HR_ROLES } from '../../../shared/middleware/role.middleware'
 
 export class AuthController {
   private authService = new AuthService()
@@ -27,6 +29,44 @@ export class AuthController {
 
       const needsChange = await this.authService.needsPasswordChange(userId)
       res.json({ needsPasswordChange: needsChange })
+    } catch (err) {
+      next(err)
+    }
+  }
+
+  /**
+   * Validate that the authenticated user has an HR operational role
+   * (HR Staff, HR Manager, or Owner). Used by the admin portal to confirm
+   * access-control scope on every page load / heartbeat.
+   */
+  validateHrRole = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const userId = req.userId
+      if (!userId) {
+        res.status(401).json({ success: false, error: 'Not authenticated' })
+        return
+      }
+
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('roles(name)')
+        .eq('id', userId)
+        .single()
+
+      if (error || !profile) {
+        res.status(404).json({ success: false, error: 'Profile not found' })
+        return
+      }
+
+      const roleName = (profile as any).roles?.name as string | null
+      const authorized = roleName && HR_ROLES.includes(roleName as any)
+
+      res.json({
+        success: true,
+        authorized,
+        role: roleName,
+        allowedRoles: HR_ROLES,
+      })
     } catch (err) {
       next(err)
     }

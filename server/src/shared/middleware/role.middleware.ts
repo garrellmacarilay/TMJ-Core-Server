@@ -1,0 +1,57 @@
+import { Response, NextFunction } from 'express'
+import { AuthenticatedRequest } from './auth.middleware'
+import { supabase } from '../../config/supabase'
+
+/**
+ * Roles that are permitted to operate the HR / admin portal.
+ * 'HR Staff', 'HR Manager', and 'Owner' share the administrative workspace;
+ * each role's finer-grained permissions (user-account management, compliance
+ * monitoring, etc.) are enforced at the individual-feature level.
+ */
+export const HR_ROLES = ['HR Staff', 'HR Manager', 'Owner'] as const
+
+/**
+ * `requireRole` – reusable RBAC middleware.
+ *
+ * Verifies the authenticated user's `roles.name` against an allow-list and
+ * attaches the resolved role name to `req.role`. Mirrors the inline role-check
+ * pattern already used in `worker.controller.ts`, but centralised so HR-facing
+ * endpoints share one enforcement point instead of duplicating the Supabase
+ * lookup in every controller method.
+ *
+ * Governed category (AGENTS.md): Authentication & sessions / RBAC.
+ * This is a new enforcement layer that follows the project's existing pattern;
+ * it does not alter the auth middleware or the Supabase Auth configuration.
+ */
+export function requireRole(allowedRoles: string | string[]) {
+  const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles]
+
+  return async (req: AuthenticatedRequest, _res: Response, next: NextFunction): Promise<void> => {
+    const userId = req.userId
+    if (!userId) {
+      return next(Object.assign(new Error('Authentication required.'), { status: 401 }))
+    }
+
+    const { data: profile, error } = await supabase
+      .from('profiles')
+      .select('roles(name)')
+      .eq('id', userId)
+      .single()
+
+    if (error || !profile) {
+      return next(Object.assign(new Error('Profile not found.'), { status: 404 }))
+    }
+
+    const roleName = (profile as any).roles?.name as string | null
+
+    if (!roleName || !roles.includes(roleName)) {
+      const err = new Error('Access denied. Insufficient permissions.')
+      ;(err as any).status = 403
+      return next(err)
+    }
+
+    // Attach for downstream handlers / audit logging.
+    ;(req as any).role = roleName
+    next()
+  }
+}

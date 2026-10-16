@@ -9,6 +9,9 @@ after each iteration and it's included in prompts for context.
 *   **Authentication:** Applicant accounts are auto-profiled via trigger on `auth.users` insert.
 *   **Forms:** Use `react-hook-form` + `zod` validation.
 *   **Atomic Submissions:** Use `submit_application` RPC for multi-table intake.
+*   **Role enforcement:** Identity-only `authenticate` middleware + inline `roles(name)` lookup in each controller. Reuse `requireRole(...)` from `server/src/shared/middleware/role.middleware.ts` instead of duplicating the Supabase query.
+*   **Session timeout:** Client-side idle-timer via `useSessionTimeout()` in `client/src/modules/auth/hooks/useSessionTimeout.ts` — activity events reset the clock; a warning modal fires before forced `supabase.auth.signOut()`.
+*   **Access denied:** `AccessDeniedView` in `client/src/modules/auth/components/AccessDeniedView.tsx` reuses the LoginForm brand panel + right visual panel so it matches the auth screens.
 
 ---
 ## 2026-10-16 - US-1.0
@@ -54,6 +57,28 @@ after each iteration and it's included in prompts for context.
   - `useRole()` lives at `client/src/employees/hooks/useRole.ts` (the `client/src/employees/` path is the tracked canonical location; `client/src/modules/employees/` is a duplicate mirror added in the US-2.1 commit). Import via `@/employees/hooks/useRole`.
   - The `App.tsx` `checkingPassword` state is declared but never read — a pre-existing TS6133 warning from US-2.0, not introduced by this change.
   - `tsc --noEmit` passes for all new files; `vite build` succeeds.
+  - No ESLint config exists in this repo — the project relies on TypeScript typecheck + production build as its quality gate.
+---
+
+## 2026-10-16 - US-3.0
+- Implemented HR Staff login access control and session timeout for the administrative portal.
+- **Backend:** added `requireRole(...)` RBAC middleware in `server/src/shared/middleware/role.middleware.ts` (reusable, mirrors the inline `roles(name)` pattern already used in `worker.controller.ts`), and added `GET /api/auth/validate-hr-role` on the existing auth router (`auth.controller.ts` + `auth.routes.ts`) to confirm a session belongs to an HR operational role (`HR Staff`, `HR Manager`, `Owner`).
+- **Frontend:** `App.tsx` now routes by role — `Employee` → `WorkerDashboardView`, `HR Staff`/`HR Manager`/`Owner` → admin `Dashboard`, any other authenticated role → `AccessDeniedView` (new `client/src/modules/auth/components/AccessDeniedView.tsx`). Added `useSessionTimeout` hook (`client/src/modules/auth/hooks/useSessionTimeout.ts`) with a `SessionTimeoutWarning` modal (`client/src/modules/auth/components/SessionTimeoutWarning.tsx`) that warns 1 minute before a 15-minute idle expiry and signs out via `supabase.auth.signOut()`.
+- HR Staff first-login password change is already handled by the existing US-2.0 flow (`password_changed_at` → `PasswordChangeForm`), which applies to all roles including HR Staff.
+- **Files changed:**
+  - `server/src/shared/middleware/role.middleware.ts` (new)
+  - `server/src/modules/auth/controllers/auth.controller.ts` (new `validateHrRole` method)
+  - `server/src/modules/auth/routes/auth.routes.ts` (new `/validate-hr-role` route)
+  - `client/src/app/App.tsx` (role-aware routing + session timeout wiring)
+  - `client/src/modules/auth/api/auth.api.ts` (new)
+  - `client/src/modules/auth/components/AccessDeniedView.tsx` (new)
+  - `client/src/modules/auth/components/SessionTimeoutWarning.tsx` (new)
+  - `client/src/modules/auth/hooks/useSessionTimeout.ts` (new)
+- **Learnings:**
+  - The existing `authenticate` middleware is identity-only; role enforcement was duplicated inline in `worker.controller.ts`. Centralising it in `requireRole(...)` gives HR endpoints one enforcement point without altering the auth middleware or Supabase Auth config.
+  - `useRole()` resolves the role asynchronously via `useQuery`, so the session-timeout hook must not depend on `expired`/`showWarning` state inside its effect deps — the hook uses refs (`expiredRef`, `showWarningRef`, `onSignOutRef`) to avoid stale closures and re-arming listeners on every state change.
+  - The `checkingPassword` TS6133 warning in `App.tsx` is pre-existing (US-2.0), not introduced here.
+  - `npx graphify hook-rebuild` wrote a duplicate `server/.graphify/` directory; removed it manually since the canonical graph lives at repo-root `.graphify/` and is tracked in git.
   - No ESLint config exists in this repo — the project relies on TypeScript typecheck + production build as its quality gate.
 ---
 

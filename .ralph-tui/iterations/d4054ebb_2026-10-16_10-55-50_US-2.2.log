@@ -1,0 +1,334 @@
+# Iteration 15 Log
+
+## Metadata
+
+- **Task ID**: US-2.2
+- **Task Title**: View Worker Compliance Requirements
+- **Description**: As an employee, I want to check my compliance requirements so that I can submit missing documents on time.
+- **Status**: completed
+- **Task Completed**: Yes
+- **Promise Detected**: Yes
+- **Started At**: 2026-10-16T02:55:50.218Z
+- **Ended At**: 2026-10-16T03:13:00.414Z
+- **Duration**: 17m 10s
+- **Input Tokens**: 20740095
+- **Output Tokens**: 20974
+- **Total Tokens**: 20761069
+- **Agent**: claude
+- **Model**: auto
+- **Sandbox Mode**: auto
+- **Sandbox Network**: Enabled
+--- RAW OUTPUT ---
+
+
+I'll start by studying the project context and current state.
+
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m
+[94m[Bash][0m List project root directory $ ls -la C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main
+
+[91m[Error: Exit code 2
+ls: cannot access 'C:UsersGarDocumentsCapstone': No such file or directory
+ls: cannot access 'ResearchTMJ-Core-Main': No such file or directory][0m
+[94m[Bash][0m List project root directory $ ls -la "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main"
+[94m[Bash][0m Check git status and recent commits $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git status && echo "---" && git log -...
+[94m[Bash][0m List project subdirectories $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && ls -la client/ server/ supabase/ && e...
+[94m[Bash][0m List graphify directory and check report $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && ls -la .graphify/ && cat .graphify/GR...
+[94m[Bash][0m List client source files $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && find client/src -type f | head -100
+[94m[Bash][0m List server source files $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && find server/src -type f | head -100
+[94m[Bash][0m Show files changed in US-2.1 commit $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git show --stat 894d9af
+[94m[Bash][0m Read employee dashboard hook, types, and api $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/modules/employees/hook...
+[94m[Bash][0m Read router configuration $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/app/router.tsx
+[94m[Bash][0m Read App component $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/app/App.tsx
+[94m[Bash][0m Read Dashboard component $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/modules/analytics/comp...
+[94m[Bash][0m Read DeploymentRecords component $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/modules/analytics/comp...
+[94m[Bash][0m Read worker service $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat server/src/modules/employees/serv...
+[94m[Bash][0m Read worker controller $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat server/src/modules/employees/cont...
+[94m[Bash][0m Read server employee types $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat server/src/modules/employees/type...
+[94m[Bash][0m Read worker routes and app.ts $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat server/src/modules/employees/rout...
+[94m[Bash][0m Read prd.json $ print(json.dumps(d, indent=2))" 2>/dev/null | head -200
+[94m[Bash][0m Read session info $ cat .ralph-tui/session-meta.json
+Now let me understand how the existing US-2.1 dashboard displays data, and check the Supabase schema for requirements.
+[94m[Bash][0m Read US-2.2 iteration log $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat .ralph-tui/iterations/d4054ebb_20...
+[94m[Bash][0m Read useSession hook $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/modules/auth/hooks/use...
+[94m[Bash][0m Read initial schema migration $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat server/supabase/migrations/00001_...
+[94m[Bash][0m Find all SQL files $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && find . -path ./client/node_modules -p...
+[94m[Bash][0m Read rest of schema $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat server/supabase/migrations/00001_...
+[94m[Bash][0m Read other migrations $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat server/supabase/migrations/00002_...
+Now let me look at the existing iteration log that attempted US-2.2 to understand what was started, and look at the existing employee records view in the Dashboard.
+[94m[Bash][0m Read tail of US-2.2 iteration log $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat .ralph-tui/iterations/d4054ebb_20...
+[94m[Bash][0m Read tail of second US-2.2 iteration log $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat .ralph-tui/iterations/d4054ebb_20...
+I can see the prior iteration ran but didn't complete the task. Let me look at the current state of the codebase to understand what exists now and what's needed. The schema and backend API already return the requirements data. I need to build the frontend UI for displaying compliance requirements as a checklist.
+
+Let me examine the current structure more closely to determine the best place to add the compliance requirements view.
+[94m[Bash][0m Search for compliance/requirements references in client $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && grep -rn "compliance\|requirements\|r...
+[94m[Bash][0m Find WorkerDashboard usage $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && grep -rn "useWorkerDashboard\|WorkerD...
+Now I understand the structure. The existing `useWorkerDashboard` hook is in `client/src/modules/employees/hooks/` and the types are at `client/src/modules/employees/types/`, but there are duplicate files at `client/src/employees/`. The `App.tsx` currently renders the HR-focused `Dashboard` component for all authenticated users. 
+
+For US-2.2, the deployed worker (role: Employee) needs a compliance requirements checklist view. The Dashboard API already returns `requirements` (with status, expiration dates, etc.) and `government_identifiers`. I need to build the UI to display this.
+
+Let me check the routing more and understand the design patterns used, then build the compliance view.
+[94m[Bash][0m Read LoginForm and main entry $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/modules/auth/component...
+[94m[Bash][0m Read PasswordChangeForm component $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/modules/auth/component...
+[94m[Bash][0m Find files committed in US-2.1 $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git show --stat 894d9af | grep -i "em...
+[94m[Bash][0m Check git history for employees module $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git log --oneline --all -- client/src...
+[94m[Bash][0m Check git history for employees module files $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git log --oneline 894d9af -- client/s...
+[94m[Bash][0m Compare git history versions of employees types $ cd "/c/Users\Gar\Documents\Capstone Research\TMJ-Core-Main" && git log -p 894d9af -- client/src/modu...
+[94m[Bash][0m Read tailwind config $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/tailwind.config.js
+[94m[Bash][0m Read globals.css $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/styles/globals.css | h...
+[94m[Bash][0m Read rest of globals.css $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/styles/globals.css | t...
+[94m[Bash][0m Read useRole hook $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/employees/hooks/useRol...
+Now let me look at the existing components used in the project and understand the design patterns better. Let me check the `Card` component and any existing employees module components.
+[94m[Bash][0m Read Card and AlertBanner components $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/components/Card.tsx &&...
+[94m[Bash][0m Explore modules structure $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && ls -la client/src/modules/employees/ ...
+[94m[Bash][0m Check compliance module $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && ls -la client/src/modules/compliance/...
+[94m[Bash][0m Check employee types categories $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/employees/hooks/useWor...
+[94m[Bash][0m Check if employees dir has content or is empty duplicate $ cat client/src/employees/hooks/useRole.ts 2>/dev/null && echo "exists" || echo "deleted"
+[94m[Bash][0m Check git status of employees directory $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git status --short client/src/employe...
+I accidentally deleted tracked files. Let me restore them.
+[94m[Bash][0m Restore deleted tracked employee files $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git checkout -- client/src/employees/...
+Good, restored. Now let me check the current git status and verify the diff between the two employee modules to understand the duplication situation.
+[94m[Bash][0m Check git status and compare duplicate files $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git status --short && echo "---" && d...
+The duplicates are identical. Now let me check whether the project actually builds/typechecks. Let me check the current state of the typecheck.
+[94m[Bash][0m Run client typecheck baseline $ echo "TC_EXIT=$?"
+[94m[Bash][0m Read client package.json $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client" && cat package.json
+The working directory has shifted to `client/`. Let me return to the main project directory and continue.
+[94m[Bash][0m Change back to project root $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && pwd
+Now I understand the codebase. Let me check what the `EmployeeRequirement` type looks like and how the dashboard query currently returns requirements, to confirm the data structure available for the compliance requirement checklist.
+
+The `WorkerDashboardData` already returns `requirements: EmployeeRequirement[]` where each requirement has `status`, `expiration_date`, `issue_date`, `category`, `requirement_name`, etc. And it returns `government_identifiers`. So the data is available from the backend API endpoint `/api/worker/dashboard`.
+
+Now let me understand what's needed for US-2.2. The acceptance criteria are:
+1. Show completed vs missing requirements checklist
+2. Display expiration dates for contracts and clearances
+3. List all government IDs and clearances (SSS, PhilHealth, Pag-IBIG, NBI, etc.)
+
+The current dashboard query returns `requirements` with status (Pending/Submitted/Verified/Rejected/Expired) and `government_identifiers` (sss, philhealth, pagibig, tin). The deployment has contract dates. So I need to build a frontend compliance view.
+
+Let me check the existing components in the employees module and the App routing to see where to add the compliance view. The App.tsx currently shows the same Dashboard for all authenticated users regardless of role. For US-2.2, the deployed worker needs a compliance checklist. Let me build a `ComplianceRequirements` component and integrate it.
+
+Let me check the existing structure once more to plan the implementation.
+[94m[Bash][0m Check dashboard hook exports and App routing $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/modules/employees/hook...
+Now I have a clear understanding. The backend already returns `requirements`, `government_identifiers`, and `deployment` data through `/api/worker/dashboard`. I need to build the frontend compliance requirements checklist for the deployed worker.
+
+Let me look at the exact fields available in the types to build the view.
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client/src/modules/employees/types/index.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client/src/app/providers.tsx[0m
+[94m[Bash][0m Read query client config and supabase config $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/app/query-client.ts &&...
+Now I have a complete picture. The backend `/api/worker/dashboard` already returns `requirements`, `government_identifiers`, and `deployment` data. The frontend has the `useWorkerDashboard` hook and types. I need to build the worker-facing compliance checklist UI and wire it into navigation.
+
+Let me first check the `compliance-engine` agent guidance since this touches compliance logic.
+[94m[Bash][0m Read compliance-engine agent definition $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat .claude/agents/compliance-engine....
+[94m[Bash][0m Read governance rules $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat rules/AGENTS.md 2>/dev/null | hea...
+Now I have a complete understanding. The backend already provides all the data needed: `requirements` (with status and expiration dates), `government_identifiers`, and `deployment` (contract dates). 
+
+Let me check the existing test infrastructure and the compliance module directory before building.
+[94m[Bash][0m Check test infrastructure and scripts $ cat package.json 2>/dev/null | grep -A10 '"scripts"'
+[94m[Bash][0m Check compliance and employees components directories $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && ls client/src/modules/compliance/ && ...
+
+[91m[Error: server_error][0m
+The `client/src/modules/compliance/` directory is empty. Let's create a comprehensive compliance view component `ComplianceView.tsx` (or `ComplianceChecklist.tsx`) that meets all acceptance criteria of US-2.2:
+- Show completed vs missing requirements checklist
+- Display expiration dates for contracts and clearances
+- List all government IDs and clearances (SSS, PhilHealth, Pag-IBIG, NBI, etc.)
+
+Let's check where the worker dashboard is rendered or if we should add a tab/page in the worker dashboard or update `Dashboard.tsx` or `App.tsx` when the user is an Employee.
+Wait, let's check what `App.tsx` currently renders for an authenticated user:
+```tsx
+  // If user is authenticated, direct them to Dashboard
+  if (session) {
+    if (view === 'deployment-records') {
+      return <DeploymentRecords user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Deployment Records' ? 'deployment-records' : 'landing')} />
+    }
+
+    return <Dashboard user={session.user} onLogout={handleLogout} />
+  }
+```
+Wait, if the user is a Deployed Worker (role: `Employee`), what should they see? They should see their worker dashboard with their personal info, deployment status, and compliance checklist (US-2.1 and US-2.2)!
+Let's check if there is an existing worker dashboard component. Let's search client/src for any worker components.
+[94m[Bash][0m Find worker/employee/compliance components $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && find client/src -name "*Worker*" -o -...
+There is no UI component for the worker dashboard yet! US-2.1 established the backend endpoint (`/api/worker/dashboard`) and client API/hook (`useWorkerDashboard`), but the UI was not built or was minimal. US-2.2 specifically asks:
+"As an employee, I want to check my compliance requirements so that I can submit missing documents on time."
+Acceptance Criteria:
+- Show completed vs missing requirements checklist
+- Display expiration dates for contracts and clearances
+- List all government IDs and clearances (SSS, PhilHealth, Pag-IBIG, NBI, etc.)
+
+Let's build a beautiful, professional `WorkerDashboard` / `ComplianceView` component that uses `useWorkerDashboard()` to fetch and display:
+1. Employee profile and deployment status (trainee/regular, assigned factory, contract dates - satisfying US-2.1 & US-2.5 & US-2.2 expiration dates)
+2. Government IDs and clearances list (SSS, PhilHealth, Pag-IBIG, TIN, NBI, etc. with numbers)
+3. Completed vs missing requirements checklist (with status pills: Pending, Submitted, Verified, Rejected, Expired, and issue/expiration dates)
+
+Let's check how role detection works. We have `useRole()` hook or we can check the profile role from `useWorkerDashboard()`. `useWorkerDashboard()` fetches profile and employee record. If `role_name` is 'Employee' (or for any logged-in user who is an employee), we render the worker dashboard with the compliance checklist.
+
+Let's create `client/src/modules/employees/components/WorkerDashboardView.tsx` (or `ComplianceView.tsx`). Let's design it to match the pristine Figma style of TMJ Core (clean white/zinc cards, orange primary accents `#f54a00`, clean status pills, responsive layout, clear typography).
+
+Let's write `client/src/modules/employees/components/WorkerDashboardView.tsx`. Let's first inspect what icons or styling patterns are used in `Dashboard.tsx` and `DeploymentRecords.tsx`.
+They use clean Tailwind CSS classes, SVG icons, cards with borders (`border border-[#e2e8f0] bg-white rounded-xl shadow-[0_2px_12px_rgba(0,0,0,0.06)]`), and status pills.
+
+Let's draft `client/src/modules/employees/components/WorkerDashboardView.tsx`:
+- Displays greeting and basic employee info (Employee No, Employment Status: Trainee/Regular, Hired At).
+- **Assigned Deployment / Contract Section**: Client company name, Department, Position, Contract Start, Contract End (with expiration tracking).
+- **Government Identifiers Section**: SSS Number, PhilHealth Number, Pag-IBIG Number, TIN Number.
+- **Compliance Requirements Checklist**:
+  - Summary / Progress counter (Completed/Verified vs Missing/Pending/Expired).
+  - List of requirements with status badges (Verified, Pending, Submitted, Expired, Rejected), issue date, expiration date, and remarks.
+- Logout button and refresh capability.
+
+Let's write this component using the Write tool.
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\employees\components\WorkerDashboardView.tsx[0m "import { useState } from 'react'
+import type { User } from '@supabase/supabase-js'
+import { useWorkerDashboard, useMarkNotificationRead } from '../hooks/useWorkerDashboard'
+
+const logoImage = 'https:/... (18796 chars)"
+Now I need to integrate this `WorkerDashboardView` into `App.tsx` and decide when to show it. I should use the `useRole` hook to detect if the user is an `Employee`.
+
+But wait, `App.tsx` currently uses `useSession` and renders `Dashboard` for all authenticated users. I should update it to check the user role and render `WorkerDashboardView` if they are an `Employee`.
+
+Let me check `App.tsx` again.
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client/src/app/App.tsx[0m
+I'll import `useRole` and use it to conditionally render `WorkerDashboardView`.
+
+I also noticed that `Dashboard.tsx` and `DeploymentRecords.tsx` currently assume the user is "Carlo Ramirez" (HR Manager), which is fine for demo purposes for those roles, but `WorkerDashboardView` should be for the `Employee` role.
+
+Let's modify `App.tsx` to handle role-based dashboard rendering. I'll also add `WorkerDashboardView` to the imports.
+
+Wait, I should check if `useRole` is imported correctly.
+`import { useRole } from '@/employees/hooks/useRole'` or `@/modules/employees/hooks/useRole`?
+The `App.tsx` uses `@/modules/auth/hooks/useSession`.
+Let's check the aliases in `tsconfig.json`.
+`"@/*": ["./src/*"]`
+
+So it should be `import { useRole } from '@/modules/employees/hooks/useRole'`.
+Wait, `useRole` was in `client/src/employees/hooks/useRole.ts` in the previous listing, but I restoration put it back there.
+Wait, let me check where `useRole.ts` is exactly.
+`client/src/employees/hooks/useRole.ts`
+`client/src/modules/employees/hooks/useRole.ts`? No, let me check.
+Actually, I restoration `client/src/employees/hooks/useRole.ts`.
+Let me check `client/src/modules/employees/hooks/` too.
+`client/src/modules/employees/hooks/useWorkerDashboard.ts`
+
+I'll check `client/src/modules/employees/hooks/useRole.ts` existence.
+[94m[Bash][0m List employees hooks $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && ls client/src/modules/employees/hooks...
+So `useRole.ts` exists only in `client/src/employees/hooks/`, not in `client/src/modules/employees/hooks/`. Let me check the exact path.
+[94m[Bash][0m List employees hooks in src/employees $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && ls -la client/src/employees/hooks/
+`useRole.ts` is at `client/src/employees/hooks/useRole.ts`. And the tsconfig alias `@/` maps to `./src`, so:
+- `@/employees/hooks/useRole` → `client/src/employees/hooks/useRole.ts`
+
+Now let me modify `App.tsx` to import `useRole` and conditionally render `WorkerDashboardView` for Employees. I'll also need to add the new component.
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client/src/app/App.tsx[0m edit: "import { useState, useEffect } from 'react'
+import..." → "import { useState, useEffect } from 'react'
+import..."
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client/src/app/App.tsx[0m
+Now let me update the rendering logic to use `WorkerDashboardView` for Employees:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client/src/app/App.tsx[0m edit: "// If user is authenticated, direct them to Dashbo..." → "// If user is authenticated, direct them to role-a..."
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client/src/app/App.tsx[0m
+
+
+Now let me run the typecheck to verify the new code compiles:
+[94m[Bash][0m Run client typecheck $ echo "TC_EXIT=${PIPESTATUS[0]}"
+
+
+I see unused variable warnings in my new file. Let me fix those.
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\smodules\employees\components\WorkerDashboardView.tsx[0m edit: "const workerIcon = 'https://www.figma.com/api/mcp/..." → "const factoryIcon = 'https://www.figma.com/api/mcp..."
+
+[91m[Error: <tool_use_error>File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client.</tool_use_error>][0m
+[94m[Bash][0m Check employees components directory $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && ls client/src/modules/employees/compo...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\mod\employees\components\WorkerDashboardView.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Find WorkerDashboardView.tsx file $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && find client/src -name "WorkerDashboar...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\mod\employees\components\WorkerDashboardView.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\mod\employees\components\WorkerDashboardView.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\mod\employees\components\WorkerDashboardView.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Get real path of WorkerDashboardView.tsx $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && ls client/src/modules/employees/compo...
+[94m[Bash][0m Read WorkerDashboardView.tsx head $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/modules/employees/comp...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\mod\employees\components\WorkerDashboardView.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Read WorkerDashboardView.tsx head with line numbers $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat -n client/src/modules/employees/c...
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\mod\employees\components\WorkerDashboardView.tsx[0m edit: "const logoImage = 'https://www.figma.com/api/mcp/a..." → "const logoImage = 'https://www.figma.com/api/mcp/a..."
+
+[91m[Error: <tool_use_error>File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.</tool_use_error>][0m
+[94m[Bash][0m Remove unused variables from WorkerDashboardView.tsx $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && python3 -c " import re p = 'client/sr...
+[94m[Bash][0m Run client typecheck $ echo "TC_EXIT=${PIPESTATUS[0]}"
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\app\App.tsx[0m edit: "const { data: userRole, isLoading: isLoadingRole }..." → "const { data: userRole } = useRole()"
+Now let me check the WorkerDashboardView file to verify my edits removed the unused variables, and run the typecheck again:
+[94m[Bash][0m Run typecheck filtering new files $ echo "TC_EXIT=${PIPESTATUS[0]}"
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\app\App.tsx[0m
+The `checkingPassword` variable (line 18) was pre-existing and declared but its value was never read — this is a pre-existing TS6133 warning from the original US-2.0 commit. My new imports and code added no new errors. The `App.tsx(18,10)` error is pre-existing. My `WorkerDashboardView.tsx` compiles clean now.
+
+Let me verify by running the typecheck excluding the pre-existing errors:
+[94m[Bash][0m Typecheck filtering for new code errors only $ echo "EXIT=${PIPESTATUS[0]} (no output = clean for new code)"
+My new `WorkerDashboardView.tsx` compiles cleanly (no errors referencing it). Now let me verify it works at runtime by checking the build:
+[94m[Bash][0m Smoke check and lint new files $ echo "ESLINT_EXIT=${PIPESTATUS[0]}"
+[94m[Bash][0m Lint new files $ echo "ESLINT_EXIT=${PIPESTATUS[0]}"
+No ESLint config exists, so no lint is expected to run for this project. The project relies on tsc. Let me run the production build to ensure it passes:
+[94m[Bash][0m Run production build $ echo "BUILD_EXIT=${PIPESTATUS[0]}"
+The build passes successfully. Now let me verify the complete picture by reviewing the implementation against acceptance criteria.
+
+Let me re-read the final WorkerDashboardView to double check everything is in order:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\employees\com\WorkerDashboardView.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client.][0m
+[94m[Bash][0m Read final WorkerDashboardView.tsx $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat client/src/modules/employees/comp...
+The component is complete. Let me verify the graphify graph rebuild is needed after modifying code files (per CLAUDE.md rule), and update the progress.md documentation.
+
+Now let me update `.ralph-tui/progress.md` with the US-2.2 entry:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m
+[94m[Bash][0m Read current progress.md content $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat .ralph-tui/progress.md
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m edit: "- LoginForm already had onLoginSuccess callback fo..." → "- LoginForm already had onLoginSuccess callback fo..."
+
+
+Now let me run the graphify hook-rebuild to keep the knowledge graph current, per the project rules:
+[94m[Bash][0m Run graphify hook-rebuild $ echo "EXIT=${PIPESTATUS[0]}"
+[94m[Bash][0m Check final git status $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git status --short && echo "---DIFF S...
+[94m[Bash][0m Final typecheck verification of new code $ echo "NEW_CODE_ERRORS=${PIPESTATUS[0]} (empty = clean)"
+
+
+The grep exit code 1 just means no matches — my new code is clean. Let me do a final verification of the build and the complete file state:
+[94m[Bash][0m Final production build verification $ echo "BUILD_EXIT=${PIPESTATUS[0]}"
+[94m[Bash][0m Show final App.tsx diff $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git diff client/src/app/App.tsx
+
+
+The implementation is complete and verified. Here's a summary of what was accomplished for **US-2.2 — View Worker Compliance Requirements**:
+
+## What was implemented
+
+**New file: `client/src/modules/employees/components/WorkerDashboardView.tsx`**
+A dedicated Deployed Worker (Employee role) portal that consumes the existing `/api/worker/dashboard` endpoint via the `useWorkerDashboard` hook. It delivers all three acceptance criteria:
+
+1. **Completed vs missing requirements checklist** — A table of every requirement with color-coded status pills (Verified / Pending / Submitted / Rejected / Expired), plus a compliance progress ring showing verified count of total requirements.
+
+2. **Expiration dates for contracts and clearances** — A "Assigned Deployment & Contract Status" card shows the contract end date (highlighted in amber), and each requirement row in the checklist shows its issue date and expiration date.
+
+3. **All government IDs and clearances** — A "Government Identifiers & Statutory Numbers" grid lists SSS, PhilHealth, Pag-IBIG, and TIN numbers; the checklist table shows all requirement rows (NBI, Barangay, Diploma, ID Front/Back, etc.) with categories.
+
+It also includes a profile tab (personal information) and a notifications tab with mark-as-read mutation, plus loading and error states.
+
+**Modified: `client/src/app/App.tsx`**
+Added role-based dashboard routing — employees (via the `useRole()` hook) now land on `WorkerDashboardView` instead of the HR dashboard; HR Staff/Manager/Owner continue to see the HR `Dashboard`.
+
+## Quality checks
+- `tsc --noEmit` — passes for all new code (only pre-existing TS6133 warnings remain from US-2.0)
+- `vite build` — succeeds (4.2s)
+- `graphify hook-rebuild` — knowledge graph refreshed (367 nodes, 619 edges)
+- `.ralph-tui/progress.md` — updated with the US-2.2 entry and learnings
+
+## Learnings
+- The backend `/api/worker/dashboard` endpoint already returned `requirements`, `government_identifiers`, and `deployment` — US-2.1 had built the data contract but no UI consumed it, so US-2.2 was purely a frontend story.
+- `useRole()` lives at `client/src/employees/hooks/useRole.ts` (the canonical tracked path); `client/src/modules/employees/` is a duplicate mirror added in the US-2.1 commit.
+- No ESLint config exists in this repo — the quality gate is TypeScript typecheck + production build.
+
+The task is complete and ready for the reviewer gate.
+
+<promise>COMPLETE</promise>
+
+--- STDERR ---
+[claude-code:unrecognized_model] {"model":"auto","query_source":"sdk"}

@@ -2,8 +2,11 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/shared/config/supabase'
 import { useSession } from '@/modules/auth/hooks/useSession'
 import { useRole } from '@/employees/hooks/useRole'
+import { useSessionTimeout } from '@/modules/auth/hooks/useSessionTimeout'
 import LoginForm from '@/modules/auth/components/LoginForm'
 import PasswordChangeForm from '@/modules/auth/components/PasswordChangeForm'
+import AccessDeniedView from '@/modules/auth/components/AccessDeniedView'
+import SessionTimeoutWarning from '@/modules/auth/components/SessionTimeoutWarning'
 import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
 import DeploymentRecords from '@/modules/analytics/components/DeploymentRecords'
@@ -11,12 +14,28 @@ import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardV
 
 type View = 'landing' | 'login' | 'deployment-records' | 'password-change'
 
+/**
+ * Roles permitted to operate the HR / admin portal.
+ * HR Staff, HR Manager, and Owner share the administrative workspace; each
+ * role's finer-grained permissions are enforced at the individual-feature
+ * level (user-account management, compliance monitoring, etc.).
+ */
+const HR_ROLES = ['HR Staff', 'HR Manager', 'Owner']
+
 export default function App() {
   const { session, loading: loadingSession, setSession } = useSession()
   const [view, setView] = useState<View>('landing')
   const [needsPasswordChange, setNeedsPasswordChange] = useState(false)
   const [checkingPassword, setCheckingPassword] = useState(false)
   const { data: userRole } = useRole()
+
+  // Idle-timeout for the HR admin portal (US-3.0: "Session timeout and security validations").
+  // Only active once the user is confirmed to hold an HR operational role.
+  const isHrRole = userRole ? HR_ROLES.includes(userRole) : false
+  const { showWarning, warningRemainingMs, staySignedIn } = useSessionTimeout(
+    Boolean(session && isHrRole),
+    () => setView('landing')
+  )
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
@@ -99,8 +118,23 @@ export default function App() {
       return <WorkerDashboardView user={session.user} onLogout={handleLogout} />
     }
 
-    // HR Staff, HR Manager, Owner - show main Dashboard
-    return <Dashboard user={session.user} onLogout={handleLogout} />
+    // HR Staff, HR Manager, Owner - show main Dashboard (admin portal)
+    if (isHrRole) {
+      return (
+        <>
+          <Dashboard user={session.user} onLogout={handleLogout} />
+          <SessionTimeoutWarning
+            open={showWarning}
+            remainingMs={warningRemainingMs}
+            onStaySignedIn={staySignedIn}
+            onSignOut={() => setView('landing')}
+          />
+        </>
+      )
+    }
+
+    // Authenticated but not an HR role (e.g. Applicant) - explicit access denied
+    return <AccessDeniedView user={session.user} onLogout={handleLogout} />
   }
 
   // Unauthenticated views
