@@ -1,0 +1,414 @@
+# Iteration 12 Log
+
+## Metadata
+
+- **Task ID**: US-2.1
+- **Task Title**: View Worker Information & Deployment Records
+- **Description**: As an employee, I want to view my records and current deployment status.
+- **Status**: completed
+- **Task Completed**: Yes
+- **Promise Detected**: Yes
+- **Started At**: 2026-10-16T02:36:45.194Z
+- **Ended At**: 2026-10-16T02:46:29.831Z
+- **Duration**: 9m 44s
+- **Input Tokens**: 11414568
+- **Output Tokens**: 29624
+- **Total Tokens**: 11444192
+- **Agent**: claude
+- **Model**: auto
+- **Sandbox Mode**: auto
+- **Sandbox Network**: Enabled
+--- RAW OUTPUT ---
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\prd.json[0m
+[94m[Bash][0m List source files $ find . -type f -not -path '*/node_modules/*' -not -path '*/.git/*' -not -path '*/dist/*' -not -path ...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\hooks\useRole.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\api\worker.api.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\hooks\useWorkerDashboard.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\types\index.ts[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m List employee directories $ find client/src/employees client/src/modules/employees server/src/modules/employees -type f 2>&1
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\hooks\useRole.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\hooks\useWorkerDashboard.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\api\worker.api.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\types\index.ts[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\hooks\useRole.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\hooks\useWorkerDashboard.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\api\worker.api.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\types\index.ts[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Cat employee files $ cat client/src/employees/hooks/useRole.ts client/src/employees/hooks/useWorkerDashboard.ts client/sr...
+
+[91m[Error: Exit code 1
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/shared/config/supabase'
+
+/**
+ * Resolve the authenticated user's RBAC role name (e.g. 'Employee',
+ * 'HR Staff', 'HR Manager', 'Owner', 'Applicant').
+ *
+ * The role is stored indirectly: profiles.role_id -> roles.name. This hook
+ * caches the result so App.tsx can decide which dashboard to render without
+ * re-fetching on every render.
+ */
+export function useRole() {
+  return useQuery({
+    queryKey: ['user-role'],
+    queryFn: async (): Promise<string | null> => {
+      const { data: sessionData } = await supabase.auth.getSession()
+      const userId = sessionData.session?.user.id
+      if (!userId) return null
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('role_id, roles(name)')
+        .eq('id', userId)
+        .single()
+
+      if (error || !data) return null
+      return (data as any).roles?.name ?? null
+    },
+    staleTime: 10 * 60 * 1000,
+    retry: 1,
+  })
+}cat: client/src/employees/hooks/useWorkerDashboard.ts: No such file or directory
+cat: client/src/employees/api/worker.api.ts: No such file or directory
+cat: client/src/employees/types/index.ts: No such file or directory][0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\hooks\useRole.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\hooks\useWorkerDashboard.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\api\worker.api.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\types\index.ts[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Cat modules employees files $ cat client/src/modules/employees/api/worker.api.ts client/src/modules/employees/hooks/useWorkerDashb...
+
+[91m[Error: Exit code 1
+import { supabase } from '@/shared/config/supabase'
+
+const API_BASE = import.meta.env.VITE_API_URL || '/api'
+
+export async function getAccessToken(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession()
+  return data.session?.access_token ?? null
+}
+
+export async function authHeaders(): Promise<HeadersInit> {
+  const token = await getAccessToken()
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }
+}
+
+export interface FetchDashboardResult {
+  success: boolean
+  data?: import('../types').WorkerDashboardData
+  error?: string
+}
+
+/**
+ * Fetch the authenticated worker's dashboard data.
+ * The server enforces the Employee role; RLS on the underlying tables
+ * restricts the worker to their own records only.
+ */
+export async function fetchWorkerDashboard(): Promise<FetchDashboardResult> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/worker/dashboard`, { headers })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
+export async function markNotificationRead(notificationId: string): Promise<{ success: boolean; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/worker/notifications/${encodeURIComponent(notificationId)}/read`, {
+    method: 'PATCH',
+    headers,
+  })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true }
+}import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { fetchWorkerDashboard, markNotificationRead } from '../api/worker.api'
+import type { WorkerDashboardData } from '../types'
+
+export const WORKER_DASHBOARD_QUERY_KEY = ['worker-dashboard'] as const
+
+/**
+ * Fetch the authenticated worker's own records and deployment status.
+ *
+ * The endpoint enforces the Employee role server-side, and RLS on the
+ * underlying tables restricts the worker to their own data only. The query
+ * is scoped to the current user's session — it will not resolve until a
+ * session exists, so callers should guard against `isPending`.
+ */
+export function useWorkerDashboard() {
+  return useQuery({
+    queryKey: WORKER_DASHBOARD_QUERY_KEY,
+    queryFn: async (): Promise<WorkerDashboardData> => {
+      const result = await fetchWorkerDashboard()
+      if (!result.success || !result.data) {
+        throw new Error(result.error || 'Failed to load worker dashboard')
+      }
+      return result.data
+    },
+    staleTime: 2 * 60 * 1000,
+    retry: 1,
+  })
+}
+
+/**
+ * Mark a notification as read. Optimistically updates the cached dashboard
+ * data so the UI reflects the change without a refetch, and rolls back on
+ * failure.
+ */
+export function useMarkNotificationRead() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: markNotificationRead,
+    onMutate: async (notificationId: string) => {
+      await queryClient.cancelQueries({ queryKey: WORKER_DASHBOARD_QUERY_KEY })
+      const previous = queryClient.getQueryData<WorkerDashboardData>(WORKER_DASHBOARD_QUERY_KEY)
+      if (previous) {
+        queryClient.setQueryData<WorkerDashboardData>(WORKER_DASHBOARD_QUERY_KEY, {
+          ...previous,
+          notifications: previous.notifications.map((n) =>
+            n.id === notificationId ? { ...n, is_read: true } : n
+          ),
+        })
+      }
+      return { previous }
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(WORKER_DASHBOARD_QUERY_KEY, context.previous)
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: WORKER_DASHBOARD_QUERY_KEY })
+    },
+  })
+}// Employee module types — US-2.1 View Worker Information & Deployment Records
+// Re-export the server-side types so the frontend shares a single contract
+// with the /api/worker endpoints.
+
+export interface EmployeeRecord {
+  id: string
+  profile_id: string
+  applicant_id: string | null
+  position_id: string | null
+  employee_no: string
+  employment_status: 'Trainee' | 'Regular'
+  atm_account_no: string | null
+  vaccine: string | null
+  hired_at: string | null
+  created_at: string
+  updated_at: string | null
+}
+
+export interface PersonalInformation {
+  id: string
+  profile_id: string
+  birth_date: string | null
+  birth_place: string | null
+  gender: string | null
+  civil_status: string | null
+  citizenship: string | null
+  religion: string | null
+  height: number | null
+  weight: number | null
+  address: string | null
+  contact_number: string | null
+  father_name: string | null
+  father_occupation: string | null
+  mother_name: string | null
+  mother_occupation: string | null
+  spouse_name: string | null
+  spouse_birthdate: string | null
+  spouse_birthplace: string | null
+  spouse_occupation: string | null
+  number_of_children: number | null
+  language: string | null
+  emergency_contact: string | null
+  emergency_contact_address: string | null
+  emergency_contact_number: string | null
+  emergency_contact_relationship: string | null
+}
+
+export interface GovernmentIdentifiers {
+  id: string
+  employee_id: string
+  sss_number: string | null
+  philhealth_number: string | null
+  pagibig_number: string | null
+  tin_number: string | null
+}
+
+export interface EducationalBackground {
+  id: string
+  employee_id: string
+  level: string
+  school: string | null
+  course: string | null
+  from_year: number | null
+  to_year: number | null
+  graduated: boolean
+}
+
+export interface EmploymentHistory {
+  id: string
+  employee_id: string
+  company_name: string
+  start_date: string | null
+  end_date: string | null
+  reason_for_leaving: string | null
+}
+
+export interface Deployment {
+  id: string
+  employee_id: string
+  company_id: string
+  company_name: string | null
+  created_by: string | null
+  position: string | null
+  department: string | null
+  contract_start: string | null
+  contract_end: string | null
+  status: 'Trainee' | 'Regular' | 'Ended'
+}
+
+export interface EmployeeRequirement {
+  id: string
+  employee_id: string
+  requirement_id: string
+  requirement_name: string
+  category: string | null
+  status: 'Pending' | 'Submitted' | 'Verified' | 'Rejected' | 'Expired'
+  issue_date: string | null
+  expiration_date: string | null
+  verified_at: string | null
+  remarks: string | null
+}
+
+export interface WorkerNotification {
+  id: string
+  sender_id: string | null
+  receiver_id: string
+  title: string
+  message: string
+  type: string
+  is_read: boolean
+  created_at: string
+}
+
+export interface WorkerDashboardData {
+  profile: {
+    id: string
+    first_name: string
+    middle_name: string | null
+    last_name: string
+    email: string
+  } | null
+  employee: EmployeeRecord | null
+  personal_information: PersonalInformation | null
+  government_identifiers: GovernmentIdentifiers | null
+  educational_background: EducationalBackground[]
+  employment_history: EmploymentHistory[]
+  deployment: Deployment | null
+  requirements: EmployeeRequirement[]
+  notifications: WorkerNotification[]
+}cat: 'client/src/modules/employees/components/*.tsx': No such file or directory][0m
+[94m[Bash][0m Cat server employee files $ cat server/src/modules/employees/controllers/worker.controller.ts server/src/modules/employees/route...
+[94m[Bash][0m Cat app and router files $ cat client/src/app/App.tsx 2>&1
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\components\Card.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\shared\components\AlertBanner.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\supabase\migrations\00001_initial_schema.sql[0m
+[94m[Bash][0m Cat modules employees files $ cat client/src/modules/employees/types/*.ts 2>&1
+[94m[Bash][0m Cat Dashboard component $ cat client/src/modules/analytics/components/Dashboard.tsx 2>&1
+[94m[Bash][0m Cat DeploymentRecords component $ cat client/src/modules/analytics/components/DeploymentRecords.tsx 2>&1
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\middleware\auth.middleware.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\http.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\shared\config\supabase.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\tailwind.config.js[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\context\ThemeContext.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\lib\utils.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\package.json[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\app\providers.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\app\query-client.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\main.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\shared\components\Modal.tsx[0m
+[94m[Bash][0m Cat auth files $ cat server/src/modules/auth/services/auth.service.ts server/src/modules/auth/controllers/auth.contro...
+[94m[Bash][0m Cat theme, globals, tsconfig $ cat client/tsconfig.json 2>&1
+[94m[Bash][0m Cat applicant files $ cat client/src/modules/applicants/hooks/useApplicationForm.ts 2>&1 | head -100
+[94m[Bash][0m Cat auth files $ cat client/src/modules/auth/hooks/useSession.ts client/src/modules/auth/components/LoginForm.tsx 2>&...
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src[0m pattern: [96museRole|WorkerDashboard|worker-dashboard|WorkerDashboardScreen[0m
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client[0m pattern: [96museRole|WorkerDashboard|worker-dashboard[0m
+[94m[Bash][0m Cat AGENTS rules $ cat rules/AGENTS.md 2>&1 | head -120
+[94m[Bash][0m List shared components $ cat client/src/shared/components/SuccessModal.tsx 2>&1 | head -40
+[94m[Bash][0m Cat vite config, server pkg, testing $ cat rules/DEFINITION_OF_DONE.md 2>&1 | head -60
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\supabase\migrations\00002_applicant_documents.sql[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\supabase\migrations\00003_password_change_tracking.sql[0m
+[94m[Bash][0m Cat ralph-tui and rules $ cat rules/ORCHESTRATION.md 2>&1 | head -60
+[94m[Bash][0m Cat session json $ cat .ralph-tui/session.json 2>&1 | head -80
+[94m[Bash][0m Show git diff $ git diff client/tsconfig.json 2>&1 | head -40
+[94m[Bash][0m Cat LandingPage $ cat client/src/modules/marketing/components/LandingPage.tsx 2>&1
+[94m[Bash][0m Git log for employees $ git show 4700607 --stat 2>&1 | head -40
+[94m[Bash][0m Git log for employees modules $ git status --short 2>&1
+[94m[Bash][0m Cat iteration logs $ cat .ralph-tui/iterations/d4054ebb_2026-10-16_09-30-16_US-2.1.log 2>&1 | tail -60
+[94m[Bash][0m Search user stories for 2.x $ grep -n "2\.1\|2\.2\|2\.3\|2\.5" docs/User_Stories_TMJ.md 2>&1 | head -40
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\docs\User_Stories_TMJ.md[0m
+[94m[Bash][0m Check eslint and root package $ cat package.json 2>&1 | head -40
+
+
+Now I have a full picture. The US-2.1 backend (types, service, controller, routes, hooks, API client) already exists from prior iterations, but the **frontend worker dashboard screen is missing** and App.tsx doesn't route Employee-role users to it. Let me verify the typecheck baseline, then build the missing UI.
+
+[94m[Bash][0m Client typecheck baseline $ echo "EXIT: $?"
+[94m[Bash][0m Server typecheck baseline $ echo "EXIT: $?"
+[94m[Bash][0m Server typecheck $ echo "EXIT: $?"
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\hooks\useRole.ts[0m "import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/shared/config/supabase'
+
+/**
+ * Resolve the authenticated user's RBAC role name (e.g. 'Employee',
+ * 'HR Staff', 'HR Manage... (997 chars)"
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\api\worker.api.ts[0m "import { supabase } from '@/shared/config/supabase'
+
+const API_BASE = import.meta.env.VITE_API_URL || '/api'
+
+export async function getAccessToken(): Promise<string | null> {
+  const { data } = await ... (1674 chars)"
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\types\index.ts[0m "// Employee module types — US-2.1 View Worker Information & Deployment Records
+// Re-export the server-side types so the frontend shares a single contract
+// with the /api/worker endpoints.
+
+export in... (3314 chars)"
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\employees\hooks\useWorkerDashboard.ts[0m "import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { fetchWorkerDashboard, markNotificationRead } from '../api/worker.api'
+import type { WorkerDashboardData } from '.... (2210 chars)"
+
+--- STDERR ---
+[claude-code:unrecognized_model] {"model":"auto","query_source":"sdk"}

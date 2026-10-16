@@ -80,7 +80,8 @@
         "List all government IDs and clearances (SSS, PhilHealth, Pag-IBIG, NBI, etc.)"
       ],
       "priority": 1,
-      "passes": false
+      "passes": true,
+      "completionNotes": "Completed by agent"
     },
     {
       "id": "US-2.3",
@@ -399,6 +400,6 @@
     "createdAt": "2026-10-13T10:21:28.333Z",
     "version": "1.0.0",
     "sourcePrd": "docs/TMJ_Core_PRD.md",
-    "updatedAt": "2026-10-16T02:46:29.833Z"
+    "updatedAt": "2026-10-16T03:13:00.416Z"
   }
 }

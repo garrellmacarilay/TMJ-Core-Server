@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/shared/config/supabase'
 import { useSession } from '@/modules/auth/hooks/useSession'
+import { useRole } from '@/employees/hooks/useRole'
 import LoginForm from '@/modules/auth/components/LoginForm'
 import PasswordChangeForm from '@/modules/auth/components/PasswordChangeForm'
 import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
 import DeploymentRecords from '@/modules/analytics/components/DeploymentRecords'
+import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardView'
 
 type View = 'landing' | 'login' | 'deployment-records' | 'password-change'
 
@@ -14,6 +16,7 @@ export default function App() {
   const [view, setView] = useState<View>('landing')
   const [needsPasswordChange, setNeedsPasswordChange] = useState(false)
   const [checkingPassword, setCheckingPassword] = useState(false)
+  const { data: userRole } = useRole()
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
@@ -82,12 +85,21 @@ export default function App() {
     )
   }
 
-  // If user is authenticated, direct them to Dashboard
+  // If user is authenticated, direct them to role-appropriate dashboard
   if (session) {
+    const role = userRole || (session?.user?.app_metadata?.role as string | undefined) as string
+    const isEmployee = role === 'Employee'
+
     if (view === 'deployment-records') {
       return <DeploymentRecords user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Deployment Records' ? 'deployment-records' : 'landing')} />
     }
 
+    // Deployed Worker Dashboard (Employee role) - shows compliance checklist, deployment, and profile
+    if (isEmployee) {
+      return <WorkerDashboardView user={session.user} onLogout={handleLogout} />
+    }
+
+    // HR Staff, HR Manager, Owner - show main Dashboard
     return <Dashboard user={session.user} onLogout={handleLogout} />
   }
 
