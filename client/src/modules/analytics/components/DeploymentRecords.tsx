@@ -10,7 +10,7 @@ import {
   useHrRecord
 } from '@/modules/employees/hooks/useHrRecords'
 import { useRole } from '@/employees/hooks/useRole'
-import type { HrDeploymentRecordWithRequirements, HrReferenceData, HrDeploymentDetail } from '@/modules/employees/api/hr.api'
+import type { HrDeploymentRecordWithRequirements, HrReferenceData, HrDeploymentDetail, AuditLogRow } from '@/modules/employees/api/hr.api'
 import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
 import IdCardPreviewModal from '@/modules/employees/components/IdCardPreviewModal'
@@ -111,7 +111,9 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   }
 
   const handleArchive = async (record: HrDeploymentRecordWithRequirements) => {
-    if (!window.confirm(`Archive "${record.profile?.first_name} ${record.profile?.last_name}" (Employee No: ${record.employee_no})?`)) return
+    // US-3.11: records are never deleted — archiving soft-deletes (profile
+    // Inactive + deployment Ended) and the audit trail keeps the history.
+    if (!window.confirm(`Archive "${record.profile?.first_name} ${record.profile?.last_name}" (Employee No: ${record.employee_no})?\n\nThe record is not deleted — it moves to the archived (Inactive) list and stays in the audit history.`)) return
     try {
       const result = await archiveMutation.mutateAsync(record.employee_id)
       if (result.error) {
@@ -349,6 +351,54 @@ interface RecordFormModalProps {
   onClose: () => void
   referenceData?: HrReferenceData
   onSuccess: () => void
+}
+
+// US-3.11 AC3: the audit trail is the read-only historical record of every
+// modification. Before/after pairs are rendered from the JSONB `old_values` /
+// `new_values` the server snapshots for each mutation, so HR can see exactly
+// what changed and when — no edit affordances are rendered anywhere.
+function AuditEntry({ entry }: { entry: AuditLogRow }) {
+  const changedKeys = Object.keys({
+    ...(entry.new_values ?? {}),
+    ...(entry.old_values ?? {}),
+  }) as (keyof NonNullable<AuditLogRow['old_values']> | string)[]
+
+  return (
+    <div className="text-xs flex flex-col gap-1">
+      <div className="flex justify-between font-medium">
+        <span>{entry.actor?.first_name} {entry.actor?.last_name}</span>
+        <span className="text-[#a3a3a3]">{new Date(entry.created_at).toLocaleString()}</span>
+      </div>
+      <span className="text-[#525252]">
+        {entry.action} · {entry.module}
+      </span>
+      {changedKeys.length > 0 && (
+        <dl className="mt-1 rounded-lg bg-[#f9f9f9] px-2.5 py-2 flex flex-col gap-1">
+          {changedKeys.map((key) => {
+            const before = (entry.old_values as Record<string, unknown> | null)?.[key]
+            const after = (entry.new_values as Record<string, unknown> | null)?.[key]
+            if (before === after) return null
+            return (
+              <div key={String(key)} className="flex flex-col">
+                <dt className="text-[10px] uppercase tracking-wide text-[#525252]">{String(key)}</dt>
+                <dd className="text-[#0d0d0d]">
+                  <span className="line-through text-[#a3a3a3]">{formatAuditValue(before)}</span>
+                  {' → '}
+                  <span>{formatAuditValue(after)}</span>
+                </dd>
+              </div>
+            )
+          })}
+        </dl>
+      )}
+    </div>
+  )
+}
+
+function formatAuditValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—'
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
 }
 
 function RecordFormModal({ open, mode, initialRecord, onClose, referenceData, onSuccess }: RecordFormModalProps) {
@@ -620,14 +670,15 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
               </section>
 
               <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
-                <h2 className="text-base font-medium mb-4">Audit Log</h2>
+                <h2 className="text-base font-medium mb-1">Audit Log</h2>
+                <p className="text-xs text-[#525252] mb-4">Read-only history — every change to this record is versioned here.</p>
                 <div className="flex flex-col gap-4">
-                  {(record.audit ?? []).slice(0, 5).map((entry) => (
-                    <div key={entry.id} className="text-xs flex flex-col gap-0.5">
-                      <div className="flex justify-between font-medium"><span>{entry.actor?.first_name} {entry.actor?.last_name}</span><span className="text-[#a3a3a3]">{new Date(entry.created_at).toLocaleDateString()}</span></div>
-                      <span className="text-[#525252]">{entry.action} {entry.module}</span>
-                    </div>
+                  {(record.audit ?? []).slice(0, 10).map((entry) => (
+                    <AuditEntry key={entry.id} entry={entry} />
                   ))}
+                  {(record.audit ?? []).length === 0 && (
+                    <p className="text-xs text-[#525252]">No recorded changes yet.</p>
+                  )}
                 </div>
               </section>
             </div>

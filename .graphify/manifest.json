@@ -84,8 +84,8 @@
     "hash": "8c8412e4bd51c464e3161b718d8b0fa0"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/analytics/components/DeploymentRecords.tsx": {
-    "mtime": 1792135586966.8843,
-    "hash": "04aff64ad99c36add5d23566255af589"
+    "mtime": 1792139328490.0474,
+    "hash": "6a4e67f20f676063d90f91564f5a8029"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/applicants/api/applicant.api.ts": {
     "mtime": 1792130105145.7732,
@@ -144,8 +144,8 @@
     "hash": "7bfa045817f07b62633ec9016ef57491"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/applicants/services/applicant.service.ts": {
-    "mtime": 1792130636420.153,
-    "hash": "d2c351be99255f1e043fa0c7b9d7bc11"
+    "mtime": 1792139269110.8298,
+    "hash": "7e65f16c89319f988b636648b4058972"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/applicants/types/index.ts": {
     "mtime": 1792130070305.2944,
@@ -172,8 +172,8 @@
     "hash": "784734c0dd740c7e1d6ef068a2f6e6cf"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/shared/utils/audit.ts": {
-    "mtime": 1792127331907.3599,
-    "hash": "b83ce5f2b3ebf2bf7ea50920976624f4"
+    "mtime": 1792139237688.2844,
+    "hash": "42b893143c8e58829077dfd84a15acdd"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/shared/utils/error.ts": {
     "mtime": 1792106882617.683,
@@ -364,20 +364,20 @@
     "hash": "291090d5e0e77f023b1f2e784ce50df3"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/services/worker.service.ts": {
-    "mtime": 1792135696811.904,
-    "hash": "4d3b8c96cc8d8a7d3815708f6f4c1d00"
+    "mtime": 1792139283028.3772,
+    "hash": "3da0b3171c189685c48ae90134ee95d1"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/types/index.ts": {
     "mtime": 1792135408177.7302,
     "hash": "7461def5202f46d8332e85461bd82cbe"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/.graphify/GRAPH_REPORT.md": {
-    "mtime": 1792133247937.494,
-    "hash": "1b9f77545ee31dd7da5ff49ef19eaa4a"
+    "mtime": 1792135843984.6392,
+    "hash": "6ca81eaac780ad6fd8531baa77bdc33f"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/.ralph-tui/progress.md": {
-    "mtime": 1792133371491.799,
-    "hash": "a8b9e3538847d462a313170dcae7f12b"
+    "mtime": 1792136444960.29,
+    "hash": "27462658738ea9845ea2bc5b7512245d"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/.ralph-tui/reports/sequential-summary-3d94aa8b-2f1f-4d2b-967c-a4b1f1fca5dd-2026-10-13T11-03-45-208Z.txt": {
     "mtime": 1791889425205.837,
@@ -412,16 +412,16 @@
     "hash": "459847e41fa4e2ed63d95b831293cd1d"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/employees/api/hr.api.ts": {
-    "mtime": 1792135476374.2292,
-    "hash": "6a0aa312b77f3467429e04c74d846280"
+    "mtime": 1792136307119.9995,
+    "hash": "e951c9a188a011e326cef3cc0abdf951"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/employees/hooks/useHrRecords.ts": {
     "mtime": 1792135514362.8362,
     "hash": "1e09377115b686c8e3244954f33c5962"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/controllers/hr.controller.ts": {
-    "mtime": 1792135440736.9973,
-    "hash": "b1f9221edcd3a459616349406fffc427"
+    "mtime": 1792139256912.3325,
+    "hash": "6fa4605a17fa0164e3841ea8296b541f"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/applicants/hooks/useApplicationReview.ts": {
     "mtime": 1792130116446.551,
@@ -458,5 +458,37 @@
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/supabase/pending-review/00004_generated_documents_rls.sql": {
     "mtime": 1792132079368.8655,
     "hash": "aa07c4f623516adad2372cc85aac58ec"
+  },
+  "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/employees/components/CoePreviewModal.tsx": {
+    "mtime": 1792135503719.6167,
+    "hash": "5bd89849d36ef2e5e72d040acfd6ce00"
+  },
+  "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/employees/components/MasterList.tsx": {
+    "mtime": 1792136328122.4507,
+    "hash": "020c9905d2210a42fe35ac8920e6c49a"
+  },
+  "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/shared/utils/exportCsv.ts": {
+    "mtime": 1792136304737.8362,
+    "hash": "10d164815766663dd6c72d63313365b3"
+  },
+  "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts/check-master-list.mjs": {
+    "mtime": 1792136348172.6821,
+    "hash": "85cd8cd72f658a7b490a4616ff4a38ce"
+  },
+  "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/controllers/coe.controller.ts": {
+    "mtime": 1792133913665.2488,
+    "hash": "74245b1430128b953f1dd2c2df987b4f"
+  },
+  "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/services/coe.audit.ts": {
+    "mtime": 1792133778764.3486,
+    "hash": "3b6ff01de551f96056f9c990e619a5f6"
+  },
+  "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/services/coe.renderer.ts": {
+    "mtime": 1792133909489.6519,
+    "hash": "d3cdad488e698a6edb96a515aec59dc0"
+  },
+  "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/services/coe.service.ts": {
+    "mtime": 1792134247802.928,
+    "hash": "60ed7bdcae091e3e3645ce07f7ceab4b"
   }
 }

@@ -292,6 +292,7 @@ export class ApplicantService {
         ...correctedSections,
       },
       ipAddress,
+      accessToken,
     })
   }
 
@@ -394,6 +395,7 @@ export class ApplicantService {
         remarks: remarks ?? null,
       },
       ipAddress,
+      accessToken,
     })
 
     return { application_no: current.application_no, status: decision }
@@ -559,6 +561,7 @@ export class ApplicantService {
       module: 'applicants',
       action: 'Create',
       newValues: { application_no: result.application_no, applicant_id: result.applicant_id },
+      accessToken,
     })
 
     return {

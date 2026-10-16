@@ -386,38 +386,49 @@ export class WorkerService {
     // Logs are inserted directly into the logs table; fetch them by filtering
     // new_values/old_values referencing this employee. Because RLS on logs
     // only permits HR roles, this is safe under the HR token.
+    //
+    // Filter grammar (live-verified US-3.11): the PostgREST or() filter
+    // parses `new_values->>employee_id.eq.<uuid>` — the nested
+    // and(new_values->'employee_id',eq.…) form used previously failed
+    // PGRST100, which silently emptied the Audit Log panel (the error was
+    // swallowed below). `->>` (text extraction) also keeps the comparison a
+    // plain string equality, matching how the UUIDs are stored in the JSONB.
     const { data: logsData, error: logsError } = await client
       .from('logs')
       .select(
         `id, profile_id, module, action, old_values, new_values, ip_address, created_at,
          profile:profiles(first_name, middle_name, last_name)`
       )
-      .or(`and(new_values->'employee_id',eq.${employeeId}),and(old_values->'employee_id',eq.${employeeId})`)
+      .or(`new_values->>employee_id.eq.${employeeId},old_values->>employee_id.eq.${employeeId}`)
       .order('created_at', { ascending: false })
       .limit(50)
 
-    if (!logsError && logsData) {
-      logsData.forEach((log: any) => {
-        audit.push({
-          id: log.id,
-          profile_id: log.profile_id,
-          module: log.module,
-          action: log.action,
-          old_values: log.old_values,
-          new_values: log.new_values,
-          ip_address: log.ip_address,
-          created_at: log.created_at,
-          actor: log.profile
-            ? {
-                id: log.profile_id ?? '',
-                first_name: log.profile.first_name,
-                middle_name: log.profile.middle_name,
-                last_name: log.profile.last_name,
-              }
-            : null,
-        })
-      })
+    if (logsError) {
+      // US-3.11 AC3: the audit history is read-only but it must be visible —
+      // a failing history query must not read as "no history".
+      throw new Error(`Failed to load audit trail: ${logsError.message}`)
     }
+
+    ;(logsData || []).forEach((log: any) => {
+      audit.push({
+        id: log.id,
+        profile_id: log.profile_id,
+        module: log.module,
+        action: log.action,
+        old_values: log.old_values,
+        new_values: log.new_values,
+        ip_address: log.ip_address,
+        created_at: log.created_at,
+        actor: log.profile
+          ? {
+              id: log.profile_id ?? '',
+              first_name: log.profile.first_name,
+              middle_name: log.profile.middle_name,
+              last_name: log.profile.last_name,
+            }
+          : null,
+      })
+    })
 
     return {
       id: row.id,
@@ -537,8 +548,11 @@ export class WorkerService {
       .single()
 
     if (depError) {
-      // Rollback: remove the employee we just created.
-      await client.from('employees').delete().eq('id', employeeId)
+      // Rollback WITHOUT a hard delete (US-3.11 AC1: never destroy historical
+      // worker records). The employee row is marked Inactive so a failed
+      // creation attempt leaves a traceable, read-only audit record instead
+      // of silently disappearing; the audit trail keeps the full picture.
+      await client.from('profiles').update({ status: 'Inactive' }).eq('id', profileId)
       throw new Error(depError.message)
     }
 
@@ -599,10 +613,23 @@ export class WorkerService {
     if (status !== undefined) deploymentUpdates.status = status
 
     if (Object.keys(deploymentUpdates).length > 0) {
+      // US-3.11 AC2 (soft-updates with audit versioning): scope the update to
+      // the LATEST deployment row only. `.eq('employee_id', ...)` would
+      // rewrite every historical assignment, destroying the before/after
+      // trail the audit log records. Ended contracts are history, not state.
+      const { data: latest, error: latestError } = await client
+        .from('deployment')
+        .select('id')
+        .eq('employee_id', employeeId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+
+      if (latestError) throw new Error(latestError.message)
+
       const { error: depError } = await client
         .from('deployment')
         .update(deploymentUpdates)
-        .eq('employee_id', employeeId)
+        .eq('id', latest?.[0]?.id ?? '')
       if (depError) throw new Error(depError.message)
     }
   }
@@ -647,6 +674,7 @@ export class WorkerService {
       oldValues,
       newValues: { archived: true, employee_id: employeeId },
       ipAddress,
+      accessToken,
     })
   }
 

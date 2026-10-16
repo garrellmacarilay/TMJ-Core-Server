@@ -182,6 +182,7 @@ export class HrController {
         action: 'Create',
         newValues: { employee_id: employeeId, employee_no, employment_status: employment_status || 'Trainee', company_id, position, department, contract_start, contract_end },
         ipAddress: getRequestIp(req),
+        accessToken: req.accessToken,
       })
 
       sendSuccess(res, { employee_id: employeeId }, 201)
@@ -236,6 +237,7 @@ export class HrController {
         oldValues,
         newValues: { employee_id: employeeId, ...body },
         ipAddress: getRequestIp(req),
+        accessToken: req.accessToken,
       })
 
       sendSuccess(res, { message: 'Deployment record updated successfully.' })
@@ -317,6 +319,7 @@ export class HrController {
         oldValues,
         newValues: { employee_id: employeeId, requirement_id: requirementId, status, issue_date, expiration_date, remarks, verified_by },
         ipAddress: getRequestIp(req),
+        accessToken: req.accessToken,
       })
 
       sendSuccess(res, { message: 'Requirement status updated successfully.' })
