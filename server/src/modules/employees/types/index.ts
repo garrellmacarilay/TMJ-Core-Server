@@ -17,6 +17,107 @@ export interface EmployeeRecord {
   updated_at: string | null
 }
 
+// HR Staff-facing types — US-3.1 Deployment Records CRUD with audit trail
+
+/** Profile fields returned alongside an employee for HR management views. */
+export interface HrProfileSummary {
+  id: string
+  first_name: string
+  middle_name: string | null
+  last_name: string
+  facebook_id?: string | null
+}
+
+/** A single requirement row scoped to a deployment record, with the derived
+ *  requirement metadata (name, category, validity) and its current status so HR
+ *  can see complete vs missing requirements at a glance. */
+export interface HrRequirementStatus {
+  id: string
+  requirement_id: string
+  requirement_name: string
+  category: string | null
+  category_type: string | null
+  validity_days: number | null
+  status: 'Pending' | 'Submitted' | 'Verified' | 'Rejected' | 'Expired'
+  issue_date: string | null
+  expiration_date: string | null
+  remarks: string | null
+  verified_at: string | null
+}
+
+/** A deployment record enriched with the owning employee profile and company. */
+export interface HrDeploymentRecord {
+  id: string
+  employee_id: string
+  employee_no: string
+  profile: HrProfileSummary | null
+  company_id: string
+  company_name: string | null
+  position: string | null
+  department: string | null
+  contract_start: string | null
+  contract_end: string | null
+  status: 'Trainee' | 'Regular' | 'Ended'
+  created_by: string | null
+  created_at: string
+  updated_at: string | null
+  employment_status: 'Trainee' | 'Regular'
+}
+
+/** Aggregated requirement checklist summary for an employee row. */
+export interface HrRequirementSummary {
+  total: number
+  verified: number
+  missing: number
+  expired: number
+}
+
+/** A deployment record row joined with its requirement checklist summary. */
+export interface HrDeploymentRecordWithRequirements extends HrDeploymentRecord {
+  requirements: HrRequirementSummary
+}
+
+/** Reference data for the create/edit form: companies, positions, requirements. */
+export interface ClientCompany {
+  id: string
+  company_name: string
+}
+
+export interface Position {
+  id: string
+  name: string
+}
+
+export interface ReferenceRequirement {
+  id: string
+  name: string
+  validity_days: number | null
+  category: string | null
+  category_type: string | null
+}
+
+/** Audit-log row for a single deployment-record action. */
+export interface AuditLogRow {
+  id: string
+  profile_id: string | null
+  module: string
+  action: 'Create' | 'Update' | 'Delete' | 'Login' | 'Generate'
+  old_values: Record<string, unknown> | null
+  new_values: Record<string, unknown> | null
+  ip_address: string | null
+  created_at: string
+  actor?: HrProfileSummary | null
+}
+
+/** Full detail view of an employee + deployment + requirements, as returned
+ *  by the HR detail endpoint. */
+export interface HrDeploymentDetail extends HrDeploymentRecord {
+  government_identifiers: GovernmentIdentifiers | null
+  personal_information: PersonalInformation | null
+  requirements: HrRequirementStatus[]
+  audit: AuditLogRow[]
+}
+
 export interface PersonalInformation {
   id: string
   profile_id: string

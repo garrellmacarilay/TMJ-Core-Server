@@ -4,6 +4,9 @@ import { supabase } from '../../config/supabase'
 export interface AuthenticatedRequest extends Request {
   userId?: string
   accessToken?: string
+  role?: string
+  /** Profile id of the acting HR staff user (set by `requireRole`). */
+  hrProfileId?: string
 }
 
 /**

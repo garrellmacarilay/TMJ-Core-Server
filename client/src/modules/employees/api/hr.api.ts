@@ -1,0 +1,263 @@
+import { supabase } from '@/shared/config/supabase'
+
+const API_BASE = import.meta.env.VITE_API_URL || '/api'
+
+/**
+ * Fetch the authenticated session's access token for Bearer auth.
+ */
+async function getAccessToken(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession()
+  return data.session?.access_token ?? null
+}
+
+/** Headers with the caller's Bearer token so server-side RBAC + RLS apply. */
+async function authHeaders(): Promise<HeadersInit> {
+  const token = await getAccessToken()
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }
+}
+
+export interface HrProfileSummary {
+  id: string
+  first_name: string
+  middle_name: string | null
+  last_name: string
+  facebook_id?: string | null
+}
+
+export interface HrRequirementSummary {
+  total: number
+  verified: number
+  missing: number
+  expired: number
+}
+
+export interface HrDeploymentRecord {
+  id: string
+  employee_id: string
+  employee_no: string
+  employment_status: 'Trainee' | 'Regular'
+  profile: HrProfileSummary | null
+  company_id: string
+  company_name: string | null
+  position: string | null
+  department: string | null
+  contract_start: string | null
+  contract_end: string | null
+  status: 'Trainee' | 'Regular' | 'Ended'
+  created_by: string | null
+  created_at: string
+  updated_at: string | null
+}
+
+export interface HrDeploymentRecordWithRequirements extends HrDeploymentRecord {
+  requirements: HrRequirementSummary
+}
+
+export interface HrRequirementStatus {
+  id: string
+  requirement_id: string
+  requirement_name: string
+  category: string | null
+  category_type: string | null
+  validity_days: number | null
+  status: 'Pending' | 'Submitted' | 'Verified' | 'Rejected' | 'Expired'
+  issue_date: string | null
+  expiration_date: string | null
+  remarks: string | null
+  verified_at: string | null
+}
+
+export interface AuditLogRow {
+  id: string
+  profile_id: string | null
+  module: string
+  action: 'Create' | 'Update' | 'Delete' | 'Login' | 'Generate'
+  old_values: Record<string, unknown> | null
+  new_values: Record<string, unknown> | null
+  ip_address: string | null
+  created_at: string
+  actor?: HrProfileSummary | null
+}
+
+export interface HrDeploymentDetail extends HrDeploymentRecord {
+  government_identifiers: {
+    sss_number: string | null
+    philhealth_number: string | null
+    pagibig_number: string | null
+    tin_number: string | null
+  } | null
+  personal_information: {
+    birth_date: string | null
+    birth_place: string | null
+    gender: string | null
+    civil_status: string | null
+    citizenship: string | null
+    address: string | null
+    contact_number: string | null
+    father_name: string | null
+    mother_name: string | null
+    emergency_contact: string | null
+    emergency_contact_number: string | null
+  } | null
+  requirements: HrRequirementStatus[]
+  audit: AuditLogRow[]
+}
+
+export interface HrReferenceData {
+  companies: { id: string; company_name: string }[]
+  positions: { id: string; name: string }[]
+  requirements: {
+    id: string
+    name: string
+    validity_days: number | null
+    category: string | null
+    category_type: string | null
+  }[]
+}
+
+/** Result shape for the employee list endpoint. */
+export interface FetchHrRecordsResult {
+  success: boolean
+  data?: {
+    data: HrDeploymentRecordWithRequirements[]
+    count: number | null
+  }
+  error?: string
+}
+
+/**
+ * Fetch the list of deployment records for HR management:
+ *  - searchable by worker name, employee number, department, or position
+ *  - filterable by employment status and client factory
+ *  - paginated via limit/offset
+ *
+ * Each row includes a requirement summary (complete vs missing) and contract
+ * dates so HR can triage compliance risk at a glance.
+ */
+export async function fetchHrRecords(params: {
+  search?: string
+  status?: string
+  company_id?: string
+  limit?: number
+  offset?: number
+} = {}): Promise<FetchHrRecordsResult> {
+  const headers = await authHeaders()
+  const url = new URL(`${API_BASE}/employees`, window.location.origin)
+  if (params.search) url.searchParams.set('search', params.search)
+  if (params.status) url.searchParams.set('status', params.status)
+  if (params.company_id) url.searchParams.set('company_id', params.company_id)
+  if (params.limit) url.searchParams.set('limit', String(params.limit))
+  if (params.offset) url.searchParams.set('offset', String(params.offset))
+
+  const res = await fetch(url.toString(), { headers })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
+/** Fetch a single employee's full deployment record (detail view). */
+export async function fetchHrRecord(id: string): Promise<{ success: boolean; data?: HrDeploymentDetail; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(id)}`, { headers })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
+/** Fetch reference data for the create/edit form. */
+export async function fetchHrReference(): Promise<{ success: boolean; data?: HrReferenceData; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/reference`, { headers })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
+/** Create a new deployment record. */
+export async function createHrRecord(payload: {
+  employee_no: string
+  employment_status: 'Trainee' | 'Regular'
+  company_id: string
+  position?: string
+  department?: string
+  contract_start?: string | null
+  contract_end?: string | null
+}): Promise<{ success: boolean; data?: { employee_id: string }; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+  })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
+/** Update an employee's deployment record. */
+export async function updateHrRecord(
+  id: string,
+  payload: Record<string, unknown>
+): Promise<{ success: boolean; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(payload),
+  })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true }
+}
+
+/** Archive (soft-delete) a deployment record. */
+export async function archiveHrRecord(id: string): Promise<{ success: boolean; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(id)}/archive`, {
+    method: 'PATCH',
+    headers,
+  })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true }
+}
+
+/** Update the compliance status of a single requirement. */
+export async function updateHrRequirement(
+  employeeId: string,
+  requirementId: string,
+  payload: {
+    status: string
+    issue_date?: string | null
+    expiration_date?: string | null
+    remarks?: string | null
+    verified_by?: string | null
+  }
+): Promise<{ success: boolean; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/requirements/${encodeURIComponent(requirementId)}`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify(payload),
+  })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true }
+}

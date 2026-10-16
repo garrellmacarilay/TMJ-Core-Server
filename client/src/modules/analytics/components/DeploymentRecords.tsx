@@ -1,5 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { User } from '@supabase/supabase-js'
+import {
+  useHrRecords,
+  useCreateHrRecord,
+  useUpdateHrRecord,
+  useArchiveHrRecord,
+  useUpdateHrRequirement,
+  useHrReference,
+  useHrRecord
+} from '@/modules/employees/hooks/useHrRecords'
+import { useRole } from '@/employees/hooks/useRole'
+import type { HrDeploymentRecordWithRequirements, HrReferenceData, HrDeploymentDetail } from '@/modules/employees/api/hr.api'
+import Modal from '@/shared/components/Modal'
+import AlertBanner from '@/shared/components/AlertBanner'
 
 const logoImage = 'https://www.figma.com/api/mcp/asset/1f77b323-20f9-4221-bc21-b5e02b7b90cf.png'
 const profileImage = 'https://www.figma.com/api/mcp/asset/1ad393ed-8ca8-4a2e-b0f4-56d2188f589e.png'
@@ -17,49 +30,589 @@ const pendingIcon = 'https://www.figma.com/api/mcp/asset/9eba9a8c-7ed6-40f2-9b78
 const traineeIcon = 'https://www.figma.com/api/mcp/asset/428d0515-48c9-4aa3-88a2-075cf06f0a33.svg'
 const failedIcon = 'https://www.figma.com/api/mcp/asset/37f2c796-282c-43ce-9415-59ddc1082f04.svg'
 const menuIcon = 'https://www.figma.com/api/mcp/asset/2ba25213-f268-47fe-a850-f55be8a3f4b1.svg'
-const paginationIcons = ['https://www.figma.com/api/mcp/asset/10bc5e78-cfdc-4dbe-9718-8740d9ce006c.svg', 'https://www.figma.com/api/mcp/asset/7cd32738-d6dd-4c4e-83ee-93b430640b6b.svg', 'https://www.figma.com/api/mcp/asset/152e1eb4-d511-4be1-a0e3-69e15e10dad4.svg', 'https://www.figma.com/api/mcp/asset/d2009508-6ee9-4082-9524-a235756d7a8c.svg']
 const bulletIcon = 'https://www.figma.com/api/mcp/asset/b1bbc44a-d59c-43cc-917c-5448ea5ffd41.svg'
+const factoryIcon = 'https://www.figma.com/api/mcp/asset/0c824705-3d4f-47c8-a5ef-fcea87ca4d5a.svg'
 
 type RecordStatus = 'Regular' | 'Trainee'
 type ComplianceStatus = 'Done' | 'Pending' | 'Failed'
-type DeploymentRecord = { name: string; id: string; factory: string; deployment: RecordStatus; compliance: ComplianceStatus; ends: string }
-
-const records: DeploymentRecord[] = [
-  ['Juan Dela Cruz', 'EMP-1042', 'ABC Logistics Corp', 'Regular', 'Done', 'Aug 14, 2026'], ['Maria Reyes', 'EMP-1043', 'Metro Retail Group', 'Trainee', 'Pending', 'Sep 2, 2026'], ['Pedro Santos', 'EMP-1044', 'Delta Foods Inc.', 'Regular', 'Failed', 'Sep 20, 2026'], ['Ana Lopez', 'EMP-1045', 'Prime Textiles', 'Regular', 'Done', 'Oct 5, 2026'], ['Carlos Villanueva', 'EMP-1046', 'Coastal Freight', 'Trainee', 'Pending', 'Oct 18, 2026'], ['Rosa Fernandez', 'EMP-1047', 'Urban Malls Group', 'Regular', 'Done', 'Nov 1, 2026'], ['Ferdinand Bautista', 'EMP-1048', 'Coastal Freight', 'Trainee', 'Pending', 'Nov 20, 2026'], ['Cristina Mendoza', 'EMP-1049', 'Prime Textiles', 'Regular', 'Done', 'Dec 5, 2026'], ['Antonio Reyes', 'EMP-1050', 'Delta Foods Inc.', 'Regular', 'Failed', 'Dec 18, 2026'],
-].map(([name, id, factory, deployment, compliance, ends]) => ({ name, id, factory, deployment: deployment as RecordStatus, compliance: compliance as ComplianceStatus, ends }))
-
-const navigation = [['Dashboard', dashboardIcon], ['Deployment Records', deploymentIcon], ['User Accounts', accountsIcon], ['Reports', reportsIcon]]
+type ViewState = 'list' | 'detail'
 
 function StatusPill({ type, value }: { type: 'deployment' | 'compliance'; value: RecordStatus | ComplianceStatus }) {
-  const config = type === 'deployment' ? { Regular: [regularIcon, 'text-[#0f66c7]'], Trainee: [traineeIcon, 'text-[#088078]'] }[value as RecordStatus] : { Done: [doneIcon, 'text-[#17a34a]'], Pending: [pendingIcon, 'text-[#6b6b70]'], Failed: [failedIcon, 'text-[#db2626]'] }[value as ComplianceStatus]
-  return <span className="inline-flex h-[37px] w-[120px] items-center justify-center gap-[7px] rounded-[20px] border border-[#e2e8f0] bg-white px-3.5 py-2 text-sm font-medium"><img src={config[0]} alt="" className={`h-4 w-4 ${value === 'Pending' ? 'animate-[spin_2s_linear_infinite]' : ''}`} /><span className={config[1]}>{value}</span></span>
+  const config = type === 'deployment'
+    ? { Regular: [regularIcon, 'text-[#0f66c7]'], Trainee: [traineeIcon, 'text-[#088078]'] }[value as RecordStatus]
+    : { Done: [doneIcon, 'text-[#17a34a]'], Pending: [pendingIcon, 'text-[#6b6b70]'], Failed: [failedIcon, 'text-[#db2626]'] }[value as ComplianceStatus]
+  return (
+    <span className="inline-flex h-[37px] w-[120px] items-center justify-center gap-[7px] rounded-[20px] border border-[#e2e8f0] bg-white px-3.5 py-2 text-sm font-medium">
+      <img src={config[0]} alt="" className={`h-4 w-4 ${value === 'Pending' ? 'animate-[spin_2s_linear_infinite]' : ''}`} />
+      <span className={config[1]}>{value}</span>
+    </span>
+  )
 }
 
-interface DeploymentRecordsProps { user: User; onLogout: () => void; onNavigate: (page: string) => void }
+function ComplianceProgress({ total, verified }: { total: number; verified: number }) {
+  const pct = total > 0 ? Math.round((verified / total) * 100) : 0
+  return (
+    <div className="flex items-center gap-3">
+      <div className="h-2 w-16 min-w-[40px] rounded bg-[#e2e8f0] overflow-hidden">
+        <div className="h-full rounded bg-[#17a34a] transition-all" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="text-xs text-[#525252]">{verified}/{total}</span>
+    </div>
+  )
+}
+
+interface DeploymentRecordsProps {
+  user: User
+  onLogout: () => void
+  onNavigate: (page: string) => void
+}
 
 export default function DeploymentRecords({ user, onLogout, onNavigate }: DeploymentRecordsProps) {
   const [collapsed, setCollapsed] = useState(false)
   const [search, setSearch] = useState('')
-  const [selected, setSelected] = useState<string[]>([])
-  const [filterOpen, setFilterOpen] = useState(false)
-  const [openMenu, setOpenMenu] = useState<string | null>(null)
-  const displayName = user.user_metadata?.full_name || 'Carlo Ramirez'
-  const visibleRecords = useMemo(() => records.filter((record) => `${record.name} ${record.id} ${record.factory}`.toLowerCase().includes(search.toLowerCase())), [search])
-  const allSelected = visibleRecords.length > 0 && visibleRecords.every((record) => selected.includes(record.id))
-  const toggleAll = () => setSelected(allSelected ? selected.filter((id) => !visibleRecords.some((record) => record.id === id)) : [...new Set([...selected, ...visibleRecords.map((record) => record.id)])])
+  const [statusFilter, setStatusFilter] = useState('')
+  const [viewState, setViewState] = useState<ViewState>('list')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [showModal, setShowModal] = useState(false)
+  const [modalMode, setModalMode] = useState<'create' | 'edit'>('create')
+  const [editingRecord, setEditingRecord] = useState<HrDeploymentRecordWithRequirements | null>(null)
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  return <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]"><aside className={`${collapsed ? 'w-20' : 'w-[240px]'} relative flex shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-4 py-6 transition-[width] duration-200`}>
-    <div className="flex h-12 w-full items-center gap-2.5 overflow-hidden pb-3 pl-3"><img src={logoImage} alt="TMJ Manpower" className="h-9 w-9 shrink-0 object-contain" />{!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}</div>
-    <nav className="flex flex-col gap-1" aria-label="Main navigation">{navigation.map(([label, icon]) => <button key={label} type="button" onClick={() => onNavigate(label)} className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}><img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />{!collapsed && <span className="whitespace-nowrap text-sm font-medium">{label}</span>}</button>)}</nav>
-    <div className="flex-1" /><button type="button" onClick={onLogout} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]"><img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />{!collapsed && <span className="flex flex-col whitespace-nowrap"><strong className="text-[13px] font-medium">{displayName}</strong><span className="text-[11px] text-[#525252]">HR Manager</span></span>}</button>
-    <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]"><img src={collapseIcon} alt="" className={`h-3.5 w-3.5 ${collapsed ? 'rotate-180' : ''}`} /></button>
-  </aside><main className="min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-10"><div className="mx-auto max-w-[1120px]">
-    <header className="flex min-h-[55px] flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 className="text-[26px] font-medium">Deployment Records</h1><p className="mt-1 text-sm text-[#525252]">Track worker requirements, compliance, and contract status</p></div><div className="flex flex-wrap gap-3"><button type="button" className="flex h-11 items-center gap-2 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium"><img src={archiveIcon} alt="" className="h-[18px] w-[18px]" />View Archived Workers</button><button type="button" className="h-12 rounded-[10px] bg-[#f54a00] px-4 text-[15px] font-medium text-white">+ Add Record</button></div></header>
-    <div className="flex h-12 items-center gap-3 py-3"><label className="flex h-8 w-[280px] items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-2.5"><img src={searchIcon} alt="" className="h-4 w-4" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, ID, or department" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#525252]" /></label><div className="flex-1" /><button type="button" onClick={() => setFilterOpen(!filterOpen)} className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium ${filterOpen ? 'border-[#f54a00] text-[#f54a00]' : 'border-[#e2e8f0]'}`}><img src={filterIcon} alt="" className="h-4 w-4" />Filters</button></div>
-    <section className="overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)]"><div className="overflow-x-auto"><div className="min-w-[960px]"><div className="grid h-[45px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center bg-[#f9f9f9] px-5 text-[11px] font-medium text-[#525252]"><button type="button" aria-label="Select all records" onClick={toggleAll} className={`h-[18px] w-[18px] rounded border-[1.4px] border-[#e2e8f0] ${allSelected ? 'bg-[#f54a00]' : 'bg-white'}`} />{['WORKER', 'FACTORY', 'STATUS', 'COMPLIANCE', 'CONTRACT ENDS', ''].map((heading) => <span key={heading}>{heading}</span>)}</div>
-      {visibleRecords.map((record) => <div key={record.id} className="grid h-[66px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center border-b border-[#e2e8f0] px-5"><button type="button" aria-label={`Select ${record.name}`} onClick={() => setSelected(selected.includes(record.id) ? selected.filter((id) => id !== record.id) : [...selected, record.id])} className={`h-[18px] w-[18px] rounded border-[1.4px] border-[#e2e8f0] ${selected.includes(record.id) ? 'bg-[#f54a00]' : 'bg-white'}`} /><div className="flex flex-col gap-0.5"><strong className="text-sm font-medium">{record.name}</strong><span className="text-xs text-[#525252]">{record.id}</span></div><span className="w-[170px] rounded-[14px] border border-[#e2e8f0] px-2.5 py-1 text-center text-xs text-[#525252]">{record.factory}</span><StatusPill type="deployment" value={record.deployment} /><StatusPill type="compliance" value={record.compliance} /><span className="text-[13px]">{record.ends}</span><div className="relative"><button type="button" aria-label={`Actions for ${record.name}`} onClick={() => setOpenMenu(openMenu === record.id ? null : record.id)} className="flex h-8 w-8 items-center justify-center rounded-lg"><img src={menuIcon} alt="" className="h-[18px] w-[18px]" /></button>{openMenu === record.id && <div className="absolute right-0 top-8 z-10 w-28 rounded-lg border border-[#e2e8f0] bg-white p-1 text-xs shadow-lg"><button type="button" className="w-full rounded px-2 py-1.5 text-left hover:bg-[#f8f8f8]" onClick={() => setOpenMenu(null)}>View record</button></div>}</div></div>)}
-      <div className="flex h-[46px] items-center justify-between border-t border-[#e2e8f0] px-5 py-3 text-xs"><span className="text-[#525252]">{selected.length} of {records.length} row(s) selected.</span><div className="flex items-center gap-6"><strong>Page 1 of 1</strong><div className="flex gap-1.5">{paginationIcons.map((icon, index) => <button key={icon} type="button" disabled aria-label={['First page', 'Previous page', 'Next page', 'Last page'][index]} className="flex h-7 w-7 items-center justify-center rounded-md border border-[#eceef1] opacity-50"><img src={icon} alt="" className="h-3.5 w-3.5" /></button>)}</div></div></div>
-    </div></div></section>
-    <section className="mt-4 flex flex-col gap-3.5 rounded-xl border border-[#e2e8f0] bg-white px-6 py-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)]"><h2 className="text-lg font-medium">Activity Log</h2>{[['updated the deployment record for Pedro Santos', '12 minutes ago'], ['added a new record for Rosa Fernandez', '1 hour ago'], ['deleted a duplicate record for Ana Lopez', 'Yesterday, 4:32pm']].map(([event, time]) => <div key={event} className="flex min-h-[30px] items-center gap-2.5 py-2"><img src={bulletIcon} alt="" className="h-1.5 w-1.5" /><p className="flex-1 text-[13px]"><strong className="font-medium">Carlo Ramirez</strong> {event}</p><span className="text-xs text-[#525252]">{time}</span></div>)}</section>
-  </div></main></div>
+  const { data: userRole } = useRole()
+  const displayName = user.user_metadata?.full_name || 'Carlo Ramirez'
+
+  const {
+    data: recordsData,
+    isLoading: recordsLoading,
+    refetch: refetchRecords,
+  } = useHrRecords({ search, status: statusFilter, limit: 50 })
+
+  const { data: referenceData } = useHrReference()
+  const { data: detailRecord, isError: detailError } = useHrRecord(selectedId)
+
+  const archiveMutation = useArchiveHrRecord()
+
+  const records = recordsData?.data ?? []
+  const totalCount = recordsData?.count ?? 0
+
+  const handleCreate = () => {
+    setModalMode('create')
+    setEditingRecord(null)
+    setShowModal(true)
+  }
+
+  const handleEdit = (record: HrDeploymentRecordWithRequirements) => {
+    setModalMode('edit')
+    setEditingRecord(record)
+    setShowModal(true)
+  }
+
+  const handleArchive = async (record: HrDeploymentRecordWithRequirements) => {
+    if (!window.confirm(`Archive "${record.profile?.first_name} ${record.profile?.last_name}" (Employee No: ${record.employee_no})?`)) return
+    try {
+      const result = await archiveMutation.mutateAsync(record.employee_id)
+      if (result.error) {
+        setErrorMsg(result.error)
+      } else {
+        refetchRecords()
+      }
+    } catch (e: any) {
+      setErrorMsg(e.message || 'Failed to archive record')
+    }
+  }
+
+  const handleView = (record: HrDeploymentRecordWithRequirements) => {
+    setSelectedId(record.employee_id)
+    setViewState('detail')
+  }
+
+  const getComplianceStatusLabel = (reqs: { total: number; verified: number; missing: number; expired: number }): ComplianceStatus => {
+    if (reqs.expired > 0) return 'Failed'
+    if (reqs.missing > 0) return 'Pending'
+    return 'Done'
+  }
+
+  if (viewState === 'detail' && selectedId) {
+    return (
+      <RecordDetailView
+        record={detailRecord}
+        isError={detailError}
+        onBack={() => setViewState('list')}
+        onLogout={onLogout}
+        onNavigate={onNavigate}
+        user={user}
+        userRole={userRole || 'HR Manager'}
+        collapsed={collapsed}
+        setCollapsed={setCollapsed}
+      />
+    )
+  }
+
+  return (
+    <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
+      <aside className={`${collapsed ? 'w-20' : 'w-[240px]'} relative flex shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-4 py-6 transition-[width] duration-200`}>
+        <div className="flex h-12 w-full items-center gap-2.5 overflow-hidden pb-3 pl-3">
+          <img src={logoImage} alt="TMJ Manpower" className="h-9 w-9 shrink-0 object-contain" />
+          {!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
+        </div>
+        <nav className="flex flex-col gap-1" aria-label="Main navigation">
+          {[
+            ['Dashboard', dashboardIcon],
+            ['Deployment Records', deploymentIcon],
+            ['User Accounts', accountsIcon],
+            ['Reports', reportsIcon]
+          ].map(([label, icon]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => onNavigate(label)}
+              className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
+            >
+              <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
+              {!collapsed && <span className="whitespace-nowrap text-sm font-medium">{label}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="flex-1" />
+        <button type="button" onClick={onLogout} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
+          <img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />
+          {!collapsed && (
+            <span className="flex flex-col whitespace-nowrap">
+              <strong className="text-[13px] font-medium">{displayName}</strong>
+              <span className="text-[11px] text-[#525252]">{userRole || 'HR Manager'}</span>
+            </span>
+          )}
+        </button>
+        <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
+          <img src={collapseIcon} alt="" className={`h-3.5 w-3.5 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
+        </button>
+      </aside>
+
+      <main className="min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-10">
+        <div className="mx-auto max-w-[1120px]">
+          <header className="flex min-h-[55px] flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h1 className="text-[26px] font-medium">Deployment Records</h1>
+              <p className="mt-1 text-sm text-[#525252]">Track worker requirements, compliance, and contract status</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" className="flex h-11 items-center gap-2 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium">
+                <img src={archiveIcon} alt="" className="h-[18px] w-[18px]" />View Archived Workers
+              </button>
+              <button type="button" onClick={handleCreate} className="h-12 rounded-[10px] bg-[#f54a00] px-4 text-[15px] font-medium text-white">+ Add Record</button>
+            </div>
+          </header>
+
+          {errorMsg && <AlertBanner variant="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
+
+          <div className="flex h-12 items-center gap-3 py-3">
+            <label className="flex h-8 w-[280px] items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-2.5">
+              <img src={searchIcon} alt="" className="h-4 w-4" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by name, ID, or department"
+                className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#525252]"
+              />
+            </label>
+            <div className="flex-1" />
+            <button
+              type="button"
+              onClick={() => setStatusFilter(statusFilter === 'Trainee' ? '' : 'Trainee')}
+              className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium ${statusFilter === 'Trainee' ? 'border-[#f54a00] text-[#f54a00]' : 'border-[#e2e8f0]'}`}
+            >
+              <img src={filterIcon} alt="" className="h-4 w-4" />
+              {statusFilter === 'Trainee' ? 'Clear Filter' : 'Filter: Trainee'}
+            </button>
+          </div>
+
+          <section className="overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+            <div className="overflow-x-auto">
+              {recordsLoading ? (
+                <div className="flex h-64 items-center justify-center">
+                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" />
+                </div>
+              ) : (
+                <div className="min-w-[960px]">
+                  <div className="grid h-[45px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center bg-[#f9f9f9] px-5 text-[11px] font-medium text-[#525252]">
+                    <span />
+                    {['WORKER', 'FACTORY', 'STATUS', 'COMPLIANCE', 'CONTRACT ENDS', ''].map((heading) => (
+                      <span key={heading}>{heading}</span>
+                    ))}
+                  </div>
+                  {records.map((record) => (
+                    <div key={record.employee_id} className="grid h-[66px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
+                      <span className="h-[18px] w-[18px] rounded border-[1.4px] border-[#e2e8f0] bg-white" />
+                      <div className="flex flex-col gap-0.5">
+                        <strong className="text-sm font-medium">
+                          {record.profile?.first_name} {record.profile?.last_name}
+                        </strong>
+                        <span className="text-xs text-[#525252]">{record.employee_no}</span>
+                      </div>
+                      <span className="w-[170px] rounded-[14px] border border-[#e2e8f0] px-2.5 py-1 text-center text-xs text-[#525252] truncate">
+                        {record.company_name || 'Unassigned'}
+                      </span>
+                      <StatusPill type="deployment" value={record.employment_status} />
+                      <div className="flex items-center gap-2">
+                        <ComplianceProgress total={record.requirements.total} verified={record.requirements.verified} />
+                        <StatusPill type="compliance" value={getComplianceStatusLabel(record.requirements)} />
+                      </div>
+                      <span className="text-[13px] text-[#525252]">
+                        {record.contract_end ? new Date(record.contract_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
+                      </span>
+                      <div className="relative">
+                        <button
+                          type="button"
+                          aria-label={`Actions for ${record.profile?.first_name}`}
+                          onClick={() => setOpenMenuId(openMenuId === record.employee_id ? null : record.employee_id)}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[#f2f2f2]"
+                        >
+                          <img src={menuIcon} alt="" className="h-[18px] w-[18px]" />
+                        </button>
+                        {openMenuId === record.employee_id && (
+                          <div className="absolute right-0 top-8 z-10 w-32 rounded-lg border border-[#e2e8f0] bg-white p-1 text-xs shadow-lg">
+                            <button
+                              type="button"
+                              className="w-full rounded px-2 py-1.5 text-left hover:bg-[#f8f8f8]"
+                              onClick={() => { setOpenMenuId(null); handleView(record) }}
+                            >
+                              View record
+                            </button>
+                            <button
+                              type="button"
+                              className="w-full rounded px-2 py-1.5 text-left hover:bg-[#f8f8f8]"
+                              onClick={() => { setOpenMenuId(null); handleEdit(record) }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="w-full rounded px-2 py-1.5 text-left text-[#db2626] hover:bg-[#fef2f2]"
+                              onClick={() => { setOpenMenuId(null); handleArchive(record) }}
+                            >
+                              Archive
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  {records.length === 0 && (
+                    <div className="py-12 text-center text-[#525252]">No deployment records found.</div>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="flex h-[46px] items-center justify-between border-t border-[#e2e8f0] px-5 py-3 text-xs">
+              <span className="text-[#525252]">{records.length} of {totalCount} record(s)</span>
+            </div>
+          </section>
+
+          <section className="mt-4 flex flex-col gap-3.5 rounded-xl border border-[#e2e8f0] bg-white px-6 py-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+            <h2 className="text-lg font-medium">Activity Log</h2>
+            {records.slice(0, 3).map((record) => (
+              <div key={record.employee_id} className="flex min-h-[30px] items-center gap-2.5 py-2">
+                <img src={bulletIcon} alt="" className="h-1.5 w-1.5" />
+                <p className="flex-1 text-[13px]">
+                  <strong className="font-medium">{displayName}</strong> accessed worker record for {record.profile?.first_name} {record.profile?.last_name}
+                </p>
+                <span className="text-xs text-[#525252]">{record.updated_at ? new Date(record.updated_at).toLocaleDateString() : 'recently'}</span>
+              </div>
+            ))}
+          </section>
+        </div>
+      </main>
+
+      <RecordFormModal
+        open={showModal}
+        mode={modalMode}
+        initialRecord={editingRecord}
+        onClose={() => setShowModal(false)}
+        referenceData={referenceData}
+        onSuccess={() => {
+          setShowModal(false)
+          refetchRecords()
+        }}
+      />
+    </div>
+  )
+}
+
+interface RecordFormModalProps {
+  open: boolean
+  mode: 'create' | 'edit'
+  initialRecord?: HrDeploymentRecordWithRequirements | null
+  onClose: () => void
+  referenceData?: HrReferenceData
+  onSuccess: () => void
+}
+
+function RecordFormModal({ open, mode, initialRecord, onClose, referenceData, onSuccess }: RecordFormModalProps) {
+  const [employeeNo, setEmployeeNo] = useState('')
+  const [employmentStatus, setEmploymentStatus] = useState<'Trainee' | 'Regular'>('Trainee')
+  const [companyId, setCompanyId] = useState('')
+  const [position, setPosition] = useState('')
+  const [department, setDepartment] = useState('')
+  const [contractStart, setContractStart] = useState('')
+  const [contractEnd, setContractEnd] = useState('')
+  const [initialized, setInitialized] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+
+  const createMutation = useCreateHrRecord()
+  const updateMutation = useUpdateHrRecord()
+
+  // Seed form fields from the record being edited (once per opened record).
+  useEffect(() => {
+    if (!open) {
+      setInitialized(false)
+      setSubmitError(null)
+      return
+    }
+    if (mode === 'edit' && initialRecord && !initialized) {
+      setEmployeeNo(initialRecord.employee_no)
+      setEmploymentStatus(initialRecord.employment_status)
+      setCompanyId(initialRecord.company_id)
+      setPosition(initialRecord.position || '')
+      setDepartment(initialRecord.department || '')
+      setContractStart(initialRecord.contract_start?.slice(0, 10) || '')
+      setContractEnd(initialRecord.contract_end?.slice(0, 10) || '')
+      setInitialized(true)
+    }
+  }, [open, mode, initialRecord, initialized])
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSubmitting(true)
+    setSubmitError(null)
+    try {
+      if (mode === 'create') {
+        const result = await createMutation.mutateAsync({
+          employee_no: employeeNo,
+          employment_status: employmentStatus,
+          company_id: companyId,
+          position,
+          department,
+          contract_start: contractStart || null,
+          contract_end: contractEnd || null,
+        })
+        if (result.error) {
+          setSubmitError(result.error)
+          return
+        }
+      } else if (initialRecord) {
+        const result = await updateMutation.mutateAsync({
+          id: initialRecord.employee_id,
+          payload: {
+            employment_status: employmentStatus,
+            company_id: companyId,
+            position,
+            department,
+            contract_start: contractStart || null,
+            contract_end: contractEnd || null,
+          },
+        })
+        if (result.error) {
+          setSubmitError(result.error)
+          return
+        }
+      }
+      onSuccess()
+    } catch (e: any) {
+      setSubmitError(e.message || 'An unexpected error occurred')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title={mode === 'create' ? 'Add New Record' : `Edit Record — ${initialRecord?.employee_no ?? ''}`} description={mode === 'create' ? "Enter the worker's deployment details" : 'Update the deployment details for this worker'}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {submitError && <AlertBanner variant="error" message={submitError} />}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-[#525252]">Employee No.</label>
+            <input value={employeeNo} onChange={(e) => setEmployeeNo(e.target.value)} required disabled={mode === 'edit'} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00] disabled:bg-[#f5f5f5] disabled:text-[#525252]" placeholder="EMP-1234" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-[#525252]">Employment Status</label>
+            <select value={employmentStatus} onChange={(e) => setEmploymentStatus(e.target.value as 'Trainee' | 'Regular')} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]">
+              <option value="Trainee">Trainee</option>
+              <option value="Regular">Regular</option>
+            </select>
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-medium text-[#525252]">Client Factory</label>
+          <select value={companyId} onChange={(e) => setCompanyId(e.target.value)} required className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]">
+            <option value="">Select a client</option>
+            {referenceData?.companies.map((c) => <option key={c.id} value={c.id}>{c.company_name}</option>)}
+          </select>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-[#525252]">Position</label>
+            <input value={position} onChange={(e) => setPosition(e.target.value)} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]" placeholder="Production" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-[#525252]">Department</label>
+            <input value={department} onChange={(e) => setDepartment(e.target.value)} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]" placeholder="Assembly" />
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-[#525252]">Contract Start</label>
+            <input type="date" value={contractStart} onChange={(e) => setContractStart(e.target.value)} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-[#525252]">Contract End</label>
+            <input type="date" value={contractEnd} onChange={(e) => setContractEnd(e.target.value)} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]" />
+          </div>
+        </div>
+        <button type="submit" disabled={submitting} className="mt-2 h-11 rounded-lg bg-[#f54a00] font-medium text-white hover:bg-[#d43f00] disabled:opacity-50">
+          {submitting ? 'Saving...' : mode === 'create' ? 'Create Record' : 'Save Changes'}
+        </button>
+      </form>
+    </Modal>
+  )
+}
+
+function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user, userRole, collapsed, setCollapsed }: {
+  record: HrDeploymentDetail | null | undefined
+  isError: boolean
+  onBack: () => void
+  onLogout: () => void
+  onNavigate: (page: string) => void
+  user: User
+  userRole: string
+  collapsed: boolean
+  setCollapsed: (v: boolean) => void
+}) {
+  const [statusFilter, setStatusFilter] = useState('')
+  const updateReqMutation = useUpdateHrRequirement()
+
+  if (isError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f5f5f5] font-sans">
+        <div className="text-center">
+          <p className="text-sm font-medium text-[#db2626]">Failed to load record details.</p>
+          <button type="button" onClick={onBack} className="mt-3 text-sm font-medium text-[#f54a00]">← Back to records</button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!record) return <div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" /></div>
+
+  return (
+    <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
+      <aside className={`${collapsed ? 'w-20' : 'w-[240px]'} relative flex shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-4 py-6 transition-[width] duration-200`}>
+        <div className="flex h-12 w-full items-center gap-2.5 overflow-hidden pb-3 pl-3">
+          <img src={logoImage} alt="TMJ Manpower" className="h-9 w-9 shrink-0 object-contain" />
+          {!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
+        </div>
+        <nav className="flex flex-col gap-1" aria-label="Main navigation">
+          {[['Dashboard', dashboardIcon], ['Deployment Records', deploymentIcon], ['User Accounts', accountsIcon], ['Reports', reportsIcon]].map(([label, icon]) => (
+            <button key={label} type="button" onClick={() => onNavigate(label)} className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}>
+              <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
+              {!collapsed && <span className="whitespace-nowrap text-sm font-medium">{label}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="flex-1" />
+        <button type="button" onClick={onLogout} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
+          <img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />
+          {!collapsed && <span className="flex flex-col whitespace-nowrap"><strong className="text-[13px] font-medium">{user.user_metadata?.full_name}</strong><span className="text-[11px] text-[#525252]">{userRole}</span></span>}
+        </button>
+        <button type="button" onClick={() => setCollapsed(!collapsed)} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
+          <img src={collapseIcon} alt="" className={`h-3.5 w-3.5 ${collapsed ? 'rotate-180' : ''}`} />
+        </button>
+      </aside>
+
+      <main className="min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-10">
+        <div className="mx-auto max-w-[1120px]">
+          <div className="flex items-center gap-3 mb-6">
+            <button onClick={onBack} className="text-sm font-medium text-[#525252] hover:text-[#f54a00]">← Back</button>
+            <h1 className="text-2xl font-medium">{record.profile?.first_name} {record.profile?.last_name}</h1>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+            <div className="flex flex-col gap-6">
+              <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
+                <h2 className="text-lg font-medium mb-4">Personal Information</h2>
+                <div className="grid grid-cols-2 gap-y-4 text-sm">
+                  <div><span className="text-xs text-[#525252] block">Employee No.</span><strong>{record.employee_no}</strong></div>
+                  <div><span className="text-xs text-[#525252] block">Contact</span><strong>{record.personal_information?.contact_number || '—'}</strong></div>
+                  <div><span className="text-xs text-[#525252] block">Birth Date</span><strong>{record.personal_information?.birth_date || '—'}</strong></div>
+                  <div><span className="text-xs text-[#525252] block">Gender</span><strong>{record.personal_information?.gender || '—'}</strong></div>
+                  <div className="col-span-2"><span className="text-xs text-[#525252] block">Address</span><strong>{record.personal_information?.address || '—'}</strong></div>
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-medium">Compliance Checklist</h2>
+                  <input value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} placeholder="Filter status" className="rounded-md border border-[#e2e8f0] px-2 py-1 text-xs outline-none" />
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-[#e2e8f0] text-xs text-[#525252] font-medium">
+                        <th className="py-2 px-1">Requirement</th>
+                        <th className="py-2 px-1">Status</th>
+                        <th className="py-2 px-1">Expiry</th>
+                        <th className="py-2 px-1">Remarks</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#e2e8f0]">
+                      {record.requirements.filter((r: any) => !statusFilter || r.status === statusFilter).map((req: any) => (
+                        <tr key={req.id} className="hover:bg-[#fbfbfb]">
+                          <td className="py-3 px-1 font-medium">{req.requirement_name}</td>
+                          <td className="py-3 px-1">
+                            <select
+                              value={req.status}
+                              onChange={(e) => updateReqMutation.mutate({ employeeId: record.employee_id, requirementId: req.id, payload: { status: e.target.value } })}
+                              className="rounded border border-[#e2e8f0] text-xs py-0.5 px-1"
+                            >
+                              {['Pending', 'Submitted', 'Verified', 'Rejected', 'Expired'].map(s => <option key={s} value={s}>{s}</option>)}
+                            </select>
+                          </td>
+                          <td className="py-3 px-1 text-[#525252]">{req.expiration_date ? new Date(req.expiration_date).toLocaleDateString() : '—'}</td>
+                          <td className="py-3 px-1 text-[#525252] truncate max-w-[100px]">{req.remarks || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+
+            <div className="flex flex-col gap-6">
+              <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
+                <h2 className="text-base font-medium mb-4 flex items-center gap-2"><img src={factoryIcon} alt="" className="h-4 w-4" />Deployment</h2>
+                <div className="flex flex-col gap-3 text-sm">
+                  <div><span className="text-xs text-[#525252] block">Client Factory</span><strong>{record.company_name}</strong></div>
+                  <div><span className="text-xs text-[#525252] block">Status</span><StatusPill type="deployment" value={record.employment_status} /></div>
+                  <div><span className="text-xs text-[#525252] block">Position</span><strong>{record.position}</strong></div>
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
+                <h2 className="text-base font-medium mb-4">Audit Log</h2>
+                <div className="flex flex-col gap-4">
+                  {(record.audit ?? []).slice(0, 5).map((entry) => (
+                    <div key={entry.id} className="text-xs flex flex-col gap-0.5">
+                      <div className="flex justify-between font-medium"><span>{entry.actor?.first_name} {entry.actor?.last_name}</span><span className="text-[#a3a3a3]">{new Date(entry.created_at).toLocaleDateString()}</span></div>
+                      <span className="text-[#525252]">{entry.action} {entry.module}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  )
 }

@@ -52,6 +52,9 @@ export function requireRole(allowedRoles: string | string[]) {
 
     // Attach for downstream handlers / audit logging.
     ;(req as any).role = roleName
+    // Attach the acting profile id (the HR staff / manager / owner performing
+    // the action) so `writeAuditLog` can record who made the change.
+    ;(req as any).hrProfileId = (profile as any).id ?? userId
     next()
   }
 }

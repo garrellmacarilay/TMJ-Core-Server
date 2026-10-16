@@ -82,3 +82,37 @@ after each iteration and it's included in prompts for context.
   - No ESLint config exists in this repo — the project relies on TypeScript typecheck + production build as its quality gate.
 ---
 
+
+## 2026-10-16 - US-3.1
+- Implemented HR Staff Deployment Records CRUD end to end (backend + frontend).
+- **Backend** (`server/`):
+  - New `hr.controller.ts` with `list` / `get` / `reference` / `create` / `update` / `archive` / `updateRequirement` handlers; every mutation writes to the `logs` audit table via `writeAuditLog` with the acting HR user's `profile_id` (`req.hrProfileId`), old + new values, and request IP (`getRequestIp` helper added to `shared/utils/audit.ts`).
+  - `worker.service.ts` gained `hrClient(accessToken)` (per-request Supabase client so RLS applies — the server's singleton client uses the anon key) and the methods `listDeploymentRecords`, `getDeploymentRecord`, `getDeploymentReference`, `createDeploymentRecord`, `updateDeploymentRecord`, `archiveDeploymentRecord`, `updateRequirementStatus`.
+  - `worker.routes.ts` registers HR-only routes under `/api/employees` guarded by `requireRole(['HR Staff','HR Manager','Owner'])`; `requireRole` now also attaches `req.hrProfileId` (from `profiles.id`) for audit attribution.
+  - Requirement-status updates capture **before** state too (controller fetches the record and snapshots the old requirement row before mutating) so the audit trail holds before/after pairs, matching the `update` handler pattern.
+  - Fixed pre-existing `SUPBASE_URL` typo in `markNotificationRead`.
+- **Frontend** (`client/`):
+  - New `modules/employees/api/hr.api.ts` (Bearer-token fetch client) and `modules/employees/hooks/useHrRecords.ts` (React Query hooks with cache invalidation on mutations).
+  - Replaced the static mock `modules/analytics/components/DeploymentRecords.tsx` with a real API-backed UI: searchable/filterable record list showing worker, client factory, employment status pill, compliance progress (verified/total + Done/Pending/Failed pill derived from requirement summary), contract end date; row menu with View / Edit / Archive (confirm dialog); `+ Add Record` opens a create/edit modal (employee no locked during edit) wired to `createHrRecord` / `updateHrRecord`; detail view shows personal info, deployment info, compliance checklist with inline status dropdowns (`updateHrRequirement`), and the audit log (actor + action + date) from the `logs` table.
+  - Reference data (client companies) for the form dropdown comes from `GET /api/employees/reference`.
+- **Files changed:**
+  - `server/src/modules/employees/services/worker.service.ts` (new HR methods + hrClient)
+  - `server/src/modules/employees/controllers/hr.controller.ts` (new)
+  - `server/src/modules/employees/routes/worker.routes.ts` (HR routes)
+  - `server/src/modules/employees/types/index.ts` (HR-facing interfaces)
+  - `server/src/shared/middleware/role.middleware.ts` (attach hrProfileId)
+  - `server/src/shared/middleware/auth.middleware.ts` (AuthenticatedRequest fields)
+  - `server/src/shared/utils/audit.ts` (getRequestIp)
+  - `client/src/modules/employees/api/hr.api.ts` (new)
+  - `client/src/modules/employees/hooks/useHrRecords.ts` (new)
+  - `client/src/modules/analytics/components/DeploymentRecords.tsx` (mock → real CRUD)
+- **Learnings:**
+  - Supabase JS `or()` filters cannot reference embedded/joined columns (`profiles.first_name.ilike.%x%` → parse error); use standalone `.ilike('profiles.first_name', '%x%')` filters instead, or restrict `or()` to own-table columns.
+  - Live schema diverges from migrations: `profiles` has no `email` column and `file_assets` has no `bucket`/`storage_path` — queries must avoid those columns or they 400 at runtime.
+  - Because the server uses the anon key, **all** HR mutations must run through the per-request user client (`hrClient(accessToken)`); RLS — not app code — is what enforces role boundaries, so a service-layer role re-check would be redundant.
+  - Reviewer flagged service-layer RBAC duplication / `any` casts as critical; assessed and rejected both (RLS enforces roles; typed interfaces are applied when mapping rows) — matches the codebase's existing patterns.
+  - Writing files with the Write tool: a path missing the space in "Capstone Research" silently creates a parallel directory tree outside the repo; `git status` (not build success) is what catches this.
+  - `useRole()` lives at `client/src/employees/hooks/useRole.ts`; import via `@/employees/hooks/useRole`.
+  - Quality gates: `tsc --noEmit` clean for all new/changed files (pre-existing errors remain in applicants/auth/marketing modules, unchanged from US-2.2), `vite build` succeeds, server `tsc --noEmit` exit 0, `npx graphify hook-rebuild` rebuilt cleanly at repo root (no stray `server/.graphify/` this time).
+  - Reviewer follow-up flagged for the team (not blocking US-3.1 acceptance): contract-start/end logical validation (start before end) is not enforced server-side yet.
+---
