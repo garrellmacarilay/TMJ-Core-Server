@@ -8,6 +8,7 @@ import LoginForm from '@/modules/auth/components/LoginForm'
 import PasswordChangeForm from '@/modules/auth/components/PasswordChangeForm'
 import AccessDeniedView from '@/modules/auth/components/AccessDeniedView'
 import SessionTimeoutWarning from '@/modules/auth/components/SessionTimeoutWarning'
+import UserAccounts from '@/modules/auth/components/UserAccounts'
 import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
 import DeploymentRecords from '@/modules/analytics/components/DeploymentRecords'
@@ -15,10 +16,11 @@ import ApplicationReview from '@/modules/recruitment/components/ApplicationRevie
 import MasterList from '@/modules/employees/components/MasterList'
 import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardView'
 
-type View = 'landing' | 'login' | 'deployment-records' | 'application-review' | 'master-lists' | 'password-change'
+type View = 'landing' | 'login' | 'deployment-records' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
 
 /** Map a sidebar page label to the corresponding app view (US-3.9 adds
- *  'Master Lists'; unknown labels fall back to the landing/dashboard). */
+ *  'Master Lists', US-4.6 adds 'User Accounts'; unknown labels fall back to
+ *  the landing/dashboard). */
 function pageToView(page: string): View {
   switch (page) {
     case 'Deployment Records':
@@ -27,6 +29,8 @@ function pageToView(page: string): View {
       return 'application-review'
     case 'Master Lists':
       return 'master-lists'
+    case 'User Accounts':
+      return 'user-accounts'
     default:
       return 'landing'
   }
@@ -170,10 +174,11 @@ export default function App() {
 
     // US-4.0: hold every management view behind the server-confirmed
     // privilege check. This gate sits above the sub-view renders so the
-    // Deployment Records / Application Review / Master List screens cannot
-    // bypass it. While validation is pending no management view is unlocked;
-    // a server-side rejection falls through to AccessDeniedView so a
-    // stale/revoked role never reaches management screens.
+    // Deployment Records / Application Review / Master List / User Accounts
+    // screens cannot bypass it. While validation is pending no management
+    // view is unlocked; a server-side rejection falls through to
+    // AccessDeniedView so a stale/revoked role never reaches management
+    // screens.
     if (isHrRole && hrRoleValidated === null) {
       return (
         <div className="flex min-h-screen items-center justify-center font-sans bg-white dark:bg-zinc-950">
@@ -197,6 +202,12 @@ export default function App() {
     // US-3.9: centralized Employee / Client-Factory master lists
     if (view === 'master-lists') {
       return <MasterList user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
+    }
+
+    // US-4.6: user account & role management (HR Manager / Owner; the view
+    // itself shows a restriction notice for other roles)
+    if (view === 'user-accounts') {
+      return <UserAccounts user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
     }
 
     // Deployed Worker Dashboard (Employee role) - shows compliance checklist, deployment, and profile

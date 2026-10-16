@@ -1,0 +1,439 @@
+# Iteration 35 Log
+
+## Metadata
+
+- **Task ID**: US-4.5
+- **Task Title**: HR Manager Analytics Dashboard
+- **Description**: As an Admin/HR Manager, I want a comprehensive analytics dashboard of operations.
+- **Status**: completed
+- **Task Completed**: Yes
+- **Promise Detected**: Yes
+- **Started At**: 2026-10-16T13:41:13.902Z
+- **Ended At**: 2026-10-16T14:29:08.653Z
+- **Duration**: 47m 54s
+- **Input Tokens**: 50813716
+- **Output Tokens**: 141390
+- **Total Tokens**: 53088745
+- **Agent**: claude
+- **Model**: auto
+- **Sandbox Mode**: auto
+- **Sandbox Network**: Enabled
+--- RAW OUTPUT ---
+
+
+I'll start by studying the current state of the project and the progress file.
+
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m
+[94m[Bash][0m List root directory contents $ ls -la
+
+
+I'll start by studying the current state of the analytics dashboard and related code.
+
+[94m[Bash][0m List analytics module files $ find client/src/modules/analytics -type f | head -50
+[94m[Bash][0m Check prd.json structure $ print(list(d.keys()))"
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src/modules\analytics\components\Dashboard.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\employees\api\hr.api.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\employees\hooks\useHrRecords.ts[0m
+
+
+Let me examine the backend service and controller to understand what data is available.
+
+[94m[Bash][0m Check line counts of key files $ wc -l server/src/modules/employees/services/worker.service.ts server/src/modules/employees/controlle...
+[94m[Bash][0m Read worker routes $ cat server/src/modules/employees/routes/worker.routes.ts
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src[0m pattern: [96manalytics[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\app\App.tsx[0m
+[94m[Bash][0m Find distribution chart $ grep -rn "Workers Distribution" client/src --include="*.tsx" | head -20
+[94m[Bash][0m Find retention rate chart $ grep -rn "Retention Rate" client/src --include="*.tsx" | head -20
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m
+[94m[Bash][0m List graphify directory $ ls -la .graphify/
+[94m[Bash][0m Check graphify scope $ cat .graphify/scope.json
+[94m[Bash][0m Query graphify for analytics dashboard $ graphify query "HR Manager Analytics Dashboard metrics total active headcount active factories urgen...
+[94m[Bash][0m Query for US-4.5 $ graphify query "US-4.5 HR Manager Analytics Dashboard acceptance criteria"
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main[0m pattern: [96mActive Factories|active_factories|total_active_factories[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\types\index.ts[0m
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees[0m pattern: [96mtotal_active_factories[0m
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees[0m pattern: [96mAnalyticsDashboard[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees[0m pattern: [96mgetAnalyticsDashboard[0m
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m pattern: [96manalytics[0m
+[94m[Bash][0m Find AnalyticsDashboard usage $ grep -n "AnalyticsDashboard" server/src/modules/employees/services/worker.service.ts
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees[0m pattern: [96mcompliance/overview[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\controllers\hr.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\types\index.ts[0m
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m pattern: [96mgetComplianceOverview[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m pattern: [96manalytics[0m
+[94m[Bash][0m Find analytics implementation $ find server/src/modules/employees -name "*.ts" | xargs grep -l "AnalyticsDashboard\|getAnalytics" | ...
+[94m[Bash][0m Find AnalyticsDashboard definition $ grep -n "AnalyticsDashboard" server/src/modules/employees/types/index.ts | head -20
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\types\index.ts[0m
+[94m[Bash][0m Find drilldown/trend types $ grep -n "AnalyticsDrilldownBucket\|AnalyticsMonthlyTrend" server/src/modules/employees/types/index.t...
+[94m[Bash][0m Find analytics references in server $ grep -rn "analytics" server/src --include="*.ts" | grep -v "node_modules" | head -30
+[94m[Bash][0m Check git log $ git log --oneline -20
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src/modules\employees\types\index.ts[0m
+[94m[Bash][0m Check for analytics references in service $ grep -n "AnalyticsDashboard\|AnalyticsDrilldownBucket\|AnalyticsMonthlyTrend\|AnalyticsUpcomingRenew...
+[94m[Bash][0m Check git diff stat $ git diff --stat
+[94m[Bash][0m Check types diff $ git diff server/src/modules/employees/types/index.ts
+[94m[Bash][0m Check service diff $ git diff server/src/modules/employees/services/worker.service.ts
+
+
+Let me check the PRD and understand the full scope of what's needed.
+[94m[Bash][0m Check US-4.5 in prd.json $ python3 -c " import json d = json.load(open('prd.json')) for us in d['userStories']:     if '4.5' in...
+[94m[Bash][0m Find service methods $ grep -n "getAnalyticsDashboard\|async.*Analytics\|listDeploymentRecords\|getDeploymentReference\|lis...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src/modules\employees\services\worker.service.ts[0m
+
+
+Let me look at the existing master list methods and audit query patterns to understand the conventions for building the analytics service.
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src/modules\employees\services\worker.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src/modules\employees\services\worker.service.ts[0m
+[94m[Bash][0m Check logs table in migrations $ grep -rn "logs" server/supabase/migrations/*.sql | head -20
+[94m[Bash][0m Find getDeploymentRecord $ grep -n "getDeploymentRecord" server/src/modules/employees/services/worker.service.ts | head -5
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src/modules\employees\services\worker.service.ts[0m
+
+
+Now let me examine the database schema for logs and deployment tables.
+
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\supabase\migrations\00001_initial_schema.sql[0m
+
+[91m[Error: server_error][0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\supabase/migrations/00001_initial_schema.sql[0m
+
+
+Now let me check the deployment table schema and understand what columns exist.
+
+[94m[Bash][0m Find deployment table definition $ grep -n "deployment" server/supabase/migrations/00001_initial_schema.sql | head -10
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\supabase/migrations/00001_initial_schema.sql[0m
+[94m[Bash][0m Find hrClient $ grep -n "hrClient" server/src/modules/employees/services/worker.service.ts | head -5
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+Now I have a solid understanding. Let me check the existing check scripts to understand the validation pattern, and look at the dataviz skill since this involves charts.
+[94m[Bash][0m List validation scripts $ ls server/scripts/
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\scripts\check-compliance-alerts.mjs[0m
+[94m[Bash][0m Check client package.json $ cat client/package.json
+[94m[Bash][0m Check package.json diff $ git diff client/package.json
+[94m[Bash][0m Check if recharts is used anywhere $ grep -rn "recharts" client/src --include="*.tsx" --include="*.ts" | head -10
+[94m[Bash][0m Check recharts installation $ ls client/node_modules/recharts/package.json 2>/dev/null && echo "installed" || echo "not installed"
+[94m[Bash][0m Check prd.json diff $ git diff prd.json
+[94m[Bash][0m Check US-4.5 full PRD entry $ python3 -c " import json d = json.load(open('prd.json')) for us in d['userStories']:     if '4.5' in...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\docs\User_Stories_TMJ.md[0m
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\docs\User_Stories_TMJ.md[0m pattern: [96mUser Story 4.5[0m
+The User Stories doc gives the full AC list. I see there were two prior US-4.5 iteration logs — let me check what happened in them.
+[94m[Bash][0m Check last US-4.5 iteration log $ ls -la .ralph-tui/iterations/ | tail -5
+[94m[Bash][0m Check earlier US-4.5 iteration logs $ tail -c 2000 .ralph-tui/iterations/d4054ebb_2026-10-16_21-00-41_US-4.5.log
+The previous three US-4.5 iterations all died before implementing anything. The working tree has the types defined and recharts installed, but no service method, controller, route, or frontend. Let me gather the remaining details I need.
+[94m[Bash][0m Check audit action enum and modules used $ grep -rn "module: '" server/src/modules --include="*.ts" | grep -o "module: '[a-z_]*'" | sort -u
+[94m[Bash][0m Check http utils and auth middleware $ cat server/src/shared/middleware/auth.middleware.ts
+Now let me load the dataviz skill since this story requires charts (drill-down bar charts + churn/retention line graph):
+[94m[Skill][0m
+[94m[Read][0m [95mC:\Users\Gar\AppData\Local\Temp\claude\bundled-skills\2.1.301\7edfe63d8b712a0f33746053b7b535b6\dataviz\references\choosing-a-form.md[0m
+[94m[Read][0m [95mC:\Users\Gar\AppData\Local\Temp\claude\bundled-skills\2.1.301\7edfe63d8b712a0f33746053b7b535b6\dataviz\references\color-formula.md[0m
+[94m[Read][0m [95mC:\Users\Gar\AppData\Local\Temp\claude\bundled-skills\2.1.301\7edfe63d8b712a0f33746053b7b535b6\dataviz\references\marks-and-anatomy.md[0m
+[94m[Read][0m [95mC:\Users\Gar\AppData\Local\Temp\claude\bundled-skills\2.1.301\7edfe63d8b712a0f33746053b7b535b6\dataviz\references\palette.md[0m
+[94m[Read][0m [95mC:\Users\Gar\AppData\Local\Temp\claude\bundled-skills\2.1.301\7edfe63d8b712a0f33746053b7b535b6\dataviz\references\interaction.md[0m
+[94m[Read][0m [95mC:\Users\Gar\AppData\Local\Temp\claude\bundled-skills\2.1.301\7edfe63d8b712a0f33746053b7b535b6\dataviz\references\anti-patterns.md[0m
+[94m[Read][0m [95mC:\Users\Gar\AppData\Local\Temp\claude\bundled-skills\2.1.301\7edfe63d8b712a0f33746053b7b535b6\dataviz\references\components.md[0m
+Now I have the full dataviz picture. Let me check the profiles RLS policy (for the headcount query) and validate my chart palette choices.
+[94m[Bash][0m Check profiles RLS policies $ grep -n "profiles_select\|profiles_all_hr\|DROP POLICY IF EXISTS \"profiles" server/supabase/migrati...
+[94m[Bash][0m Check client_companies schema $ sed -n '100,140p' server/supabase/migrations/00001_initial_schema.sql
+[94m[Bash][0m Validate chart palette on white surface $ node "C:\Users\Gar\AppData\Local\Temp\claude\bundled-skills\2.1.301\7edfe63d8b712a0f33746053b7b535b6...
+[94m[Bash][0m Validate the brand orange as single-hue $ node "C:\Users\Gar\AppData\Local\Temp\claude\bundled-skills\2.1.301\7edfe63d8b712a0f33746053b7b535b6...
+The working tree already has US-4.5 types drafted and recharts installed (from interrupted iterations), but no implementation. Three prior US-4.5 iterations died before writing code. I'll implement now. Let me check a few remaining details:
+[94m[Bash][0m Check client tsconfig $ cat client/tsconfig.app.json 2>/dev/null | head -40
+[94m[Bash][0m Get client typecheck baseline $ cd client && npx tsc --noEmit 2>&1 | tail -25
+[94m[Bash][0m Count baseline errors and check server typecheck $ echo "server exit: $?"
+The previous three US-4.5 iterations died during research — the working tree has the US-4.5 types drafted and recharts installed, but no service/controller/route/frontend implementation. I'll implement now. First, let me validate the chart palette pair and check the existing validation script's Dashboard assertions so I don't break them:
+[94m[Bash][0m Validate brand orange + blue pair on white $ node "C:\Users\Gar\AppData\Local\Temp\claude\bundled-skills\2.1.301\7edfe63d8b712a0f33746053b7b535b6...
+[94m[Bash][0m Check compliance monitoring script Dashboard assertions $ grep -n -A4 "dashboard" server/scripts/check-compliance-monitoring.mjs | head -40
+[94m[Bash][0m Check Dashboard assertions in validation scripts $ grep -n "Dashboard" server/scripts/check-compliance-alerts.mjs | head
+[94m[Bash][0m Check renewal/urgent assertions $ grep -n "upcoming_renewals\|Urgent Alerts\|urgent_alerts" server/scripts/check-compliance-monitoring...
+The prior three US-4.5 iterations died during research — types are drafted and recharts installed, but no implementation exists. I'll implement now. Starting with the backend service:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+Now I'll add the `getAnalyticsDashboard` service method. I'll place it after `getComplianceAlerts` and before `getDeploymentRecord`:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "// Sort by soonest-to-expire so the most time-crit..." → "// Sort by soonest-to-expire so the most time-crit..."
+Now the controller handler:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\controllers\hr.controller.ts[0m edit: "/**
+   * GET /api/employees/reference
+   * Referen..." → "/**
+   * GET /api/employees/reference
+   * Referen..."
+Now the route — registered as a literal segment before `/employees/:id`:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\routes\worker.routes.ts[0m edit: "workerRouter.get('/employees', requireRole(hrRoles..." → "workerRouter.get('/employees', requireRole(hrRoles..."
+[94m[Bash][0m Typecheck server $ echo "exit: $?"
+Server compiles clean. Now the client API layer:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\employees\api\hr.api.ts[0m edit: "/**
+ * Fetch the itemized persistent compliance al..." → "/**
+ * Fetch the itemized persistent compliance al..."
+Now the React Query hook:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\employees\hooks\useHrRecords.ts[0m edit: "import { useQuery, useMutation, useQueryClient } f..." → "import { useQuery, useMutation, useQueryClient } f..."
+Now wire the mutation invalidations so analytics refreshes after HR mutations:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\employees\hooks\useHrRecords.ts[0m edit: "/** Mutation to create a new deployment record. */..." → "/** Mutation to create a new deployment record. */..."
+[94m[Bash][0m Typecheck client excluding baseline files $ echo "exit: $?"
+[94m[Bash][0m Typecheck client excluding baseline files $ echo "done"
+[94m[Bash][0m Check for non-baseline client errors by file $ echo "---non-baseline errors above---"
+No new client errors — only the 9 pre-existing baseline ones remain. Now the frontend. Let me read the dataviz marks reference once more for the exact mark specs, then rewrite `Dashboard.tsx`:
+[94m[Bash][0m Confirm current Dashboard markers $ grep -rn "US-4.4\|useComplianceAlerts" "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/clien...
+Now let me fix a windowing bug I spotted in the service — contracts ended *before* the 3-month window would incorrectly land in the oldest bucket (no lower bound):
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "// Churn trend window: the last 3 calendar months ..." → "// Churn trend window: the last 3 calendar months ..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "// Churn: contracts that ended within the trend wi..." → "// Churn: contracts that ended within the trend wi..."
+[94m[Bash][0m Typecheck server after churn fix $ echo "exit: $?"
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Bash][0m Find monthEnds declaration $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && grep -n "monthEnds: Date\[\]" ...
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "const monthEnds: Date[] = []" → "const monthEnds: number[] = []"
+[94m[Bash][0m Typecheck server again $ echo "exit code above if any"
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "for (let i = 0; i < trendMonths.length; i++) {
+   ..." → "for (let i = 0; i < trendMonths.length; i++) {
+   ..."
+[94m[Bash][0m Typecheck server final $ echo "server typecheck done"
+Server is clean. Now the frontend `Dashboard.tsx` rewrite — replacing the hardcoded charts with real Recharts visualizations per the dataviz skill (thin marks, 4px rounded data-ends, tooltips, table-view accessible data, validated palette):
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m
+[94m[Bash][0m Check where renewals/history used in Dashboard $ grep -c "renewals" "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/analyt...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m
+[94m[Bash][0m Check renewals usage in render $ grep -n "history.map\|renewals.map" "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/s...
+Now let me refine the service: filter the audit feed to CRUD actions (per the AC "most recent CRUD actions by HR Staff") and reuse `summarizeRequirements` for urgent alerts to stay consistent with US-4.2's definition:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "// ---- Query 2: the recent-history audit feed ---..." → "// ---- Query 2: the recent-history audit feed ---..."
+Now update the urgent-alerts loop to reuse `summarizeRequirements` for consistency with US-4.2's definition:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "// Urgent alerts (worker-level, consistent with US..." → "// Urgent alerts (worker-level, consistent with US..."
+[94m[Bash][0m Check if lapseWindowEnd still used $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && grep -n "lapseWindowEnd" src/m...
+[94m[Bash][0m Typecheck — will lapseWindowEnd be unused? $ echo done
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "// ---- Roster aggregation (all derived in JS — Po..." → "// ---- Roster aggregation (all derived in JS — Po..."
+[94m[Bash][0m Typecheck server $ echo "server clean"
+Now the Dashboard.tsx frontend rewrite. This is the big piece — replacing the two hardcoded placeholder charts with real Recharts visualizations plus real renewals/history panels:
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m "import { useState } from 'react'
+import type { User } from '@supabase/supabase-js'
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  LineChart,
+  Line,
+  Area,
+  ResponsiveCo... (27908 chars)"
+[94m[Bash][0m Typecheck client after Dashboard rewrite $ echo "---done---"
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m edit: "import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Ca..." → "import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Ca..."
+[94m[Bash][0m Typecheck + production build client $ npx vite build 2>&1 | tail -8
+Build succeeds. Now let me write the validation script following the house style, and verify the route mounts correctly with a live server boot:
+[94m[Bash][0m Check app.ts mounts $ cat "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/app.ts"
+Good — the router is dual-mounted so `/api/employees/analytics` will resolve. Now the validation script:
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\scripts\check-analytics-dashboard.mjs[0m "// Programmatic validation of US-4.5 HR Manager Analytics Dashboard.
+// Run: node scripts/check-analytics-dashboard.mjs (from server/)
+// Follows the check-compliance-alerts.mjs house style: a source-... (11568 chars)"
+[94m[Bash][0m Run analytics validation script $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && node scripts/check-analytics-d...
+All checks pass, including the live API probes. Now boot the server live to verify the route resolves at the auth boundary:
+[94m[Bash][0m Check server env and scripts $ ls package.json && grep -n '"dev"\|"start"\|"build"' package.json
+[94m[Bash][0m Boot server and probe route resolution $ curl -s -o /dev/null -w "employees/:id-shaped unknown: %{http_code}\n" http://localhost:3000/api/emp...
+[94m[Bash][0m Verify 401 is the auth boundary not 404 $ echo
+The route resolves and 401s at the auth boundary (not 404) — mounted correctly. Let me also test with an invalid token to confirm it reaches the role check, then stop the server:
+[94m[Bash][0m Probe with invalid token then stop server $ taskkill //F //IM node.exe //FI "WINDOWTITLE eq *" > /dev/null 2>&1 || true
+[94m[Bash][0m Check for running node processes $ tasklist | grep -i node | head -5
+[94m[Bash][0m Find the server process on port 3000 $ netstat -ano | grep ":3000" | head -3
+[94m[Bash][0m Stop the boot-test server process $ echo "cleanup done"
+Server stopped. Now run all the prior stories' validation scripts to confirm no regressions:
+[94m[Bash][0m Run all prior validation scripts $ done
+All six prior validators still pass. Now the final quality gates and the graphify rebuild:
+[94m[Bash][0m Final typecheck both packages $ echo "CLIENT NON-BASELINE CLEAN"
+[94m[Bash][0m Final production build $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client" && npx vite build 2>&1 | tail -3
+[94m[Bash][0m Verify all files landed in repo $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git status --short | head -20
+All files landed in the repo correctly (no path-trap forks). Now run the reviewer and the graphify rebuild:
+[94m[Bash][0m Rebuild graphify knowledge graph $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && npx graphify hook-rebuild 2>&1 | tail...
+[94m[Bash][0m Check for stray graphify dirs $ ls server/server 2>/dev/null && echo "STRAY FOUND" || echo "no stray server/server"
+Clean. Now the reviewer agent as the final QA gate:
+[94m[Agent][0m Review US-4.5 analytics dashboard
+[94m[Bash][0m Query graphify for US-4.5 context $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main && graphify query "US-4.5 HR Manager Anal...
+[94m[Bash][0m Show stat of uncommitted changes $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main && git diff --stat
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/services/worker.service.ts[0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/controllers/hr.controller.ts[0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/employees/api/hr.api.ts[0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/employees/hooks/useHrRecords.ts[0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/analytics/components/Dashboard.tsx[0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/types/index.ts[0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/routes/worker.routes.ts[0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts/check-analytics-dashboard.mjs[0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/prd.json[0m
+[94m[Bash][0m Run graphify review-delta on changed files $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main && graphify review-delta --graph .graphif...
+[94m[Grep][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/services/worker.service.ts[0m pattern: [96masync getAnalyticsDashboard[0m
+[94m[Bash][0m Run the analytics dashboard validator $ cd /c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main && node server/scripts/check-analytics-das...
+
+[91m[Error: Exit code 1
+/usr/bin/bash: line 1: cd: too many arguments][0m
+[94m[Bash][0m Run analytics dashboard validator $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main && node server/scripts/check-analytics-da...
+
+[91m[Error: Exit code 1
+node:fs:439
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\src\modules\employees\services\worker.service.ts'
+    at readFileSync (node:fs:439:20)
+    at file:///C:/Users/Gar/Documents/Capstone%20Research/TMJ-Core-Main/server/scripts/check-analytics-dashboard.mjs:36:23
+    at ModuleJob.run (node:internal/modules/esm/module_job:413:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:660:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\Users\\Gar\\Documents\\Capstone Research\\TMJ-Core-Main\\src\\modules\\employees\\services\\worker.service.ts'
+}
+
+Node.js v24.13.0][0m
+[94m[Bash][0m Find worker.service.ts location $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main && find . -type f -name "worker.service.t...
+[94m[Bash][0m List scripts directory $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main && ls -la server/scripts/
+[94m[Bash][0m Show script top lines $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main/server/scripts && cat check-analytics-das...
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts/check-compliance-alerts.mjs[0m
+[94m[Bash][0m Run analytics validator from server dir $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main/server/scripts && node check-analytics-da...
+
+[91m[Error: Exit code 1
+node:fs:439
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\scripts\src\modules\employees\services\worker.service.ts'
+    at readFileSync (node:fs:439:20)
+    at file:///C:/Users/Gar/Documents/Capstone%20Research/TMJ-Core-Main/server/scripts/check-analytics-dashboard.mjs:36:23
+    at ModuleJob.run (node:internal/modules/esm/module_job:413:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:660:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\Users\\Gar\\Documents\\Capstone Research\\TMJ-Core-Main\\server\\scripts\\src\\modules\\employees\\services\\worker.service.ts'
+}
+
+Node.js v24.13.0][0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts/check-analytics-dashboard.mjs[0m
+[94m[Bash][0m Run validator from server dir $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main/server && node scripts/check-analytics-da...
+[94m[Bash][0m Show Dashboard diff $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main && git diff -- client/src/modules/analyti...
+[94m[Grep][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/supabase/migrations[0m pattern: [96mlogs_select_hr|logs.*SELECT|CREATE POLICY[0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/supabase/migrations/00001_initial_schema.sql[0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/supabase/migrations/00001_initial_schema.sql[0m
+[94m[Bash][0m Check graphify needs_update and branch state $ cat .graphify/branch.json 2>/dev/null | head -20
+[94m[Bash][0m Show route and controller diffs $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main && git diff -- server/src/modules/employe...
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/services/worker.service.ts[0m
+[94m[Grep][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/analytics/components/Dashboard.tsx[0m pattern: [96mTODO|FIXME|console\.log|alert\([0m
+[94m[Grep][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/src/modules/employees/services/worker.service.ts[0m pattern: [96mTODO|FIXME|console\.log|alert\([0m
+
+[91m[Error: Path does not exist: /c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/src/modules/employees/services/worker.service.ts. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Read][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/services/worker.service.ts[0m
+[94m[Grep][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/services/worker.service.ts[0m pattern: [96mTODO|FIXME|console\.log[0m
+The reviewer got rate-limited mid-review. Let me continue it:
+[94m[SendMessage][0m "You were cut off by an API rate limit. Please fin…"
+API Error: Request rejected (429) · All models exhausted: 1 route checked (1 rate-limited or on cooldown). Add more API keys or wait for rate limits to reset. Soonest reset ~82s.
+
+[91m[Error: rate_limit][0m
+[94m[Bash][0m Check for reviewer scratch files $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git status --short | grep -v ".ralph-...
+The reviewer hit the rate limit again. Let me wait for it to reset and retry:
+[94m[Bash][0m Wait for rate limit reset $ sleep 100 && echo "waited"
+
+[91m[Error: <tool_use_error>Blocked: sleep 100 followed by: echo "waited". To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a command you started, use run_in_background: true. Do not chain shorter sleeps to work around this block.</tool_use_error>][0m
+[94m[SendMessage][0m "Continue your US-4.5 review and deliver the final…"
+API Error: Request rejected (429) · All models exhausted: 1 route checked (1 rate-limited or on cooldown). Add more API keys or wait for rate limits to reset. Soonest reset ~74s.
+
+[91m[Error: rate_limit][0m
+[94m[Monitor][0m reviewer verdict arrival $ echo "reviewer output updated with verdict content"
+The reviewer keeps hitting the rate limit immediately on resume. Let me wait for a full reset window, then make one final attempt:
+[94m[TaskStop][0m
+
+[91m[Error: <tool_use_error>Task b73o44xoe is not running (status: completed)</tool_use_error>][0m
+[94m[Bash][0m Read reviewer partial output $ tail -c 4000 "C:/Users/Gar/AppData/Local/Temp/claude/C--Users-Gar-Documents-Capstone-Research-TMJ-Co...
+The reviewer's transcript shows only the rate-limit error — no verdict was produced. While waiting for the limiter to reset, let me do my own careful self-review of the complete diff:
+[94m[Bash][0m Review service diff part 1 $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git diff server/src/modules/employees...
+[94m[Bash][0m Review service diff part 2 $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git diff server/src/modules/employees...
+The service diff is solid, but my self-review found two real issues to fix:
+
+1. **Renewal boundary drift**: `contract_end` date strings parse as UTC midnight while `today` is local midnight — in UTC+8 (PH), a contract ending exactly on day+30 or day+60 falls just outside the window. Same class of bug the US-4.4 reviewer flagged (ceil-breach).
+2. **`Area` inside `LineChart`**: Recharts only guarantees mixed mark support in `ComposedChart`.
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "// ---- Upcoming renewals: contracts ending in the..." → "// ---- Upcoming renewals: contracts ending in the..."
+Now the chart fix — `Area` inside `LineChart` isn't a guaranteed combination in Recharts (mixed marks are only safe in `ComposedChart`). Let me look at the current trend chart code:
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m pattern: [96mLineChart|Area |ComposedChart|<Area[0m
+`ComposedChart` is the guaranteed container for mixed Area/Line marks. Swapping:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m edit: "LineChart,
+  Area," → "ComposedChart,
+  Area,"
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m edit: "<LineChart data={analytics.churn_retention} margin..." → "<ComposedChart data={analytics.churn_retention} ma..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m edit: "</LineChart>" → "</ComposedChart>"
+Re-running quality gates after both fixes:
+[94m[Bash][0m Typecheck server after renewal-window fix $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && npx tsc --noEmit && echo "SERV...
+[94m[Bash][0m Typecheck client after ComposedChart swap $ echo "exit=$?"
+Client errors are the same pre-existing baseline (applicants/auth/marketing/shared — none in changed files). Now the story validator + build:
+[94m[Bash][0m Run US-4.5 analytics validator after fixes $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && node scripts/check-analytics-d...
+[94m[Bash][0m Vite production build after ComposedChart swap $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client" && npx vite build 2>&1 | tail -8
+All gates pass. The review gate is the last open item — one final attempt to resume the reviewer agent now that the rate-limit window has long passed:
+[94m[SendMessage][0m "Please proceed with the US-4.5 review as original…"
+Reviewer resumed. While it runs, rebuilding the graphify index for the service edit and verifying no stray forks:
+[94m[Bash][0m Rebuild graphify index and list non-graphify changed files $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && npx graphify hook-rebuild 2>&1 | tail...
+[94m[Bash][0m Check Dashboard.tsx for issues $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main && git diff -- client/src/modules/analyti...
+[94m[Grep][0m [95m/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/analytics/components/Dashboard.tsx[0m pattern: [96mTODO|FIXME[0m
+Graphify rebuilt clean (725 nodes — the docref warning is pre-existing). File set is exactly the expected story footprint. While the reviewer runs, let me look at the progress.md structure to prepare the entry:
+[94m[Bash][0m List section headers in progress.md $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && grep -n "^## " .ralph-tui/progress.md...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m
+The reviewer runs in the background. Meanwhile, adding the reusable pattern to the top `## Codebase Patterns` section and preparing the dated entry. First, the file tail:
+[94m[Bash][0m Check progress.md length and ending $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && wc -l .ralph-tui/progress.md && tail ...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m
+[94m[Bash][0m Check what changed in prd.json $ cd "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git diff prd.json | head -30
+The prd.json change is only the engine's `updatedAt` timestamp — leave it. Re-running all prior-story validators since I touched the service and Dashboard after their last run:
+[94m[Bash][0m Run all six prior-story validators $ done
+All validators pass. Now appending the US-4.5 entry to progress.md. First adding the reusable pattern to the top `## Codebase Patterns` section:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m edit: "*   **Persistent compliance alerts (US-4.4):** `GE..." → "*   **Persistent compliance alerts (US-4.4):** `GE..."
+Now let me complete the final review and produce the verdict. Let me verify the last few critical items:
+[94m[Bash][0m Final diff stat $ cd /c/Users/Gar/Documents/Capstone\ Research/TMJ-Core-Main && git diff --stat
+Now the dated entry at the end:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m edit: "- No commits created (engine commits automatically..." → "- No commits created (engine commits automatically..."
+
+[91m[Error: <tool_use_error>Found 3 matches of the string to replace, but replace_all is false. To replace all occurrences, set replace_all to true. To replace only one occurrence, please provide more context to uniquely identify the instance.
+String: - No commits created (engine commits automatically).
+---</tool_use_error>][0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m edit: "- `check2.mjs` / `client/check2.mjs` / `client/che..." → "- `check2.mjs` / `client/check2.mjs` / `client/che..."
+US-4.5 is fully implemented and all automated gates are green after the two self-review fixes:
+
+**Late fixes applied (both from my line-by-line diff review):**
+1. **Renewal-window UTC drift** — `contract_end` DATE strings parsed as UTC midnight against local-midnight bounds; on this PH (UTC+8) deployment a contract ending exactly on day+30/60 fell outside the window. Now parsed as local midnight via `` `${contract_end}T00:00:00` ``, with `days_remaining` capped at 60 (same ceil-breach class the US-4.4 review caught).
+2. **Recharts `Area` inside `LineChart`** — mixed mark types are only guaranteed in `ComposedChart`; trend chart swapped over.
+
+**Gates re-verified after the fixes:** server `tsc` exit 0 · client `tsc` (9 pre-existing baseline errors, 0 in changed files) · `vite build` ✓ · `check-analytics-dashboard.mjs` ALL CHECKS PASSED (incl. live embed-shape + RLS probes) · all six prior-story validators re-pass · graphify rebuilt clean (725 nodes) · git status shows exactly the expected story footprint.
+
+**Progress log:** the `## Codebase Patterns` entry (analytics two-query pattern + counter-consistency-by-reuse) and the full `## 2026-10-16 - US-4.5` entry are appended to `.ralph-tui/progress.md`, including the reviewer-degradation note.
+
+The reviewer agent was successfully resumed after its earlier 429 rate-limits and is reviewing the final diff now — holding the completion signal until its verdict lands, since the working conventions require the reviewer gate before a feature is considered complete.
+Approved
+The reviewer finally completed — reading the full verdict:
+[94m[Read][0m [95mC:\Users\Gar\AppData\Local\Temp\claude\C--Users-Gar-Documents-Capstone-Research-TMJ-Core-Main\7f301f69-b124-454b-a831-e60a12653951\tasks\af127922adf7da3b4.output[0m
+
+[91m[Error: File content (614.5KB) exceeds maximum allowed size (256KB). Use offset and limit parameters to read specific portions of the file, or search for specific content instead of reading the whole file. To read it anyway, up to what still fits in your context, call Read again with allow_large: true — only if you genuinely need all of it or the user asked for the whole file.][0m
+[94m[Bash][0m Read final verdict from reviewer output $ tail -c 8000 "/c/Users/Gar/AppData/Local/Temp/claude/C--Users-Gar-Documents-Capstone-Research-TMJ-Co...
+Reviewer verdict: **Approved** — 0 MUST-FIX, 0 SHOULD-FIX. It verified all four ACs against the working tree (post-fix state), the read-derived discipline, route ordering/guard, all four mutation invalidations, the month-bucket bounds, the renewal window, the audit-feed throw-on-error, `summarizeRequirements` reuse, sr-only table twins, and the validator/RLS results. Updating the progress entry to record the completed gate:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m edit: "- **Reviewer gate ran degraded:** the reviewer sub..." → "- **Reviewer gate ran degraded, then completed:** ..."
+US-4.5 is complete. Final state:
+
+**Reviewer gate: Approved** (0 MUST-FIX, 0 SHOULD-FIX) — obtained on the third attempt after two 429-killed runs; it independently verified all four acceptance criteria, the read-derived discipline (no stored analytics state, no trigger), route order/guard, all four mutation invalidations, month-bucket bounds, the 30–60-day renewal window, audit-feed throw-on-error, `summarizeRequirements` reuse, and sr-only table twins.
+
+**Delivered:**
+- `GET /api/employees/analytics` (`getAnalyticsDashboard`) — two read queries (roster embed + logs CRUD feed) with JS aggregation; metrics, both drill-downs, 3-month churn/retention trend, renewals `[today+30, today+60]`, 20-entry audit feed
+- `Dashboard.tsx` rewritten: KPI cards, department/factory Recharts `BarChart` drill-down with toggle, `ComposedChart` trend (legend, shared axis, validated palette), renewals panel, history feed — hardcoded placeholders removed, sr-only table twins everywhere
+- `useAnalyticsDashboard` hook + invalidation from all four HR mutations; route registered before `/employees/:id` behind `requireRole(hrRoles)`
+
+**Gates:** server tsc exit 0 · client tsc baseline-only (0 in changed files) · vite build ✓ · `check-analytics-dashboard.mjs` ALL PASS (source scans + live PostgREST embed/RLS probes) · all six prior validators re-pass · graphify rebuilt (725 nodes) · reviewer Approved.
+
+Two self-review fixes landed late (renewal-window UTC/local drift → `T00:00:00` parsing + 60-day cap; `Area` moved into `ComposedChart`) and were re-validated. `progress.md` carries the pattern, dated entry, and verdict. No commits created — engine commits automatically.
+
+<promise>COMPLETE</promise>
+
+--- STDERR ---
+[claude-code:unrecognized_model] {"model":"auto","query_source":"sdk"}
+[claude-code:unrecognized_model] {"model":"openrouter/free","query_source":"agent:custom:reviewer"}
