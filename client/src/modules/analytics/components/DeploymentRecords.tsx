@@ -36,13 +36,19 @@ const bulletIcon = 'https://www.figma.com/api/mcp/asset/b1bbc44a-d59c-43cc-917c-
 const factoryIcon = 'https://www.figma.com/api/mcp/asset/0c824705-3d4f-47c8-a5ef-fcea87ca4d5a.svg'
 
 type RecordStatus = 'Regular' | 'Trainee'
-type ComplianceStatus = 'Done' | 'Pending' | 'Failed'
 type ViewState = 'list' | 'detail'
 
-function StatusPill({ type, value }: { type: 'deployment' | 'compliance'; value: RecordStatus | ComplianceStatus }) {
+/** US-4.2: compliance badges are derived server-side (Compliant / Pending /
+ *  At Risk / Failed) and rendered here; the list no longer guesses. */
+function StatusPill({ type, value }: { type: 'deployment' | 'compliance'; value: RecordStatus | string }) {
   const config = type === 'deployment'
     ? { Regular: [regularIcon, 'text-[#0f66c7]'], Trainee: [traineeIcon, 'text-[#088078]'] }[value as RecordStatus]
-    : { Done: [doneIcon, 'text-[#17a34a]'], Pending: [pendingIcon, 'text-[#6b6b70]'], Failed: [failedIcon, 'text-[#db2626]'] }[value as ComplianceStatus]
+    : {
+        Compliant: [doneIcon, 'text-[#17a34a]'],
+        Pending: [pendingIcon, 'text-[#6b6b70]'],
+        'At Risk': [pendingIcon, 'text-[#d97706]'],
+        Failed: [failedIcon, 'text-[#db2626]'],
+      }[value as string] ?? [pendingIcon, 'text-[#6b6b70]']
   return (
     <span className="inline-flex h-[37px] w-[120px] items-center justify-center gap-[7px] rounded-[20px] border border-[#e2e8f0] bg-white px-3.5 py-2 text-sm font-medium">
       <img src={config[0]} alt="" className={`h-4 w-4 ${value === 'Pending' ? 'animate-[spin_2s_linear_infinite]' : ''}`} />
@@ -129,12 +135,6 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   const handleView = (record: HrDeploymentRecordWithRequirements) => {
     setSelectedId(record.employee_id)
     setViewState('detail')
-  }
-
-  const getComplianceStatusLabel = (reqs: { total: number; verified: number; missing: number; expired: number }): ComplianceStatus => {
-    if (reqs.expired > 0) return 'Failed'
-    if (reqs.missing > 0) return 'Pending'
-    return 'Done'
   }
 
   if (viewState === 'detail' && selectedId) {
@@ -261,10 +261,12 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                       <StatusPill type="deployment" value={record.employment_status} />
                       <div className="flex items-center gap-2">
                         <ComplianceProgress total={record.requirements.total} verified={record.requirements.verified} />
-                        <StatusPill type="compliance" value={getComplianceStatusLabel(record.requirements)} />
+                        <StatusPill type="compliance" value={record.compliance} />
                       </div>
-                      <span className="text-[13px] text-[#525252]">
+                      <span className={`text-[13px] ${record.requirements.expired > 0 || record.requirements.expiring_soon > 0 ? 'font-medium text-[#db2626]' : 'text-[#525252]'}`}>
                         {record.contract_end ? new Date(record.contract_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
+                        {record.requirements.expired > 0 && <span className="ml-1">· {record.requirements.expired} expired</span>}
+                        {record.requirements.expiring_soon > 0 && <span className="ml-1">· {record.requirements.expiring_soon} expiring</span>}
                       </span>
                       <div className="relative">
                         <button

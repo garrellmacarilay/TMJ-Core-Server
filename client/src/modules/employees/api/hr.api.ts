@@ -30,11 +30,19 @@ export interface HrProfileSummary {
   facebook_id?: string | null
 }
 
+/** Derived compliance badge — computed on read by the server from the
+ *  requirement summary; no stored compliance column exists (the
+ *  `compliance_status` trigger design is an open issue). */
+export type ComplianceBadge = 'Compliant' | 'Pending' | 'At Risk' | 'Failed'
+
 export interface HrRequirementSummary {
   total: number
   verified: number
+  submitted: number
   missing: number
   expired: number
+  /** Documents expiring within the 30-day lapse window and not yet Expired. */
+  expiring_soon: number
 }
 
 export interface HrDeploymentRecord {
@@ -57,6 +65,7 @@ export interface HrDeploymentRecord {
 
 export interface HrDeploymentRecordWithRequirements extends HrDeploymentRecord {
   requirements: HrRequirementSummary
+  compliance: ComplianceBadge
 }
 
 export interface HrRequirementStatus {
@@ -149,6 +158,55 @@ export async function fetchHrRecords(params: {
 } = {}): Promise<FetchHrRecordsResult> {
   const headers = await authHeaders()
   const url = new URL(`${API_BASE}/employees`, window.location.origin)
+  if (params.search) url.searchParams.set('search', params.search)
+  if (params.status) url.searchParams.set('status', params.status)
+  if (params.company_id) url.searchParams.set('company_id', params.company_id)
+  if (params.limit) url.searchParams.set('limit', String(params.limit))
+  if (params.offset) url.searchParams.set('offset', String(params.offset))
+
+  const res = await fetch(url.toString(), { headers })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
+// ---------------------------------------------------------------------------
+// US-4.2: Automated Enterprise Compliance Monitoring
+// ---------------------------------------------------------------------------
+
+/** Enterprise-wide compliance rollup returned by the overview endpoint. */
+export interface ComplianceOverview {
+  total_workers: number
+  compliant: number
+  pending: number
+  at_risk: number
+  failed: number
+  submitted_total: number
+  missing_total: number
+  expired_total: number
+  expiring_soon_total: number
+  urgent_alerts: number
+  rows: HrDeploymentRecordWithRequirements[]
+}
+
+/**
+ * Fetch the enterprise compliance overview (US-4.2): every worker's derived
+ * compliance badge plus the rollup totals for the dashboard KPI cards. All
+ * values are computed on read by the server from `employee_requirements` —
+ * refetching after any requirement mutation picks up the new badges
+ * automatically (see useUpdateHrRequirement's query invalidation).
+ */
+export async function fetchComplianceOverview(params: {
+  search?: string
+  status?: string
+  company_id?: string
+  limit?: number
+  offset?: number
+} = {}): Promise<{ success: boolean; data?: ComplianceOverview; error?: string }> {
+  const headers = await authHeaders()
+  const url = new URL(`${API_BASE}/employees/compliance/overview`, window.location.origin)
   if (params.search) url.searchParams.set('search', params.search)
   if (params.status) url.searchParams.set('status', params.status)
   if (params.company_id) url.searchParams.set('company_id', params.company_id)

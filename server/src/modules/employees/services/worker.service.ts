@@ -15,12 +15,15 @@ import type {
   Position,
   ReferenceRequirement,
   HrRequirementStatus,
+  HrRequirementSummary,
   HrEmployeeMasterRow,
   HrEmployeeSortColumn,
   HrClientMasterRow,
   HrClientSortColumn,
   HrSortDirection,
   HrMasterListResult,
+  ComplianceOverview,
+  ComplianceBadge,
 } from '../types'
 import { writeAuditLog } from '../../../shared/utils/audit'
 
@@ -35,6 +38,84 @@ import { writeAuditLog } from '../../../shared/utils/audit'
  */
 export function sanitizeOrFilterValue(value: string): string {
   return value.replace(/[,()\\]/g, '')
+}
+
+/**
+ * US-4.2: derive a requirement checklist summary from the raw
+ * `employee_requirements` rows joined into a list query.
+ *
+ * Every bucket is computed on read from `status` + `expiration_date`:
+ *  - submitted  — status = 'Submitted' (document received, not yet verified)
+ *  - verified  — status = 'Verified'
+ *  - expired   — status = 'Expired' (past its expiration_date)
+ *  - expiring_soon — not yet Expired, but expiration_date falls within the
+ *    30-day lapse window. This is the "upcoming lapse" signal AC2 asks for.
+ *  - missing    — the remainder: no document on file at all
+ * (`Pending` with no issue_date, or any non-Submitted/Verified row).
+ *
+ * No stored compliance column is touched — the `compliance_status` trigger
+ * design is an open issue (rules/AGENTS.md), so the badge stays a read-time
+ * derivation, consistent with US-2.1 and US-3.9.
+ */
+export function summarizeRequirements(reqs: any[]): HrRequirementSummary {
+  let submitted = 0
+  let verified = 0
+  let expired = 0
+  let expiring_soon = 0
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const lapseWindowEnd = new Date(today)
+  lapseWindowEnd.setDate(lapseWindowEnd.getDate() + 30)
+
+  for (const r of reqs || []) {
+    const status = r.status
+    if (status === 'Verified') verified++
+    else if (status === 'Submitted') submitted++
+    else if (status === 'Expired') expired++
+    else if (status === 'Pending' || status === 'Rejected') {
+      // No verified document on file — count as missing unless it has already
+      // lapsed (Expired is counted above).
+    }
+
+    // Upcoming lapse: the document has an expiration_date in the 30-day
+    // window and is not already Expired. A document that has already lapsed
+    // is counted in `expired`, not here.
+    if (status !== 'Expired' && r.expiration_date) {
+      const expDate = new Date(r.expiration_date)
+      if (!Number.isNaN(expDate.getTime())) {
+        if (expDate < today) {
+          // Past its date but not yet marked Expired — treat as lapsed for
+          // alerting purposes (the row will still show Failed).
+          expired++
+        } else if (expDate <= lapseWindowEnd) {
+          expiring_soon++
+        }
+      }
+    }
+  }
+
+  const total = reqs?.length || 0
+  const missing = Math.max(0, total - verified - submitted - expired)
+  return { total, verified, submitted, missing, expired, expiring_soon }
+}
+
+/**
+ * US-4.2: derive the per-worker compliance badge from a requirement summary.
+ *
+ *  Failed    — at least one document has already lapsed (Expired)
+ *  At Risk   — no lapsed documents, but at least one expires within the
+ *              30-day window
+ *  Pending   — documents are on file but incomplete (missing or submitted
+ *              but not verified)
+ *  Compliant — every requirement is Verified
+ *
+ * This is a read-time value, not a stored column — see `summarizeRequirements`.
+ */
+export function deriveComplianceBadge(summary: HrRequirementSummary): ComplianceBadge {
+  if (summary.expired > 0) return 'Failed'
+  if (summary.expiring_soon > 0) return 'At Risk'
+  if (summary.missing > 0 || summary.submitted > 0) return 'Pending'
+  return 'Compliant'
 }
 
 export class WorkerService {
@@ -257,7 +338,7 @@ export class WorkerService {
       `id, profile_id, employee_no, employment_status, atm_account_no, hired_at, created_at, updated_at, position_id, applicant_id,
        profiles!inner(first_name, middle_name, last_name, status),
        deployment!left(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
-       employee_requirements(status)`,
+       employee_requirements(id, status, issue_date, expiration_date)`,
       { count: 'exact' }
     )
 
@@ -298,9 +379,7 @@ export class WorkerService {
       const deployments: any[] = row.deployment || []
       const deployment = deployments[0]
       const reqs = row.employee_requirements || []
-      const verified = reqs.filter((r: any) => r.status === 'Verified').length
-      const expired = reqs.filter((r: any) => r.status === 'Expired').length
-      const total = reqs.length
+      const summary = summarizeRequirements(reqs)
       return {
         id: row.id,
         employee_id: row.id,
@@ -325,16 +404,82 @@ export class WorkerService {
         created_at: deployment?.created_at || row.created_at,
         updated_at: deployment?.updated_at || row.updated_at,
         employment_status: row.employment_status,
-        requirements: {
-          total,
-          verified,
-          missing: total - verified,
-          expired,
-        },
+        requirements: summary,
+        compliance: deriveComplianceBadge(summary),
       } as HrDeploymentRecordWithRequirements
     })
 
     return { data: formatted, count }
+  }
+
+  /**
+   * US-4.2: enterprise-wide compliance overview for the HR dashboard.
+   *
+   * Reuses `listDeploymentRecords` (so the query shape, search/filter, and
+   * the requirement summary stay in one place) and folds the per-worker
+   * badges into an enterprise rollup: compliant / pending / at-risk / failed
+   * counts, totals for every requirement bucket, and an urgent-alerts count
+   * (documents already expired, plus those expiring within the 30-day lapse
+   * window). The badge is derived on read — see `deriveComplianceBadge`.
+   */
+  async getComplianceOverview(params: {
+    accessToken: string
+    search?: string
+    status?: string
+    company_id?: string
+    limit?: number
+    offset?: number
+  }): Promise<ComplianceOverview> {
+    const { data, count } = await this.listDeploymentRecords(params)
+
+    let compliant = 0
+    let pending = 0
+    let at_risk = 0
+    let failed = 0
+    let submitted_total = 0
+    let missing_total = 0
+    let expired_total = 0
+    let expiring_soon_total = 0
+    let urgent_alerts = 0
+
+    for (const row of data) {
+      const s = row.requirements
+      submitted_total += s.submitted
+      missing_total += s.missing
+      expired_total += s.expired
+      expiring_soon_total += s.expiring_soon
+      switch (row.compliance) {
+        case 'Compliant':
+          compliant++
+          break
+        case 'Pending':
+          pending++
+          break
+        case 'At Risk':
+          at_risk++
+          break
+        case 'Failed':
+          failed++
+          break
+      }
+      // Urgent alerts = documents already expired, plus those expiring within
+      // the 30-day window. A single expired document is itself urgent.
+      if (s.expired > 0 || s.expiring_soon > 0) urgent_alerts++
+    }
+
+    return {
+      total_workers: count ?? data.length,
+      compliant,
+      pending,
+      at_risk,
+      failed,
+      submitted_total,
+      missing_total,
+      expired_total,
+      expiring_soon_total,
+      urgent_alerts,
+      rows: data,
+    }
   }
 
   /** Get a single employee's full deployment record with requirement checklist

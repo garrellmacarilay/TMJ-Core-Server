@@ -13,12 +13,45 @@ import {
   generateCoePdf,
   fetchEmployeeMaster,
   fetchClientMaster,
+  fetchComplianceOverview,
 } from '../api/hr.api'
 import type { EmployeeSortColumn, ClientSortColumn } from '../api/hr.api'
 
 export const HR_RECORDS_QUERY_KEY = ['hr-deployment-records'] as const
 export const HR_RECORD_QUERY_KEY = ['hr-deployment-record'] as const
 export const HR_REFERENCE_QUERY_KEY = ['hr-deployment-reference'] as const
+
+// ---------------------------------------------------------------------------
+// US-4.2: Automated Enterprise Compliance Monitoring
+// ---------------------------------------------------------------------------
+
+export const HR_COMPLIANCE_QUERY_KEY = ['hr-compliance-overview'] as const
+
+/**
+ * Enterprise compliance overview (US-4.2) for the HR dashboard. Badges are
+ * computed on read by the server, so a requirement-status mutation (which
+ * invalidates HR_RECORDS_QUERY_KEY) is mirrored here by invalidating this
+ * key too — see useUpdateHrRequirement below.
+ */
+export function useComplianceOverview(params: {
+  search?: string
+  status?: string
+  company_id?: string
+  limit?: number
+  offset?: number
+} = {}) {
+  return useQuery({
+    queryKey: [...HR_COMPLIANCE_QUERY_KEY, params],
+    queryFn: async () => {
+      const result = await fetchComplianceOverview(params)
+      if (!result.success || !result.data) {
+        throw new Error(result.error || 'Failed to load the compliance overview')
+      }
+      return result.data
+    },
+    staleTime: 1 * 60 * 1000,
+  })
+}
 
 /** Hook to fetch all deployment records for management. */
 export function useHrRecords(params: {
@@ -130,6 +163,9 @@ export function useUpdateHrRequirement() {
     onSuccess: (_data, vars) => {
       queryClient.invalidateQueries({ queryKey: HR_RECORDS_QUERY_KEY })
       queryClient.invalidateQueries({ queryKey: [...HR_RECORD_QUERY_KEY, vars.employeeId] })
+      // US-4.2: the badge is derived on read — refetch the overview so the
+      // dashboard KPIs and highlighted lapses reflect the new status.
+      queryClient.invalidateQueries({ queryKey: HR_COMPLIANCE_QUERY_KEY })
     },
   })
 }

@@ -81,6 +81,34 @@ export class HrController {
   }
 
   /**
+   * GET /api/employees/compliance/overview
+   * US-4.2: enterprise-wide compliance monitoring for the HR dashboard.
+   *
+   * Returns the per-worker compliance rollup (rows, each carrying a derived
+   * badge) folded into enterprise totals: compliant / pending / at-risk /
+   * failed worker counts, submitted/missing/expired/expiring-soon totals,
+   * and an urgent-alerts count. Every badge is computed on read from
+   * `employee_requirements` — no stored compliance column is involved (the
+   * `compliance_status` trigger design is an open issue).
+   */
+  complianceOverview = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { search, status, company_id: companyParam, limit, offset } = req.query as Record<string, string>
+      const overview = await this.workerService.getComplianceOverview({
+        accessToken: req.accessToken!,
+        search: search || undefined,
+        status: status || undefined,
+        company_id: companyParam || undefined,
+        limit: limit ? Number(limit) : 1000,
+        offset: offset ? Number(offset) : 0,
+      })
+      sendSuccess(res, overview)
+    } catch (err) {
+      next(err)
+    }
+  }
+
+  /**
    * GET /api/employees/reference
    * Reference data for the create/edit form: companies, positions, requirements.
    */

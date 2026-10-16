@@ -67,17 +67,35 @@ export interface HrDeploymentRecord {
   employment_status: 'Trainee' | 'Regular'
 }
 
-/** Aggregated requirement checklist summary for an employee row. */
+/** Aggregated requirement checklist summary for an employee row.
+ *
+ * US-4.2 (Automated Enterprise Compliance Monitoring): every count is derived
+ * on read from `employee_requirements` — `submitted` is the Submitted count,
+ * `expiring_soon` counts documents whose expiration_date falls within the
+ * 30-day lapse window and which are not yet Expired. No stored
+ * `compliance_status` column or trigger is involved (that design remains an
+ * open issue — see rules/AGENTS.md); the badge is recomputed on every read
+ * and the UI refetches automatically after any requirement mutation.
+ */
 export interface HrRequirementSummary {
   total: number
   verified: number
+  submitted: number
   missing: number
   expired: number
+  expiring_soon: number
 }
 
-/** A deployment record row joined with its requirement checklist summary. */
+/** Derived compliance badge for a worker, computed on read from the
+ *  requirement summary. Kept as a string (not a DB column) per the open
+ *  `compliance_status` design issue. */
+export type ComplianceBadge = 'Compliant' | 'Pending' | 'At Risk' | 'Failed'
+
+/** A deployment record row joined with its requirement checklist summary and
+ *  its derived compliance badge (US-4.2). */
 export interface HrDeploymentRecordWithRequirements extends HrDeploymentRecord {
   requirements: HrRequirementSummary
+  compliance: ComplianceBadge
 }
 
 /** Reference data for the create/edit form: companies, positions, requirements. */
@@ -372,4 +390,27 @@ export type HrClientSortColumn =
 export interface HrMasterListResult<T> {
   data: T[]
   count: number | null
+}
+
+// ---------------------------------------------------------------------------
+// US-4.2: Automated Enterprise Compliance Monitoring
+// ---------------------------------------------------------------------------
+
+/** Enterprise-wide compliance rollup returned by the overview endpoint.
+ *  Every count is derived on read from `employee_requirements` — no stored
+ *  compliance column exists (the `compliance_status` trigger design is an
+ *  open issue). `expiring_soon` counts documents whose expiration_date is
+ *  within the 30-day lapse window and whose status is not yet Expired. */
+export interface ComplianceOverview {
+  total_workers: number
+  compliant: number
+  pending: number
+  at_risk: number
+  failed: number
+  submitted_total: number
+  missing_total: number
+  expired_total: number
+  expiring_soon_total: number
+  urgent_alerts: number
+  rows: HrDeploymentRecordWithRequirements[]
 }

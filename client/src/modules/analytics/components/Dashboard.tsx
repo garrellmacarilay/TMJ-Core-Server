@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
+import { useComplianceOverview } from '@/modules/employees/hooks/useHrRecords'
+import type { ComplianceOverview, HrDeploymentRecordWithRequirements } from '@/modules/employees/api/hr.api'
 
 const logoImage = 'https://www.figma.com/api/mcp/asset/d21cc855-ed4c-48a8-ba3d-004d484dac91.png'
 const profileImage = 'https://www.figma.com/api/mcp/asset/32ab9829-6847-45c0-abd8-4101155f388c.png'
@@ -26,18 +28,37 @@ const distribution = [
   { name: 'Urban Malls', value: 134, height: 61 },
 ]
 
-const renewals = [
-  ['Juan Dela Cruz', 'ABC Logistics Corp', '32 days'],
-  ['Maria Reyes', 'Metro Retail Group', '41 days'],
-  ['Pedro Santos', 'Delta Foods Inc.', '48 days'],
-]
+/** US-4.2 AC2: workers whose documents lapse first, ranked by soonest
+ *  expiration. Populated from the compliance overview rows (not hardcoded). */
+function upcomingRenewals(rows: HrDeploymentRecordWithRequirements[], limit = 3) {
+  return rows
+    .flatMap((row) => ({
+      row,
+      exp: row.requirements.expired,
+      soon: row.requirements.expiring_soon,
+    }))
+    .filter((r) => r.soon > 0 || r.exp > 0)
+    .map((r) => ({
+      name: `${r.row.profile?.first_name ?? ''} ${r.row.profile?.last_name ?? ''}`.trim() || r.row.employee_no,
+      company: r.row.company_name || 'Unassigned',
+      days: r.exp > 0 ? `${r.exp} expired` : `${r.soon} expiring`,
+    }))
+    .slice(0, limit)
+}
 
-const history = [
-  ['Maria Santos validated 3 documents', '10 min ago'],
-  ['Carlo Ramirez created a new employee record', '1 hour ago'],
-  ['Maria Santos updated compliance status', '3 hours ago'],
-  ['Carlo Ramirez generated a dispatch slip', 'Yesterday'],
-]
+/** Relative "time ago" label for the recent-history feed. */
+function timeAgo(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime()
+  if (Number.isNaN(diffMs)) return ''
+  const mins = Math.floor(diffMs / 60000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins} min ago`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  const days = Math.floor(hours / 24)
+  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`
+  return new Date(iso).toLocaleDateString()
+}
 
 const fileIcon = 'https://www.figma.com/api/mcp/asset/689f7175-0dc8-4c7f-8bed-2744c8e77ba6.svg'
 
@@ -61,6 +82,25 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
   const [collapsed, setCollapsed] = useState(false)
   const displayName = user.user_metadata?.full_name || 'Carlo Ramirez'
   const firstName = displayName.split(' ')[0]
+
+  // US-4.2: live compliance data replaces the hardcoded placeholder arrays.
+  // The overview endpoint computes every badge on read from
+  // employee_requirements, and the useUpdateHrRequirement mutation
+  // invalidates this query key, so the dashboard updates automatically
+  // after any requirement status change (AC3).
+  const { data: compliance, isLoading: complianceLoading } = useComplianceOverview({ limit: 1000 })
+  const overview: ComplianceOverview | undefined = compliance
+  const renewals = upcomingRenewals(overview?.rows ?? [])
+  const history = (overview?.rows ?? [])
+    .filter((r) => r.compliance === 'Failed' || r.compliance === 'At Risk')
+    .slice(0, 4)
+    .map((r) => {
+      const label =
+        r.compliance === 'Failed'
+          ? `has ${r.requirements.expired} expired document${r.requirements.expired === 1 ? '' : 's'}`
+          : `has ${r.requirements.expiring_soon} document${r.requirements.expiring_soon === 1 ? '' : 's'} expiring within 30 days`
+      return [`${r.profile?.first_name ?? 'Worker'} ${r.profile?.last_name ?? ''} ${label}`, timeAgo(r.updated_at || r.created_at)]
+    })
 
   return (
     <div className="flex min-h-screen bg-[#f5f5f5] text-[#0d0d0d] font-sans">
@@ -112,9 +152,9 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
 
           <section className="mt-6 grid gap-4 lg:grid-cols-3">
             {[
-              ['Total Active Worker', '1,100', '+42 this month', workerIcon],
-              ['Total Active Client Factory', '11', 'Across in the Area', factoryIcon],
-              ['Urgent Alerts', '6', 'Compliance expirations this month', alertIcon],
+              ['Total Active Worker', overview ? String(overview.total_workers) : '—', overview ? `${overview.compliant} compliant · ${overview.failed} failed` : complianceLoading ? 'Loading…' : 'No data', workerIcon],
+              ['Submitted vs Missing Requirements', overview ? `${overview.submitted_total + overview.expired_total > 0 ? Math.round(((overview.submitted_total) / Math.max(1, overview.submitted_total + overview.missing_total + overview.expired_total)) * 100) : 0}%` : '—', overview ? `${overview.submitted_total} submitted · ${overview.missing_total} missing` : complianceLoading ? 'Loading…' : 'No data', factoryIcon],
+              ['Urgent Alerts', overview ? String(overview.urgent_alerts) : '—', overview ? `${overview.expired_total} expired · ${overview.expiring_soon_total} expiring in 30 days` : complianceLoading ? 'Loading…' : 'No data', alertIcon],
             ].map(([label, value, detail, icon]) => (
               <article key={label} className="flex min-h-[111px] flex-col gap-4 rounded-xl border border-[#e2e8f0] bg-white px-4 py-4 sm:px-6 sm:py-5">
                 <div className="flex items-center justify-between"><h2 className="text-sm font-medium">{label}</h2><img src={icon} alt="" className="h-[18px] w-[18px] object-contain" /></div>
@@ -123,6 +163,24 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
               </article>
             ))}
           </section>
+
+          {/* US-4.2 AC1/AC2: submitted-vs-missing + expired/expiring rollup
+              across all workers, straight from the compliance overview. */}
+          {overview && (
+            <section className="mt-4 grid gap-4 rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)] sm:grid-cols-4 sm:p-6">
+              {[
+                ['Compliant workers', overview.compliant, 'text-[#17a34a]'],
+                ['Pending workers', overview.pending, 'text-[#6b6b70]'],
+                ['At Risk (expiring ≤30 days)', overview.at_risk, 'text-[#d97706]'],
+                ['Failed (expired docs)', overview.failed, 'text-[#db2626]'],
+              ].map(([label, value, color]) => (
+                <div key={String(label)} className="flex flex-col gap-1">
+                  <span className="text-[13px] text-[#525252]">{label}</span>
+                  <span className={`text-2xl font-medium ${color}`}>{value}</span>
+                </div>
+              ))}
+            </section>
+          )}
 
           <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex min-w-0 flex-col gap-6">
@@ -161,13 +219,27 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
               <section className="rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
                 <div className="flex items-center justify-between"><h2 className="text-base font-medium">Upcoming Renewals</h2><button type="button" className="text-[13px] text-[#f54a00]">View All</button></div>
                 <div className="mt-2 divide-y divide-transparent">
-                  {renewals.map(([name, company, days]) => <div key={name} className="flex h-10 items-center justify-between py-2"><span className="flex min-w-0 flex-col gap-0.5"><strong className="text-[13px] font-normal">{name}</strong><span className="truncate text-[11px] text-[#525252]">{company}</span></span><span className="rounded-lg bg-[#feefe9] px-2 py-1 text-[11px] font-medium text-[#f54a00]">{days}</span></div>)}
+                  {renewals.map(({ name, company, days }) => (
+                    <div key={`${name}-${company}`} className="flex h-10 items-center justify-between py-2">
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        <strong className="text-[13px] font-normal">{name}</strong>
+                        <span className="truncate text-[11px] text-[#525252]">{company}</span>
+                      </span>
+                      <span className={`rounded-lg px-2 py-1 text-[11px] font-medium ${days.includes('expired') ? 'bg-[#fef2f2] text-[#db2626]' : 'bg-[#feefe9] text-[#f54a00]'}`}>{days}</span>
+                    </div>
+                  ))}
+                  {renewals.length === 0 && (
+                    <div className="py-4 text-center text-[13px] text-[#525252]">{complianceLoading ? 'Loading…' : 'No documents expiring in the next 30 days.'}</div>
+                  )}
                 </div>
               </section>
               <section className="rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
                 <h2 className="text-base font-medium">Recent History Logs</h2>
                 <div className="mt-2 flex flex-col">
                   {history.map(([event, time]) => <div key={event} className="flex min-h-[45px] flex-col justify-center gap-0.5 py-1.5"><strong className="truncate text-[13px] font-normal">{event}</strong><span className="text-[11px] text-[#525252]">{time}</span></div>)}
+                  {history.length === 0 && (
+                    <div className="py-4 text-center text-[13px] text-[#525252]">{complianceLoading ? 'Loading…' : 'No compliance events to show.'}</div>
+                  )}
                 </div>
               </section>
             </div>

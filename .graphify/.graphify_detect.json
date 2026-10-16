@@ -76,6 +76,7 @@
       "client/src/vite-env.d.ts",
       "client/tailwind.config.js",
       "client/vite.config.ts",
+      "server/scripts/check-admin-login.mjs",
       "server/scripts/check-data-integrity.mjs",
       "server/scripts/check-id-card-pdf.mjs",
       "server/scripts/check-master-list.mjs",
@@ -134,8 +135,8 @@
     ],
     "video": []
   },
-  "total_files": 125,
-  "total_words": 78926,
+  "total_files": 126,
+  "total_words": 81648,
   "needs_graph": true,
   "warning": null,
   "skipped_sensitive": [
@@ -145,7 +146,7 @@
   "graphifyignore_patterns": 21,
   "git": {
     "source_owner": "git",
-    "source_hash": "9425628aae4887055d85c4a7b448612c0a823292",
+    "source_hash": "d7eaf509fc78602bf67d113f9afc3a13b8f3284f",
     "branches": [
       "main"
     ],
@@ -158,10 +159,10 @@
     "source": "default-auto",
     "root": ".",
     "git_root": ".",
-    "head": "9425628aae4887055d85c4a7b448612c0a823292",
-    "candidate_count": 347,
-    "included_count": 125,
-    "excluded_untracked_count": 5,
+    "head": "d7eaf509fc78602bf67d113f9afc3a13b8f3284f",
+    "candidate_count": 353,
+    "included_count": 126,
+    "excluded_untracked_count": 2,
     "excluded_ignored_count": 10937,
     "excluded_sensitive_count": 2,
     "missing_committed_count": 0,

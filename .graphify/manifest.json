@@ -80,12 +80,12 @@
     "hash": "96d176b17516e02357082345eb9a1c37"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/analytics/components/Dashboard.tsx": {
-    "mtime": 1792135579291.9927,
-    "hash": "8c8412e4bd51c464e3161b718d8b0fa0"
+    "mtime": 1792149253463.7817,
+    "hash": "1a463b53abcd2537a1b7f14d1723e18c"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/analytics/components/DeploymentRecords.tsx": {
-    "mtime": 1792139328490.0474,
-    "hash": "6a4e67f20f676063d90f91564f5a8029"
+    "mtime": 1792149266501.5833,
+    "hash": "a007f974fdb3e86db12a3e32e444273f"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/applicants/api/applicant.api.ts": {
     "mtime": 1792130105145.7732,
@@ -360,20 +360,20 @@
     "hash": "c9c037df582b931ec860feb6beaa15fd"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/routes/worker.routes.ts": {
-    "mtime": 1792135453792.9724,
-    "hash": "291090d5e0e77f023b1f2e784ce50df3"
+    "mtime": 1792149176502.282,
+    "hash": "f517a551f8b56e35a745a663e0bb62fb"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/services/worker.service.ts": {
-    "mtime": 1792139283028.3772,
-    "hash": "3da0b3171c189685c48ae90134ee95d1"
+    "mtime": 1792149187381.4778,
+    "hash": "b3db5c939b2d518dfa7eb20ad807917d"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/types/index.ts": {
-    "mtime": 1792135408177.7302,
-    "hash": "7461def5202f46d8332e85461bd82cbe"
+    "mtime": 1792149068019.4387,
+    "hash": "17568d89b47066c620a4d2fb33abe1d2"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/.graphify/GRAPH_REPORT.md": {
-    "mtime": 1792143756169.6633,
-    "hash": "9e14967a15c30e3ec3bb7be0d9b68699"
+    "mtime": 1792144713828.889,
+    "hash": "b615566d3bc6284246c54c5a402afb52"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/.ralph-tui/progress.md": {
     "mtime": 1792144704148.9766,
@@ -412,16 +412,16 @@
     "hash": "459847e41fa4e2ed63d95b831293cd1d"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/employees/api/hr.api.ts": {
-    "mtime": 1792136307119.9995,
-    "hash": "e951c9a188a011e326cef3cc0abdf951"
+    "mtime": 1792149200374.2983,
+    "hash": "9ad4f8149f464577f3d752ad6dfc9c58"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/employees/hooks/useHrRecords.ts": {
-    "mtime": 1792135514362.8362,
-    "hash": "1e09377115b686c8e3244954f33c5962"
+    "mtime": 1792149210258.8545,
+    "hash": "f202ee1af3f2bb82cf6234c9e8f9489e"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/controllers/hr.controller.ts": {
-    "mtime": 1792139256912.3325,
-    "hash": "6fa4605a17fa0164e3841ea8296b541f"
+    "mtime": 1792149149432.586,
+    "hash": "ed403fa780225d63c7ba754cfa4a7c0d"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/applicants/hooks/useApplicationReview.ts": {
     "mtime": 1792130116446.551,
@@ -498,5 +498,9 @@
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/supabase/pending-review/00005_no_hard_delete_records.sql": {
     "mtime": 1792139295729.5642,
     "hash": "d23426d73f72761812e8566f49595133"
+  },
+  "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts/check-admin-login.mjs": {
+    "mtime": 1792144251597.4927,
+    "hash": "d098f3b45fa5dffc35efeaab940dd4b3"
   }
 }
