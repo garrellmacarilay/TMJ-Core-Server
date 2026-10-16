@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { useComplianceOverview } from '@/modules/employees/hooks/useHrRecords'
+import { useComplianceOverview, useComplianceAlerts } from '@/modules/employees/hooks/useHrRecords'
 import type { ComplianceOverview, HrDeploymentRecordWithRequirements } from '@/modules/employees/api/hr.api'
 
 const logoImage = 'https://www.figma.com/api/mcp/asset/d21cc855-ed4c-48a8-ba3d-004d484dac91.png'
@@ -102,6 +102,15 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
       return [`${r.profile?.first_name ?? 'Worker'} ${r.profile?.last_name ?? ''} ${label}`, timeAgo(r.updated_at || r.created_at)]
     })
 
+  // US-4.4: itemized persistent alerts for documents expiring in the critical
+  // 14–30 day band. The hook reconciles the escalated flags against its
+  // persisted history (localStorage) so alerts that have been sitting
+  // unresolved across refetches surface as escalated (AC3); the alert itself
+  // disappears only when the underlying requirement is resolved (AC2) and
+  // the mutation invalidates this key so the panel refreshes automatically.
+  const { data: alertData, isLoading: alertsLoading } = useComplianceAlerts({ limit: 1000 })
+  const alerts = alertData?.alerts ?? []
+
   return (
     <div className="flex min-h-screen bg-[#f5f5f5] text-[#0d0d0d] font-sans">
       <aside className={`${collapsed ? 'w-[80px]' : 'w-[240px]'} relative flex shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-4 py-6 transition-[width] duration-200`}>
@@ -154,7 +163,7 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
             {[
               ['Total Active Worker', overview ? String(overview.total_workers) : '—', overview ? `${overview.compliant} compliant · ${overview.failed} failed` : complianceLoading ? 'Loading…' : 'No data', workerIcon],
               ['Submitted vs Missing Requirements', overview ? `${overview.submitted_total + overview.expired_total > 0 ? Math.round(((overview.submitted_total) / Math.max(1, overview.submitted_total + overview.missing_total + overview.expired_total)) * 100) : 0}%` : '—', overview ? `${overview.submitted_total} submitted · ${overview.missing_total} missing` : complianceLoading ? 'Loading…' : 'No data', factoryIcon],
-              ['Urgent Alerts', overview ? String(overview.urgent_alerts) : '—', overview ? `${overview.expired_total} expired · ${overview.expiring_soon_total} expiring in 30 days` : complianceLoading ? 'Loading…' : 'No data', alertIcon],
+              ['Urgent Alerts', overview ? String(overview.urgent_alerts) : '—', overview ? `${overview.expired_total} expired · ${alertData ? `${alertData.unresolved_count} expiring in 14–30 days` : complianceLoading ? 'Loading…' : 'none in window'}` : complianceLoading ? 'Loading…' : 'No data', alertIcon],
             ].map(([label, value, detail, icon]) => (
               <article key={label} className="flex min-h-[111px] flex-col gap-4 rounded-xl border border-[#e2e8f0] bg-white px-4 py-4 sm:px-6 sm:py-5">
                 <div className="flex items-center justify-between"><h2 className="text-sm font-medium">{label}</h2><img src={icon} alt="" className="h-[18px] w-[18px] object-contain" /></div>
@@ -179,6 +188,53 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
                   <span className={`text-2xl font-medium ${color}`}>{value}</span>
                 </div>
               ))}
+            </section>
+          )}
+
+          {/* US-4.4: persistent compliance alerts — itemized badges for every
+              document expiring in the critical 14–30 day band. Each badge
+              stays on the dashboard until the underlying requirement is
+              resolved (derived on read, so resolving the document removes the
+              badge); alerts that persist across refetches are flagged
+              ESCALATED until action is taken. */}
+          {(alertsLoading || alerts.length > 0) && (
+            <section className="mt-4 rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)] sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-medium">Compliance Alerts — Expiring in 14–30 Days</h2>
+                <div className="flex items-center gap-2">
+                  {alertData && alertData.escalated_count > 0 && (
+                    <span className="rounded-full bg-[#fef2f2] px-2.5 py-1 text-[11px] font-medium text-[#db2626]">
+                      {alertData.escalated_count} escalated
+                    </span>
+                  )}
+                  <span className="rounded-full bg-[#feefe9] px-2.5 py-1 text-[11px] font-medium text-[#f54a00]">
+                    {alertData ? `${alertData.unresolved_count} unresolved` : alertsLoading ? 'Checking…' : ''}
+                  </span>
+                </div>
+              </div>
+              <p className="mt-1 text-[12px] text-[#525252]">
+                Alerts remain active until the document is resolved (verified or re-issued). Alerts unresolved for over 24 hours are flagged ESCALATED.
+              </p>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {alerts.map((a) => (
+                  <li
+                    key={`${a.employee_id}-${a.requirement_id}`}
+                    className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-[12px] ${
+                      a.escalated ? 'border-[#fecaca] bg-[#fef2f2]' : 'border-[#e2e8f0] bg-[#f8f8f8]'
+                    }`}
+                  >
+                    <strong className="font-medium">{a.worker_name}</strong>
+                    <span className="text-[#525252]">{a.requirement_name}</span>
+                    <span className={a.escalated ? 'font-medium text-[#db2626]' : 'text-[#d97706]'}>
+                      {a.days_remaining}d left
+                    </span>
+                    {a.company_name && <span className="truncate text-[11px] text-[#525252]">· {a.company_name}</span>}
+                    {a.escalated && (
+                      <span className="rounded bg-[#db2626] px-1.5 py-0.5 text-[10px] font-semibold text-white">ESCALATED</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 

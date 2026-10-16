@@ -225,6 +225,68 @@ export async function fetchComplianceOverview(params: {
   return { success: true, data: data.data }
 }
 
+// ---------------------------------------------------------------------------
+// US-4.4: Persistent Compliance Alerts for Management
+// ---------------------------------------------------------------------------
+
+/** One itemized persistent alert: a document expiring in the critical 14–30
+ *  day band. Alert state is derived on read by the server from
+ *  `employee_requirements` — there is no stored alert table (the
+ *  `compliance_status` trigger design is an open issue), so an alert stays
+ *  active exactly as long as the underlying requirement is unresolved. */
+export interface ComplianceAlert {
+  employee_id: string
+  employee_no: string
+  worker_name: string
+  company_name: string | null
+  requirement_id: string
+  requirement_name: string
+  expiration_date: string
+  /** Whole days from today until the expiration date (≥14, <30). */
+  days_remaining: number
+  /** Reconciled client-side: true when the alert has persisted across
+   *  refetches without resolution (escalation tracking). */
+  escalated: boolean
+}
+
+/** Result shape for the persistent-alerts endpoint. */
+export interface ComplianceAlertsResult {
+  alerts: ComplianceAlert[]
+  unresolved_count: number
+  escalated_count: number
+  total_workers: number
+  workers_with_active_alerts: number
+}
+
+/**
+ * Fetch the itemized persistent compliance alerts (US-4.4): every document
+ * expiring within the critical 14–30 day band. Alerts are computed on read —
+ * refetching after a requirement-status mutation picks up the new state
+ * automatically.
+ */
+export async function fetchComplianceAlerts(params: {
+  search?: string
+  status?: string
+  company_id?: string
+  limit?: number
+  offset?: number
+} = {}): Promise<{ success: boolean; data?: ComplianceAlertsResult; error?: string }> {
+  const headers = await authHeaders()
+  const url = new URL(`${API_BASE}/employees/compliance/alerts`, window.location.origin)
+  if (params.search) url.searchParams.set('search', params.search)
+  if (params.status) url.searchParams.set('status', params.status)
+  if (params.company_id) url.searchParams.set('company_id', params.company_id)
+  if (params.limit) url.searchParams.set('limit', String(params.limit))
+  if (params.offset) url.searchParams.set('offset', String(params.offset))
+
+  const res = await fetch(url.toString(), { headers })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
 /** Fetch a single employee's full deployment record (detail view). */
 export async function fetchHrRecord(id: string): Promise<{ success: boolean; data?: HrDeploymentDetail; error?: string }> {
   const headers = await authHeaders()

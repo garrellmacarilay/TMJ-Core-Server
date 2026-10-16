@@ -26,6 +26,8 @@ const hrRoles = ['HR Staff', 'HR Manager', 'Owner']
 
 workerRouter.get('/employees', requireRole(hrRoles), hrController.list)
 workerRouter.get('/employees/compliance/overview', requireRole(hrRoles), hrController.complianceOverview)
+// US-4.4: persistent compliance alerts (literal segment — precedes '/employees/:id').
+workerRouter.get('/employees/compliance/alerts', requireRole(hrRoles), hrController.complianceAlerts)
 workerRouter.get('/employees/reference', requireRole(hrRoles), hrController.reference)
 // US-3.9: Master Lists (literal segments — must precede '/employees/:id').
 workerRouter.get('/employees/master/employees', requireRole(hrRoles), hrController.employeeMasterList)

@@ -414,3 +414,42 @@ export interface ComplianceOverview {
   urgent_alerts: number
   rows: HrDeploymentRecordWithRequirements[]
 }
+
+// ---------------------------------------------------------------------------
+// US-4.4: Persistent Compliance Alerts for Management
+// ---------------------------------------------------------------------------
+
+/** One itemized persistent alert: a document expiring in the critical 14–30
+ *  day band. Alert state is DERIVED ON READ from `employee_requirements` —
+ *  there is no stored alert table (the `compliance_status` trigger design is
+ *  an open issue), so an alert disappears exactly when the underlying
+ *  requirement row stops being in the expiring band (verified, re-issued, or
+ *  lapsed). */
+export interface ComplianceAlert {
+  employee_id: string
+  employee_no: string
+  worker_name: string
+  company_name: string | null
+  requirement_id: string
+  requirement_name: string
+  expiration_date: string
+  /** Whole days from today until the expiration date (≥14, <30). */
+  days_remaining: number
+  /** True when this alert has persisted across refetches without the
+   *  underlying requirement being resolved (escalation tracking). Reconciled
+   *  client-side from the persistence history — see useComplianceAlerts. */
+  escalated: boolean
+}
+
+/** Result shape for the persistent-alerts endpoint. */
+export interface ComplianceAlertsResult {
+  alerts: ComplianceAlert[]
+  /** Itemized unresolved alerts — the dashboard badge count. */
+  unresolved_count: number
+  /** Alerts that have persisted unresolved across refetches. Reconciled
+   *  client-side; the server emits 0 and the client computes the real value
+   *  against its persistence history. */
+  escalated_count: number
+  total_workers: number
+  workers_with_active_alerts: number
+}

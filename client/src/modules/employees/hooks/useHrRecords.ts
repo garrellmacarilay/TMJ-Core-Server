@@ -14,8 +14,9 @@ import {
   fetchEmployeeMaster,
   fetchClientMaster,
   fetchComplianceOverview,
+  fetchComplianceAlerts,
 } from '../api/hr.api'
-import type { ComplianceBadge, EmployeeSortColumn, ClientSortColumn } from '../api/hr.api'
+import type { ComplianceBadge, EmployeeSortColumn, ClientSortColumn, ComplianceAlert } from '../api/hr.api'
 
 export const HR_RECORDS_QUERY_KEY = ['hr-deployment-records'] as const
 export const HR_RECORD_QUERY_KEY = ['hr-deployment-record'] as const
@@ -48,6 +49,106 @@ export function useComplianceOverview(params: {
         throw new Error(result.error || 'Failed to load the compliance overview')
       }
       return result.data
+    },
+    staleTime: 1 * 60 * 1000,
+  })
+}
+
+// ---------------------------------------------------------------------------
+// US-4.4: Persistent Compliance Alerts for Management
+// ---------------------------------------------------------------------------
+
+export const HR_COMPLIANCE_ALERTS_QUERY_KEY = ['hr-compliance-alerts'] as const
+
+/** localStorage key for the escalation persistence history: a map of
+ *  employee_id:requirement_id -> ISO date of the first time the alert was
+ *  seen still unresolved. Survives page reloads so a lapse that has been on
+ *  the dashboard for days keeps its escalated flag (US-4.4 AC3). */
+const ESCALATION_HISTORY_KEY = 'tmj-compliance-alert-history'
+
+/** An alert escalates once it has sat unresolved for at least this long from
+ *  its first appearance. 24h keeps the flag meaningful — a lapse re-checked
+ *  the same day (window-focus refetch, remount) is not an escalation, while a
+ *  lapse that survives into a later working day is. */
+const ESCALATION_THRESHOLD_MS = 24 * 60 * 60 * 1000
+
+type EscalationHistory = Record<string, string>
+
+function loadEscalationHistory(): EscalationHistory {
+  try {
+    const raw = localStorage.getItem(ESCALATION_HISTORY_KEY)
+    return raw ? (JSON.parse(raw) as EscalationHistory) : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveEscalationHistory(history: EscalationHistory): void {
+  try {
+    localStorage.setItem(ESCALATION_HISTORY_KEY, JSON.stringify(history))
+  } catch {
+    // Persistence is best-effort — losing the history only resets the
+    // escalated flags, never the alerts themselves.
+  }
+}
+
+/**
+ * Itemized persistent compliance alerts (US-4.4) for the HR dashboard.
+ *
+ * AC2 (persistent until resolved): alerts are derived on read by the server
+ * from `employee_requirements`, so an alert remains active exactly as long as
+ * the underlying document is still expiring — a requirement-status change
+ * clears it, and the mutation invalidates this key (see
+ * useUpdateHrRequirement) so the UI refreshes automatically.
+ *
+ * AC3 (escalation tracking): each alert key is remembered in localStorage
+ * from the first fetch where it was seen unresolved. An alert still present
+ * at least ESCALATION_THRESHOLD_MS (24h) after first sight gets
+ * `escalated: true` and is counted in `escalated_count`. Keys whose alerts
+ * disappear (resolved) are pruned, so re-flagging starts fresh if the same
+ * document lapses again.
+ *
+ * The reconciliation runs inside `queryFn` (once per actual fetch) — `select`
+ * is kept pure because TanStack Query replays it on every cache read.
+ */
+export function useComplianceAlerts(params: {
+  search?: string
+  status?: string
+  company_id?: string
+  limit?: number
+  offset?: number
+} = {}) {
+  return useQuery({
+    queryKey: [...HR_COMPLIANCE_ALERTS_QUERY_KEY, params],
+    queryFn: async () => {
+      const result = await fetchComplianceAlerts(params)
+      if (!result.success || !result.data) {
+        throw new Error(result.error || 'Failed to load compliance alerts')
+      }
+      const data = result.data
+      // Reconcile the escalation flags against the persisted history. The
+      // history survives page reloads, so a lapse that has been sitting on
+      // the dashboard keeps its escalated flag across sessions.
+      const history = loadEscalationHistory()
+      const seen = new Set<string>()
+      const alerts: ComplianceAlert[] = data.alerts.map((a) => {
+        const key = `${a.employee_id}:${a.requirement_id}`
+        seen.add(key)
+        const firstSeen = history[key] ?? new Date().toISOString()
+        if (!history[key]) history[key] = firstSeen
+        // Escalated = the alert has sat unresolved past the escalation
+        // threshold since it was first surfaced.
+        const ageMs = Date.now() - new Date(firstSeen).getTime()
+        return { ...a, escalated: !Number.isNaN(ageMs) && ageMs >= ESCALATION_THRESHOLD_MS }
+      })
+      // Prune history entries whose alerts resolved — they are no longer
+      // active, so re-flagging must start fresh if the document lapses again.
+      for (const key of Object.keys(history)) {
+        if (!seen.has(key)) delete history[key]
+      }
+      saveEscalationHistory(history)
+      const escalated_count = alerts.filter((a) => a.escalated).length
+      return { ...data, alerts, escalated_count }
     },
     staleTime: 1 * 60 * 1000,
   })
@@ -171,6 +272,9 @@ export function useUpdateHrRequirement() {
       // US-4.2: the badge is derived on read — refetch the overview so the
       // dashboard KPIs and highlighted lapses reflect the new status.
       queryClient.invalidateQueries({ queryKey: HR_COMPLIANCE_QUERY_KEY })
+      // US-4.4: alerts are derived on read too — resolving a document drops
+      // its alert (and clears its escalation-history entry on next reconcile).
+      queryClient.invalidateQueries({ queryKey: HR_COMPLIANCE_ALERTS_QUERY_KEY })
     },
   })
 }

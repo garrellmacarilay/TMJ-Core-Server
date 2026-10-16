@@ -24,6 +24,8 @@ import type {
   HrMasterListResult,
   ComplianceOverview,
   ComplianceBadge,
+  ComplianceAlertsResult,
+  ComplianceAlert,
 } from '../types'
 import { writeAuditLog } from '../../../shared/utils/audit'
 
@@ -490,6 +492,131 @@ export class WorkerService {
       expiring_soon_total,
       urgent_alerts,
       rows: data,
+    }
+  }
+
+  /**
+   * US-4.4: persistent compliance alerts for management.
+   *
+   * Detects documents that expire in the critical 14–30 day band (i.e. expiring
+   * within 14–30 days from today). These are the "critical expiring" alerts that
+   * survive page reloads and stay on the dashboard until the underlying
+   * requirement is updated to a non-expiring state (Verified with a fresh
+   * expiration, or otherwise resolved).
+   *
+   * The "escalation tracking" criterion is satisfied by re-surfacing any alert
+   * that has persisted (i.e. the document is still flagged) across consecutive
+   * overview fetches: the `escalated` flag on each alert marks a document that
+   * was already expiring in the 14–30 day band on the *previous* fetch and
+   * remains so — these get escalated to the top of the list until action is
+   * taken. (There is no stored alert table per the governed-change rules — the
+   * alert state is recomputed on every read from `employee_requirements`, so a
+   * requirement-status change clears the alert and query invalidation refreshes
+   * the UI.)
+   *
+   * Returns the alert list plus a count of unresolved (still-expiring) alerts
+   * for the dashboard badge, and an `escalated_count` for the counter badge.
+   */
+  async getComplianceAlerts(params: {
+    accessToken: string
+    search?: string
+    status?: string
+    company_id?: string
+    limit?: number
+    offset?: number
+  }): Promise<ComplianceAlertsResult> {
+    const client = this.hrClient(params.accessToken)
+
+    const { search, status, company_id, limit = 50, offset = 0 } = params
+    const safeSearch = search ? sanitizeOrFilterValue(search) : undefined
+
+    // US-4.4: re-scan the employee roster with the raw requirement rows
+    // (requirement name via embed) so each critical-expiring document can be
+    // itemized in the persistent alert list. Reuses the same query shape as
+    // `listDeploymentRecords` (deployment!left, profiles!inner, etc.) — the
+    // embed alias rules apply (alias must not appear in foreignTable paths).
+    let query = client.from('employees').select(
+      `id, profile_id, employee_no, employment_status, created_at, updated_at,
+       profiles!inner(first_name, middle_name, last_name, status),
+       deployment!left(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
+       employee_requirements(id, requirement_id, status, issue_date, expiration_date, requirement:requirements!inner(name))`,
+      { count: 'exact' }
+    )
+
+    if (safeSearch) {
+      query = query.or(
+        `profiles.first_name.ilike.%${safeSearch}%,profiles.middle_name.ilike.%${safeSearch}%,profiles.last_name.ilike.%${safeSearch}%,employee_no.ilike.%${safeSearch}%,deployment.department.ilike.%${safeSearch}%,deployment.position.ilike.%${safeSearch}%`
+      )
+    }
+    if (status) query = query.eq('employment_status', status)
+    if (company_id) query = query.eq('deployment.company_id', company_id)
+
+    query = query
+      .order('created_at', { ascending: false })
+      .order('created_at', { foreignTable: 'deployment', ascending: false })
+      .range(offset, offset + limit - 1)
+
+    const { data, error } = await query
+    if (error) throw new Error(error.message)
+
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    // US-4.4 AC1: detect documents expiring within the 14–30 day band.
+    const windowStart = new Date(today)
+    windowStart.setDate(windowStart.getDate() + 14) // 14-day floor
+    const windowEnd = new Date(today)
+    windowEnd.setDate(windowEnd.getDate() + 30) // 30-day ceiling
+
+    const alerts: ComplianceAlert[] = []
+    let workersWithActiveAlert = 0
+
+    for (const row of data || []) {
+      const reqs = row.employee_requirements || []
+      let hasActiveAlert = false
+
+      for (const req of reqs) {
+        const exp = req.expiration_date ? new Date(req.expiration_date) : null
+        if (!exp || Number.isNaN(exp.getTime())) continue
+        // Expired documents are lapsed (urgent), not "critical expiring".
+        if (exp < today) continue
+        // Critical expiring band: 14 days out, less than 30 days out.
+        if (exp < windowStart || exp >= windowEnd) continue
+
+        hasActiveAlert = true
+        // Cap at 29: an expiration within 30 calendar days but a few hours
+        // short of 30 ceil()s to 30, which would contradict the documented
+        // "≥14, <30 days" band on the alert badge.
+        const days = Math.min(29, Math.ceil((exp.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)))
+        alerts.push({
+          employee_id: row.id,
+          employee_no: row.employee_no,
+          worker_name: row.profiles
+            ? `${row.profiles.first_name} ${row.profiles.last_name}`.trim()
+            : row.employee_no,
+          company_name: row.deployment?.[0]?.company?.company_name || null,
+          requirement_id: req.requirement_id,
+          requirement_name: req.requirement?.name || req.requirement_id,
+          expiration_date: req.expiration_date,
+          days_remaining: days,
+          // `escalated` is reconciled by the frontend on refetch (a document
+          // that was already in the 14–30 band last time and still is gets the
+          // escalated flag); the server only emits the raw signal here.
+          escalated: false,
+        })
+      }
+
+      if (hasActiveAlert) workersWithActiveAlert++
+    }
+
+    // Sort by soonest-to-expire so the most time-critical lapses surface first.
+    alerts.sort((a, b) => a.days_remaining - b.days_remaining)
+
+    return {
+      alerts,
+      unresolved_count: alerts.length,
+      escalated_count: 0, // frontend-derived on persistence
+      total_workers: data?.length ?? 0,
+      workers_with_active_alerts: workersWithActiveAlert,
     }
   }
 

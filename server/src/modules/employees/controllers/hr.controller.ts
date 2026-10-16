@@ -139,6 +139,34 @@ export class HrController {
   }
 
   /**
+   * GET /api/employees/compliance/alerts
+   * US-4.4: persistent compliance alerts for management.
+   *
+   * Itemizes every document expiring in the critical 14–30 day band. The
+   * alerts are derived on read from `employee_requirements` — no stored alert
+   * table (the `compliance_status` trigger design is an open issue) — so an
+   * alert stays active exactly as long as the underlying document is still
+   * expiring, and disappears when the requirement is resolved. The client
+   * tracks persistence across refetches to set the `escalated` flag.
+   */
+  complianceAlerts = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { search, status, company_id: companyParam, limit, offset } = req.query as Record<string, string>
+      const result = await this.workerService.getComplianceAlerts({
+        accessToken: req.accessToken!,
+        search: search || undefined,
+        status: status || undefined,
+        company_id: companyParam || undefined,
+        limit: limit ? Number(limit) : 1000,
+        offset: offset ? Number(offset) : 0,
+      })
+      sendSuccess(res, result)
+    } catch (err) {
+      next(err)
+    }
+  }
+
+  /**
    * GET /api/employees/master/employees
    * US-3.9 Employee Master List: every employee with their latest deployment,
    * server-side sorting (allow-listed columns), search, and profile-status
