@@ -1,17 +1,66 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '@/shared/config/supabase'
 import { useSession } from '@/modules/auth/hooks/useSession'
 import LoginForm from '@/modules/auth/components/LoginForm'
+import PasswordChangeForm from '@/modules/auth/components/PasswordChangeForm'
 import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
 import DeploymentRecords from '@/modules/analytics/components/DeploymentRecords'
 
+type View = 'landing' | 'login' | 'deployment-records' | 'password-change'
+
 export default function App() {
-  const { session, loading: loadingSession } = useSession()
-  const [view, setView] = useState<'landing' | 'login'>('landing')
+  const { session, loading: loadingSession, setSession } = useSession()
+  const [view, setView] = useState<View>('landing')
+  const [needsPasswordChange, setNeedsPasswordChange] = useState(false)
+  const [checkingPassword, setCheckingPassword] = useState(false)
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
+    setView('landing')
+    setNeedsPasswordChange(false)
+  }
+
+  const checkPasswordChangeRequired = async () => {
+    if (!session) return
+    setCheckingPassword(true)
+    try {
+      const token = (await supabase.auth.getSession()).data.session?.access_token
+      if (token) {
+        const res = await fetch('/api/password-change-required', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+        const data = await res.json()
+        if (res.ok && data.needsPasswordChange) {
+          setNeedsPasswordChange(true)
+          setView('password-change')
+        }
+      }
+    } catch (err) {
+      console.error('Failed to check password change status:', err)
+    } finally {
+      setCheckingPassword(false)
+    }
+  }
+
+  // Check password change requirement when session is established
+  useEffect(() => {
+    if (session && !loadingSession) {
+      checkPasswordChangeRequired()
+    }
+  }, [session, loadingSession])
+
+  const handlePasswordChanged = () => {
+    setNeedsPasswordChange(false)
+    // Refresh session to get updated password_changed_at
+    supabase.auth.getSession().then(({ data: { session: newSession } }) => {
+      if (newSession) {
+        setSession(newSession)
+      }
+    })
+    // Navigate to dashboard based on role - for now go to Dashboard
     setView('landing')
   }
 
@@ -20,6 +69,16 @@ export default function App() {
       <div className="flex min-h-screen items-center justify-center font-sans bg-white dark:bg-zinc-950">
         <p className="text-zinc-500 dark:text-zinc-400 text-lg font-medium">Loading session...</p>
       </div>
+    )
+  }
+
+  // Show password change form if needed
+  if (session && needsPasswordChange) {
+    return (
+      <PasswordChangeForm
+        onSuccess={handlePasswordChanged}
+        onBackToLanding={() => setView('landing')}
+      />
     )
   }
 
@@ -38,8 +97,9 @@ export default function App() {
   }
 
   return (
-    <LoginForm 
-      onBackToLanding={() => setView('landing')} 
+    <LoginForm
+      onBackToLanding={() => setView('landing')}
+      onLoginSuccess={checkPasswordChangeRequired}
     />
   )
 }

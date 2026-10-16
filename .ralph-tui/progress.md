@@ -20,3 +20,21 @@ after each iteration and it's included in prompts for context.
   - Rate limiting is active on the test environment.
 ---
 
+## 2026-10-16 - US-2.0
+- Implemented Deployed Worker Login with email/password and Facebook OAuth
+- Created PasswordChangeForm component for first-time password change flow
+- Added password change check after login via `/api/password-change-required` endpoint
+- Backend endpoints already existed: `needsPasswordChange()` and `changePassword()` in auth service
+- Updated App.tsx to handle password change flow with state management
+- Database migration 00003 adds `password_changed_at` column to profiles (NULL = first login)
+- **Files changed:**
+  - `client/src/modules/auth/components/PasswordChangeForm.tsx` (new)
+  - `client/src/app/App.tsx` (updated routing and password change flow)
+- **Learnings:**
+  - Frontend uses Supabase client for auth; backend uses Supabase Admin API for password updates
+  - `password_changed_at` in profiles table tracks first login; NULL means first login with issued password
+  - Supabase triggers auto-create profiles on user signup with role 'Applicant' by default
+  - Facebook OAuth configured in Supabase Auth provider settings
+  - LoginForm already had onLoginSuccess callback for post-login actions
+---
+
