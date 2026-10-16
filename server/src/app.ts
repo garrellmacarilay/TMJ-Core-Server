@@ -2,6 +2,7 @@ import express, { Request, Response } from 'express'
 import cors from 'cors'
 import { authRouter } from './modules/auth/routes/auth.routes'
 import { applicantRouter } from './modules/applicants/routes/applicant.routes'
+import { workerRouter } from './modules/employees/routes/worker.routes'
 import { errorMiddleware } from './shared/middleware/error.middleware'
 
 export const app = express()
@@ -32,6 +33,9 @@ app.use('/api', authRouter)
 
 // Mount Applicant routes under /api/applicants
 app.use('/api/applicants', applicantRouter)
+
+// Mount Worker routes under /api/worker
+app.use('/api/worker', workerRouter)
 
 // Global Error Handler (must be registered last)
 app.use(errorMiddleware)
