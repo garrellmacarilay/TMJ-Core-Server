@@ -55,6 +55,7 @@
       "client/src/modules/auth/hooks/useSessionTimeout.ts",
       "client/src/modules/employees/api/hr.api.ts",
       "client/src/modules/employees/api/worker.api.ts",
+      "client/src/modules/employees/components/IdCardPreviewModal.tsx",
       "client/src/modules/employees/components/WorkerDashboardView.tsx",
       "client/src/modules/employees/hooks/useHrRecords.ts",
       "client/src/modules/employees/hooks/useWorkerDashboard.ts",
@@ -72,6 +73,7 @@
       "client/src/vite-env.d.ts",
       "client/tailwind.config.js",
       "client/vite.config.ts",
+      "server/scripts/check-id-card-pdf.mjs",
       "server/src/app.ts",
       "server/src/config/supabase.ts",
       "server/src/index.ts",
@@ -83,8 +85,12 @@
       "server/src/modules/auth/routes/auth.routes.ts",
       "server/src/modules/auth/services/auth.service.ts",
       "server/src/modules/employees/controllers/hr.controller.ts",
+      "server/src/modules/employees/controllers/id-card.controller.ts",
       "server/src/modules/employees/controllers/worker.controller.ts",
       "server/src/modules/employees/routes/worker.routes.ts",
+      "server/src/modules/employees/services/id-card.audit.ts",
+      "server/src/modules/employees/services/id-card.renderer.ts",
+      "server/src/modules/employees/services/id-card.service.ts",
       "server/src/modules/employees/services/worker.service.ts",
       "server/src/modules/employees/types/index.ts",
       "server/src/shared/middleware/auth.middleware.ts",
@@ -99,7 +105,8 @@
       "server/src/shared/utils/validation.ts",
       "server/src/shared/utils/zod.ts",
       "server/supabase/migrations/00001_initial_schema.sql",
-      "server/supabase/migrations/00002_applicant_documents.sql"
+      "server/supabase/migrations/00002_applicant_documents.sql",
+      "server/supabase/pending-review/00004_generated_documents_rls.sql"
     ],
     "document": [
       ".beads/README.md",
@@ -117,8 +124,8 @@
     ],
     "video": []
   },
-  "total_files": 108,
-  "total_words": 59258,
+  "total_files": 115,
+  "total_words": 68209,
   "needs_graph": true,
   "warning": null,
   "skipped_sensitive": [
@@ -128,7 +135,7 @@
   "graphifyignore_patterns": 21,
   "git": {
     "source_owner": "git",
-    "source_hash": "76e29fc47d2cc6437b72849beeecf46f390c2d3b",
+    "source_hash": "2af086dd703c25f9eee7ae7e255f8be2e06b618e",
     "branches": [
       "main"
     ],
@@ -141,10 +148,10 @@
     "source": "default-auto",
     "root": ".",
     "git_root": ".",
-    "head": "76e29fc47d2cc6437b72849beeecf46f390c2d3b",
-    "candidate_count": 285,
-    "included_count": 108,
-    "excluded_untracked_count": 8,
+    "head": "2af086dd703c25f9eee7ae7e255f8be2e06b618e",
+    "candidate_count": 301,
+    "included_count": 115,
+    "excluded_untracked_count": 12,
     "excluded_ignored_count": 10937,
     "excluded_sensitive_count": 2,
     "missing_committed_count": 0,

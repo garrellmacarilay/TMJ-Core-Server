@@ -24,6 +24,9 @@ export interface HrProfileSummary {
   first_name: string
   middle_name: string | null
   last_name: string
+  /** profile_status enum ('Active' | 'Inactive' | 'Suspended') — present since
+   *  the US-3.9 master-list change to listDeploymentRecords. */
+  status?: string | null
   facebook_id?: string | null
 }
 
@@ -336,3 +339,184 @@ export async function generateIdCardPdf(
   const match = /filename="([^"]+)"/.exec(disposition)
   return { success: true, blob, filename: match?.[1] }
 }
+
+// ---------------------------------------------------------------------------
+// US-3.6: Certificate of Employment generation
+// ---------------------------------------------------------------------------
+
+export interface CoeData {
+  employee_id: string
+  employee_no: string
+  full_name: string
+  position: string | null
+  department: string | null
+  company_name: string | null
+  date_hired: string | null
+  status: 'Trainee' | 'Regular'
+  contract_period: string | null
+  issued_date: string
+  verification_note: string
+}
+
+/** Fetch the auto-populated COE payload for the live preview. */
+export async function fetchCoePreview(
+  employeeId: string
+): Promise<{ success: boolean; data?: CoeData; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/coe`, { headers })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
+/**
+ * Generate the COE PDF for a worker. The server records the generation event
+ * in the audit trail and the `generated_documents` registry before responding,
+ * so a success means the event is already logged.
+ */
+export async function generateCoePdf(
+  employeeId: string
+): Promise<{ success: boolean; blob?: Blob; filename?: string; error?: string }> {
+  const token = await getAccessToken()
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/coe`, {
+    method: 'POST',
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  })
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`
+    try {
+      const data = await res.json()
+      message = data?.error || data?.message || message
+    } catch {
+      // non-JSON error body
+    }
+    return { success: false, error: message }
+  }
+  const blob = await res.blob()
+  const disposition = res.headers.get('Content-Disposition') || ''
+  const match = /filename="([^"]+)"/.exec(disposition)
+  return { success: true, blob, filename: match?.[1] }
+}
+
+// ---------------------------------------------------------------------------
+// US-3.9: Master List Management
+// ---------------------------------------------------------------------------
+
+export interface EmployeeMasterRow {
+  employee_id: string
+  employee_no: string
+  employment_status: 'Trainee' | 'Regular'
+  profile_status: string | null
+  full_name: string
+  company_id: string | null
+  company_name: string | null
+  position: string | null
+  department: string | null
+  contract_start: string | null
+  contract_end: string | null
+  deployment_status: string | null
+  deployment_count: number
+  hired_at: string | null
+  created_at: string
+}
+
+export type EmployeeSortColumn =
+  | 'employee_no'
+  | 'full_name'
+  | 'company_name'
+  | 'employment_status'
+  | 'contract_end'
+  | 'created_at'
+
+export interface ClientMasterRow {
+  id: string
+  company_name: string
+  manager_name: string | null
+  address: string | null
+  contact_person: string | null
+  contact_number: string | null
+  created_at: string
+  active_workers: number
+  total_workers: number
+}
+
+export type ClientSortColumn =
+  | 'company_name'
+  | 'active_workers'
+  | 'total_workers'
+  | 'created_at'
+
+export interface MasterListResult<T> {
+  data: T[]
+  count: number | null
+}
+
+function buildMasterQuery(base: string, params: Record<string, string | number | undefined>): string {
+  const url = new URL(base, window.location.origin)
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') url.searchParams.set(key, String(value))
+  }
+  return url.toString()
+}
+
+/** Fetch the Employee Master List (US-3.9): every employee + latest deployment,
+ *  server-side sorted/searched. */
+export async function fetchEmployeeMaster(params: {
+  search?: string
+  status?: string
+  company_id?: string
+  sort?: EmployeeSortColumn
+  direction?: 'asc' | 'desc'
+  limit?: number
+  offset?: number
+} = {}): Promise<{ success: boolean; data?: MasterListResult<EmployeeMasterRow>; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(
+    buildMasterQuery(`${API_BASE}/employees/master/employees`, {
+      search: params.search,
+      status: params.status,
+      company_id: params.company_id,
+      sort: params.sort,
+      direction: params.direction,
+      limit: params.limit,
+      offset: params.offset,
+    }),
+    { headers }
+  )
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
+/** Fetch the Client/Factory Master List (US-3.9) with worker rollups. */
+export async function fetchClientMaster(params: {
+  search?: string
+  sort?: ClientSortColumn
+  direction?: 'asc' | 'desc'
+  limit?: number
+  offset?: number
+} = {}): Promise<{ success: boolean; data?: MasterListResult<ClientMasterRow>; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(
+    buildMasterQuery(`${API_BASE}/employees/master/companies`, {
+      search: params.search,
+      sort: params.sort,
+      direction: params.direction,
+      limit: params.limit,
+      offset: params.offset,
+    }),
+    { headers }
+  )
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+

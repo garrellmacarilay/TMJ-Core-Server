@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { WorkerController } from '../controllers/worker.controller'
 import { HrController } from '../controllers/hr.controller'
 import { IdCardController } from '../controllers/id-card.controller'
+import { CoeController } from '../controllers/coe.controller'
 import { authenticate } from '../../../shared/middleware/auth.middleware'
 import { requireRole } from '../../../shared/middleware/role.middleware'
 
@@ -9,6 +10,7 @@ export const workerRouter = Router()
 const controller = new WorkerController()
 const hrController = new HrController()
 const idCardController = new IdCardController()
+const coeController = new CoeController()
 
 // All routes require authentication.
 workerRouter.use(authenticate)
@@ -24,6 +26,9 @@ const hrRoles = ['HR Staff', 'HR Manager', 'Owner']
 
 workerRouter.get('/employees', requireRole(hrRoles), hrController.list)
 workerRouter.get('/employees/reference', requireRole(hrRoles), hrController.reference)
+// US-3.9: Master Lists (literal segments — must precede '/employees/:id').
+workerRouter.get('/employees/master/employees', requireRole(hrRoles), hrController.employeeMasterList)
+workerRouter.get('/employees/master/companies', requireRole(hrRoles), hrController.clientMasterList)
 workerRouter.get('/employees/:id', requireRole(hrRoles), hrController.get)
 workerRouter.post('/employees', requireRole(hrRoles), hrController.create)
 workerRouter.put('/employees/:id', requireRole(hrRoles), hrController.update)
@@ -35,5 +40,9 @@ workerRouter.patch('/employees/:id/requirements/:requirementId', requireRole(hrR
 // printable PDF and records the event in the audit trail.
 workerRouter.get('/employees/:id/id-card', requireRole(hrRoles), idCardController.preview)
 workerRouter.post('/employees/:id/id-card', requireRole(hrRoles), idCardController.generate)
+
+// US-3.6: Certificate of Employment generation.
+workerRouter.get('/employees/:id/coe', requireRole(hrRoles), coeController.preview)
+workerRouter.post('/employees/:id/coe', requireRole(hrRoles), coeController.generate)
 
 export default workerRouter

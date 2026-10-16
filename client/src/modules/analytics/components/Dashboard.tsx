@@ -45,6 +45,7 @@ const navigation = [
   ['Dashboard', dashboardIcon],
   ['Application Review', fileIcon],
   ['Deployment Records', deploymentIcon],
+  ['Master Lists', accountsIcon],
   ['User Accounts', accountsIcon],
   ['Reports', reportsIcon],
 ]

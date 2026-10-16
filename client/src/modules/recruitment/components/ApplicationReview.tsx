@@ -161,11 +161,12 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
           ['Dashboard', dashboardIcon],
           ['Application Review', fileIcon],
           ['Deployment Records', deploymentIcon],
+          ['Master Lists', accountsIcon],
           ['User Accounts', accountsIcon],
           ['Reports', reportsIcon],
-        ].map(([label, icon]) => (
+        ].map(([label, icon], idx) => (
           <button
-            key={label}
+            key={`${label}-${idx}`}
             type="button"
             onClick={() => onNavigate(label)}
             className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Application Review' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}

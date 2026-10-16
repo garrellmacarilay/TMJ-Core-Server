@@ -9,7 +9,12 @@ import {
   updateHrRequirement,
   fetchIdCardPreview,
   generateIdCardPdf,
+  fetchCoePreview,
+  generateCoePdf,
+  fetchEmployeeMaster,
+  fetchClientMaster,
 } from '../api/hr.api'
+import type { EmployeeSortColumn, ClientSortColumn } from '../api/hr.api'
 
 export const HR_RECORDS_QUERY_KEY = ['hr-deployment-records'] as const
 export const HR_RECORD_QUERY_KEY = ['hr-deployment-record'] as const
@@ -168,3 +173,91 @@ export function useGenerateIdCard() {
     },
   })
 }
+
+// ---------------------------------------------------------------------------
+// US-3.6: Certificate of Employment generation
+// ---------------------------------------------------------------------------
+
+export const COE_PREVIEW_QUERY_KEY = ['hr-coe'] as const
+
+/** Fetch the auto-populated COE payload that drives the live preview. */
+export function useCoePreview(employeeId: string | null) {
+  return useQuery({
+    queryKey: [...COE_PREVIEW_QUERY_KEY, employeeId],
+    queryFn: async () => {
+      if (!employeeId) return null
+      const result = await fetchCoePreview(employeeId)
+      if (!result.success || !result.data) {
+        throw new Error(result.error || 'Failed to load COE preview')
+      }
+      return result.data
+    },
+    enabled: !!employeeId,
+    staleTime: 30 * 1000,
+  })
+}
+
+/**
+ * Generate the COE PDF. The server records the audit-trail and registry entries
+ * before responding, so a fulfilled mutation means the generation event is
+ * already logged; the record list/detail refetch picks up the audit entries.
+ */
+export function useGenerateCoe() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (employeeId: string) => generateCoePdf(employeeId),
+    onSuccess: (_data, employeeId) => {
+      // The audit trail shown in the record detail now includes the Generate
+      // event — refresh it.
+      queryClient.invalidateQueries({ queryKey: [...HR_RECORD_QUERY_KEY, employeeId] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// US-3.9: Master List Management
+// ---------------------------------------------------------------------------
+
+export const HR_EMPLOYEE_MASTER_QUERY_KEY = ['hr-employee-master'] as const
+export const HR_CLIENT_MASTER_QUERY_KEY = ['hr-client-master'] as const
+
+/** Employee Master List (US-3.9) with server-side sort/search/filter. */
+export function useEmployeeMaster(params: {
+  search?: string
+  status?: string
+  company_id?: string
+  sort?: EmployeeSortColumn
+  direction?: 'asc' | 'desc'
+} = {}) {
+  return useQuery({
+    queryKey: [...HR_EMPLOYEE_MASTER_QUERY_KEY, params],
+    queryFn: async () => {
+      const result = await fetchEmployeeMaster(params)
+      if (!result.success || !result.data) {
+        throw new Error(result.error || 'Failed to load the employee master list')
+      }
+      return result.data
+    },
+    staleTime: 1 * 60 * 1000,
+  })
+}
+
+/** Client/Factory Master List (US-3.9) with worker rollups. */
+export function useClientMaster(params: {
+  search?: string
+  sort?: ClientSortColumn
+  direction?: 'asc' | 'desc'
+} = {}) {
+  return useQuery({
+    queryKey: [...HR_CLIENT_MASTER_QUERY_KEY, params],
+    queryFn: async () => {
+      const result = await fetchClientMaster(params)
+      if (!result.success || !result.data) {
+        throw new Error(result.error || 'Failed to load the client/factory master list')
+      }
+      return result.data
+    },
+    staleTime: 1 * 60 * 1000,
+  })
+}
+

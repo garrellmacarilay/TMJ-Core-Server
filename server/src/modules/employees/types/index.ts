@@ -19,12 +19,15 @@ export interface EmployeeRecord {
 
 // HR Staff-facing types — US-3.1 Deployment Records CRUD with audit trail
 
-/** Profile fields returned alongside an employee for HR management views. */
+/** Profile fields returned alongside an employee for HR management views.
+ *  `status` is the profile_status enum ('Active' | 'Inactive' | 'Suspended');
+ *  archived workers are 'Inactive' (see archiveDeploymentRecord). */
 export interface HrProfileSummary {
   id: string
   first_name: string
   middle_name: string | null
   last_name: string
+  status?: string | null
   facebook_id?: string | null
 }
 
@@ -168,6 +171,32 @@ export interface GeneratedDocumentRow {
   created_at: string
 }
 
+// ---------------------------------------------------------------------------
+// US-3.6: Certificate of Employment (COE) template generation
+// ---------------------------------------------------------------------------
+
+/** The auto-populated COE payload used to render both the live preview and the
+ *  exported PDF, so what HR previews is exactly what gets printed. */
+export interface CoeData {
+  employee_id: string
+  employee_no: string
+  full_name: string
+  position: string | null
+  department: string | null
+  company_name: string | null
+  /** The hire date shown on the certificate (YYYY-MM-DD), preferring the
+   *  recorded `hired_at` and falling back to the deployment contract start. */
+  date_hired: string | null
+  /** Employment status as recorded on the validated deployment record. */
+  status: 'Trainee' | 'Regular'
+  /** Contract period shown under the employment details. */
+  contract_period: string | null
+  /** Issue date of the certificate (YYYY-MM-DD). */
+  issued_date: string
+  /** Agency-wide verification note. */
+  verification_note: string
+}
+
 export interface PersonalInformation {
   id: string
   profile_id: string
@@ -279,4 +308,68 @@ export interface WorkerDashboardData {
   deployment: Deployment | null
   requirements: EmployeeRequirement[]
   notifications: WorkerNotification[]
+}
+
+// ---------------------------------------------------------------------------
+// US-3.9: Master List Management
+// ---------------------------------------------------------------------------
+
+/** One row of the Employee Master List: the employee identity plus their most
+ *  recent deployment assignment. Derived fields (deployment_count, raw
+ *  deployment dates) feed sorting and the "Assignments" count column. */
+export interface HrEmployeeMasterRow {
+  employee_id: string
+  employee_no: string
+  employment_status: 'Trainee' | 'Regular'
+  profile_status: string | null
+  full_name: string
+  company_id: string | null
+  company_name: string | null
+  position: string | null
+  department: string | null
+  contract_start: string | null
+  contract_end: string | null
+  deployment_status: string | null
+  deployment_count: number
+  hired_at: string | null
+  created_at: string
+}
+
+/** Sortable columns for the Employee Master List. Kept server-side so the
+ *  sort is authoritative (DB collation, index-backed) rather than a UI sort
+ *  over a single 50-row page. */
+export type HrEmployeeSortColumn =
+  | 'employee_no'
+  | 'full_name'
+  | 'company_name'
+  | 'employment_status'
+  | 'contract_end'
+  | 'created_at'
+
+export type HrSortDirection = 'asc' | 'desc'
+
+/** One row of the Client/Factory Master List, with worker-count rollups
+ *  derived from the `deployment` table. */
+export interface HrClientMasterRow {
+  id: string
+  company_name: string
+  manager_name: string | null
+  address: string | null
+  contact_person: string | null
+  contact_number: string | null
+  created_at: string
+  active_workers: number
+  total_workers: number
+}
+
+export type HrClientSortColumn =
+  | 'company_name'
+  | 'active_workers'
+  | 'total_workers'
+  | 'created_at'
+
+/** Result shape for the master-list endpoints. */
+export interface HrMasterListResult<T> {
+  data: T[]
+  count: number | null
 }

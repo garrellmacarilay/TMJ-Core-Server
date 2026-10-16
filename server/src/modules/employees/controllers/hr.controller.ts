@@ -3,6 +3,38 @@ import { WorkerService } from '../services/worker.service'
 import { AuthenticatedRequest, sendSuccess, sendError } from '../../../shared/utils/http'
 import { writeAuditLog, getRequestIp } from '../../../shared/utils/audit'
 import { requireRole } from '../../../shared/middleware/role.middleware'
+import type {
+  HrEmployeeSortColumn,
+  HrClientSortColumn,
+  HrSortDirection,
+} from '../types'
+
+const EMPLOYEE_SORT_COLUMNS: HrEmployeeSortColumn[] = [
+  'employee_no',
+  'full_name',
+  'company_name',
+  'employment_status',
+  'contract_end',
+  'created_at',
+]
+
+const CLIENT_SORT_COLUMNS: HrClientSortColumn[] = [
+  'company_name',
+  'active_workers',
+  'total_workers',
+  'created_at',
+]
+
+function parseSort<T extends string>(value: unknown, allowed: T[], fallback: T): T {
+  return typeof value === 'string' && (allowed as string[]).includes(value) ? (value as T) : fallback
+}
+
+/** Parse the sort direction, rejecting unknown values so client bugs surface
+ *  as a 400 instead of silently running the default sort. */
+function parseDirection(value: unknown): HrSortDirection | null {
+  if (value === undefined || value === '') return 'asc'
+  return value === 'asc' || value === 'desc' ? value : null
+}
 
 export class HrController {
   private workerService = new WorkerService()
@@ -56,6 +88,64 @@ export class HrController {
     try {
       const ref = await this.workerService.getDeploymentReference(req.accessToken!)
       sendSuccess(res, ref)
+    } catch (err) {
+      next(err)
+    }
+  }
+
+  /**
+   * GET /api/employees/master/employees
+   * US-3.9 Employee Master List: every employee with their latest deployment,
+   * server-side sorting (allow-listed columns), search, and profile-status
+   * filtering. Read-only — a listing, so no audit row is written (consistent
+   * with the other list endpoints).
+   */
+  employeeMasterList = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { search, status, company_id: companyParam, sort, direction, limit, offset } = req.query as Record<string, string>
+      const parsedDirection = parseDirection(direction)
+      if (!parsedDirection) {
+        sendError(res, `Invalid direction '${direction}'. Use 'asc' or 'desc'.`, 400)
+        return
+      }
+      const result = await this.workerService.listEmployeeMaster({
+        accessToken: req.accessToken!,
+        search: search || undefined,
+        status: status || undefined,
+        company_id: companyParam || undefined,
+        sort: parseSort(sort, EMPLOYEE_SORT_COLUMNS, 'employee_no'),
+        direction: parsedDirection,
+        limit: limit ? Number(limit) : 1000,
+        offset: offset ? Number(offset) : 0,
+      })
+      sendSuccess(res, result)
+    } catch (err) {
+      next(err)
+    }
+  }
+
+  /**
+   * GET /api/employees/master/companies
+   * US-3.9 Client/Factory Master List: all client companies with active/total
+   * deployment rollups, search, and sorting.
+   */
+  clientMasterList = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { search, sort, direction, limit, offset } = req.query as Record<string, string>
+      const parsedDirection = parseDirection(direction)
+      if (!parsedDirection) {
+        sendError(res, `Invalid direction '${direction}'. Use 'asc' or 'desc'.`, 400)
+        return
+      }
+      const result = await this.workerService.listClientMaster({
+        accessToken: req.accessToken!,
+        search: search || undefined,
+        sort: parseSort(sort, CLIENT_SORT_COLUMNS, 'company_name'),
+        direction: parsedDirection,
+        limit: limit ? Number(limit) : 1000,
+        offset: offset ? Number(offset) : 0,
+      })
+      sendSuccess(res, result)
     } catch (err) {
       next(err)
     }

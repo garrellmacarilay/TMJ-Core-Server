@@ -14,6 +14,7 @@ import type { HrDeploymentRecordWithRequirements, HrReferenceData, HrDeploymentD
 import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
 import IdCardPreviewModal from '@/modules/employees/components/IdCardPreviewModal'
+import CoePreviewModal from '@/modules/employees/components/CoePreviewModal'
 
 const logoImage = 'https://www.figma.com/api/mcp/asset/1f77b323-20f9-4221-bc21-b5e02b7b90cf.png'
 const profileImage = 'https://www.figma.com/api/mcp/asset/1ad393ed-8ca8-4a2e-b0f4-56d2188f589e.png'
@@ -161,11 +162,12 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
           {[
             ['Dashboard', dashboardIcon],
             ['Deployment Records', deploymentIcon],
+            ['Master Lists', accountsIcon],
             ['User Accounts', accountsIcon],
             ['Reports', reportsIcon]
-          ].map(([label, icon]) => (
+          ].map(([label, icon], idx) => (
             <button
-              key={label}
+              key={`${label}-${idx}`}
               type="button"
               onClick={() => onNavigate(label)}
               className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
@@ -492,6 +494,7 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
 }) {
   const [statusFilter, setStatusFilter] = useState('')
   const [showIdCardModal, setShowIdCardModal] = useState(false)
+  const [showCoeModal, setShowCoeModal] = useState(false)
   const updateReqMutation = useUpdateHrRequirement()
 
   if (isError) {
@@ -515,8 +518,8 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
           {!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
         </div>
         <nav className="flex flex-col gap-1" aria-label="Main navigation">
-          {[['Dashboard', dashboardIcon], ['Deployment Records', deploymentIcon], ['User Accounts', accountsIcon], ['Reports', reportsIcon]].map(([label, icon]) => (
-            <button key={label} type="button" onClick={() => onNavigate(label)} className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}>
+          {[['Dashboard', dashboardIcon], ['Deployment Records', deploymentIcon], ['Master Lists', accountsIcon], ['User Accounts', accountsIcon], ['Reports', reportsIcon]].map(([label, icon], idx) => (
+            <button key={`${label}-${idx}`} type="button" onClick={() => onNavigate(label)} className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}>
               <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
               {!collapsed && <span className="whitespace-nowrap text-sm font-medium">{label}</span>}
             </button>
@@ -606,6 +609,14 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
                 >
                   Generate {record.employment_status} ID
                 </button>
+                {/* US-3.6: Certificate of Employment generation */}
+                <button
+                  type="button"
+                  onClick={() => setShowCoeModal(true)}
+                  className="mt-2 h-10 w-full rounded-lg border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0d0d0d] hover:bg-[#f8f8f8]"
+                >
+                  Generate Certificate of Employment
+                </button>
               </section>
 
               <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
@@ -628,6 +639,11 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
         open={showIdCardModal}
         employeeId={record.employee_id}
         onClose={() => setShowIdCardModal(false)}
+      />
+      <CoePreviewModal
+        open={showCoeModal}
+        employeeId={record.employee_id}
+        onClose={() => setShowCoeModal(false)}
       />
     </div>
   )

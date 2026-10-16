@@ -11,9 +11,25 @@ import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
 import DeploymentRecords from '@/modules/analytics/components/DeploymentRecords'
 import ApplicationReview from '@/modules/recruitment/components/ApplicationReview'
+import MasterList from '@/modules/employees/components/MasterList'
 import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardView'
 
-type View = 'landing' | 'login' | 'deployment-records' | 'application-review' | 'password-change'
+type View = 'landing' | 'login' | 'deployment-records' | 'application-review' | 'master-lists' | 'password-change'
+
+/** Map a sidebar page label to the corresponding app view (US-3.9 adds
+ *  'Master Lists'; unknown labels fall back to the landing/dashboard). */
+function pageToView(page: string): View {
+  switch (page) {
+    case 'Deployment Records':
+      return 'deployment-records'
+    case 'Application Review':
+      return 'application-review'
+    case 'Master Lists':
+      return 'master-lists'
+    default:
+      return 'landing'
+  }
+}
 
 /**
  * Roles permitted to operate the HR / admin portal.
@@ -111,12 +127,17 @@ export default function App() {
     const isEmployee = role === 'Employee'
 
     if (view === 'deployment-records') {
-      return <DeploymentRecords user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Deployment Records' ? 'deployment-records' : page === 'Application Review' ? 'application-review' : 'landing')} />
+      return <DeploymentRecords user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
     }
 
     // US-3.4: HR Staff application review (approve / reject submitted applications)
     if (view === 'application-review') {
-      return <ApplicationReview user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Deployment Records' ? 'deployment-records' : page === 'Application Review' ? 'application-review' : 'landing')} />
+      return <ApplicationReview user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
+    }
+
+    // US-3.9: centralized Employee / Client-Factory master lists
+    if (view === 'master-lists') {
+      return <MasterList user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
     }
 
     // Deployed Worker Dashboard (Employee role) - shows compliance checklist, deployment, and profile
@@ -131,9 +152,7 @@ export default function App() {
           <Dashboard
             user={session.user}
             onLogout={handleLogout}
-            onNavigate={(page) =>
-              setView(page === 'Deployment Records' ? 'deployment-records' : page === 'Application Review' ? 'application-review' : 'landing')
-            }
+            onNavigate={(page) => setView(pageToView(page))}
           />
           <SessionTimeoutWarning
             open={showWarning}

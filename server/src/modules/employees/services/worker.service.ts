@@ -15,8 +15,27 @@ import type {
   Position,
   ReferenceRequirement,
   HrRequirementStatus,
+  HrEmployeeMasterRow,
+  HrEmployeeSortColumn,
+  HrClientMasterRow,
+  HrClientSortColumn,
+  HrSortDirection,
+  HrMasterListResult,
 } from '../types'
 import { writeAuditLog } from '../../../shared/utils/audit'
+
+/**
+ * Sanitize a user-supplied search term for interpolation into a PostgREST
+ * `.or()` filter string. The filter grammar treats `,` as a clause separator,
+ * `(` `)` as grouping, and `\` as an escape — a raw value containing any of
+ * these could terminate or restructure the expression (filter injection).
+ * They carry no meaning in a name/employee-no search, so they are stripped
+ * rather than escaped. `%` and `_` remain as LIKE wildcards (documented
+ * PostgREST behaviour).
+ */
+export function sanitizeOrFilterValue(value: string): string {
+  return value.replace(/[,()\\]/g, '')
+}
 
 export class WorkerService {
   /**
@@ -230,19 +249,23 @@ export class WorkerService {
     const { search, status, company_id, limit = 50, offset = 0 } = params
 
     // Build the base query with the employee + profile + deployment + company
-    // joins that the management view needs.
+    // joins that the management view needs. `deployment!left` so employees
+    // without any deployment row still appear (master-list completeness —
+    // US-3.9 wants the list of ALL employees); the latest deployment is
+    // resolved in the mapping below.
     let query = client.from('employees').select(
       `id, profile_id, employee_no, employment_status, atm_account_no, hired_at, created_at, updated_at, position_id, applicant_id,
-       profiles!inner(first_name, middle_name, last_name),
-       deployment!inner(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
+       profiles!inner(first_name, middle_name, last_name, status),
+       deployment!left(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
        employee_requirements(status)`,
       { count: 'exact' }
     )
 
     // Search: match name (profile), employee number, or department.
     if (search) {
+      const safeSearch = sanitizeOrFilterValue(search)
       query = query.or(
-        `profiles.first_name.ilike.%${search}%,profiles.middle_name.ilike.%${search}%,profiles.last_name.ilike.%${search}%,employee_no.ilike.%${search}%,deployment.department.ilike.%${search}%,deployment.position.ilike.%${search}%`
+        `profiles.first_name.ilike.%${safeSearch}%,profiles.middle_name.ilike.%${safeSearch}%,profiles.last_name.ilike.%${safeSearch}%,employee_no.ilike.%${safeSearch}%,deployment.department.ilike.%${safeSearch}%,deployment.position.ilike.%${safeSearch}%`
       )
     }
 
@@ -254,7 +277,13 @@ export class WorkerService {
       query = query.eq('deployment.company_id', company_id)
     }
 
-    query = query.order('created_at', { ascending: false }).range(offset, offset + limit - 1)
+    query = query
+      .order('created_at', { ascending: false })
+      // Embed ordering: latest deployment first so `deployments[0]` is the
+      // current assignment (verified against live PostgREST — dotted-path
+      // order() fails with PGRST100, the foreignTable variant is required).
+      .order('created_at', { foreignTable: 'deployment', ascending: false })
+      .range(offset, offset + limit - 1)
 
     const { data, error, count } = await query
 
@@ -264,7 +293,10 @@ export class WorkerService {
 
     const formatted = (data || []).map((row: any) => {
       const profile = row.profiles
-      const deployment = (row.deployment || [])[0]
+      // Latest deployment by created_at (ties fall back to the later contract
+      // start) — the embed arrives pre-sorted by the query's order clause.
+      const deployments: any[] = row.deployment || []
+      const deployment = deployments[0]
       const reqs = row.employee_requirements || []
       const verified = reqs.filter((r: any) => r.status === 'Verified').length
       const expired = reqs.filter((r: any) => r.status === 'Expired').length
@@ -279,9 +311,10 @@ export class WorkerService {
               first_name: profile.first_name,
               middle_name: profile.middle_name,
               last_name: profile.last_name,
+              status: profile.status ?? null,
             }
           : null,
-        company_id: deployment?.company_id ?? row.deployment?.company_id,
+        company_id: deployment?.company_id ?? null,
         company_name: deployment?.company?.company_name || null,
         position: deployment?.position || null,
         department: deployment?.department || null,
@@ -648,5 +681,222 @@ export class WorkerService {
       .eq('requirement_id', requirementId)
 
     if (error) throw new Error(error.message)
+  }
+
+  // ---------------------------------------------------------------------------
+  // US-3.9: Master List Management
+  // ---------------------------------------------------------------------------
+
+  /** Allowed Employee Master List sort columns mapped to PostgREST targets.
+   *  An allow-list (not raw string interpolation) keeps the `order()` target
+   *  injection-safe. Nulls sort last regardless of direction (nullsFirst:
+   *  false) so workers without a deployment don't lead the list. */
+  private static readonly EMPLOYEE_SORT_MAP: Record<HrEmployeeSortColumn, { column: string; foreignTable?: string }> = {
+    employee_no: { column: 'employee_no' },
+    full_name: { column: 'last_name', foreignTable: 'profiles' },
+    company_name: { column: 'company_name', foreignTable: 'deployment.client_companies' },
+    employment_status: { column: 'employment_status' },
+    contract_end: { column: 'contract_end', foreignTable: 'deployment' },
+    created_at: { column: 'created_at' },
+  }
+
+  /** Employee Master List (US-3.9): every employee with their most recent
+   *  deployment assignment.
+   *
+   *  Distinct from `listDeploymentRecords` (US-3.1): that view is the
+   *  operations workflow (compliance progress, filters, CRUD); this is the
+   *  authoritative roster — includes never-deployed employees, supports
+   *  server-side sorting, and reports the archived (Inactive-profile) count
+   *  separately so the archived segment stays visible without mixing into the
+   *  active list.
+   */
+  async listEmployeeMaster(params: {
+    accessToken: string
+    search?: string
+    status?: string
+    company_id?: string
+    sort?: HrEmployeeSortColumn
+    direction?: HrSortDirection
+    limit?: number
+    offset?: number
+  }): Promise<HrMasterListResult<HrEmployeeMasterRow>> {
+    const client = this.hrClient(params.accessToken)
+
+    const {
+      search,
+      status,
+      company_id,
+      sort = 'employee_no',
+      direction = 'asc',
+      limit = 1000,
+      offset = 0,
+    } = params
+
+    const sortSpec = WorkerService.EMPLOYEE_SORT_MAP[sort] ?? WorkerService.EMPLOYEE_SORT_MAP.employee_no
+
+    // Search across first/middle/last name + employee_no. `or()` on the
+    // employees query cannot reference embedded profile columns (PGRST100 —
+    // verified against the live API), so matching profile ids are resolved in
+    // a first query against `profiles` (own columns — or() works there) and
+    // folded in via `profile_id.in.(...)`. The match cap keeps the URL within
+    // header limits (~200 UUIDs ≈ 7 KB).
+    const safeSearch = search ? sanitizeOrFilterValue(search) : ''
+    let profileIdFilter: string | null = null
+    if (safeSearch) {
+      const { data: matched, error: searchError } = await client
+        .from('profiles')
+        .select('id')
+        .or(`first_name.ilike.%${safeSearch}%,middle_name.ilike.%${safeSearch}%,last_name.ilike.%${safeSearch}%`)
+        .limit(200)
+      if (searchError) {
+        throw new Error(searchError.message)
+      }
+      const ids = (matched || []).map((p: { id: string }) => p.id)
+      profileIdFilter = ids.length > 0 ? `profile_id.in.(${ids.join(',')})` : null
+    }
+
+    let query = client.from('employees').select(
+      `id, profile_id, employee_no, employment_status, hired_at, created_at,
+       profiles!inner(first_name, middle_name, last_name, status),
+       deployment!left(company_id, position, department, contract_start, contract_end, status, created_at, company:client_companies(company_name))`,
+      { count: 'exact' }
+    )
+
+    if (safeSearch) {
+      query = query.or(
+        profileIdFilter
+          ? `employee_no.ilike.%${safeSearch}%,${profileIdFilter}`
+          : `employee_no.ilike.%${safeSearch}%`
+      )
+    }
+
+    // status matches the profile_status enum (Active/Inactive/Suspended) —
+    // the master list is the roster, so archived (Inactive) workers are
+    // included, not hidden.
+    if (status) {
+      query = query.eq('profiles.status', status)
+    }
+
+    if (company_id) {
+      query = query.eq('deployment.company_id', company_id)
+    }
+
+    query = query
+      .order(sortSpec.column, {
+        foreignTable: sortSpec.foreignTable as string | undefined,
+        ascending: direction === 'asc',
+        nullsFirst: false,
+      })
+      // Deterministic tiebreaker: employee_no is unique per roster.
+      .order('employee_no', { ascending: direction === 'asc' })
+      .range(offset, offset + limit - 1)
+
+    const { data, error, count } = await query
+
+    if (error) {
+      throw new Error(error.message)
+    }
+
+    const formatted = (data || []).map((row: any) => {
+      const deployments: any[] = row.deployment || []
+      const deployment = deployments[0]
+      const profile = row.profiles
+      const fullName = [profile?.first_name, profile?.middle_name, profile?.last_name]
+        .filter((part: string | null | undefined): part is string => Boolean(part && part.trim()))
+        .join(' ')
+      return {
+        employee_id: row.id,
+        employee_no: row.employee_no,
+        employment_status: row.employment_status,
+        profile_status: profile?.status ?? null,
+        full_name: fullName || 'Unnamed Worker',
+        company_id: deployment?.company_id ?? null,
+        company_name: deployment?.company?.company_name ?? null,
+        position: deployment?.position ?? null,
+        department: deployment?.department ?? null,
+        contract_start: deployment?.contract_start ?? null,
+        contract_end: deployment?.contract_end ?? null,
+        deployment_status: deployment?.status ?? null,
+        deployment_count: deployments.length,
+        hired_at: row.hired_at ?? null,
+        created_at: row.created_at,
+      } as HrEmployeeMasterRow
+    })
+
+    return { data: formatted, count }
+  }
+
+  /** Client/Factory Master List (US-3.9): all client companies with worker
+   *  rollups derived from `deployment` (embed is scoped under RLS so counts
+   *  only include workers the HR caller may read — all of them, for HR roles).
+   *
+   *  Counts are computed in JS from the embedded rows; a PostgREST aggregate
+   *  (count()) over an embed is not available on this api version. When the
+   *  requested sort is a computed count, the whole (small reference) table is
+   *  fetched before paging so the sort covers every row, not just the page. */
+  async listClientMaster(params: {
+    accessToken: string
+    search?: string
+    sort?: HrClientSortColumn
+    direction?: HrSortDirection
+    limit?: number
+    offset?: number
+  }): Promise<HrMasterListResult<HrClientMasterRow>> {
+    const client = this.hrClient(params.accessToken)
+
+    const { search, sort = 'company_name', direction = 'asc', limit = 1000, offset = 0 } = params
+
+    // Count-based sorts are computed in JS after mapping (aggregate sorts are
+    // not expressible in PostgREST order()), so they need the full table
+    // first; column sorts can page in SQL directly.
+    const countSort = sort === 'active_workers' || sort === 'total_workers'
+
+    let query = client
+      .from('client_companies')
+      .select(
+        `id, company_name, manager_name, address, contact_person, contact_number, created_at,
+         deployment(employee_id, status)`,
+        { count: 'exact' }
+      )
+
+    if (countSort) {
+      // Full fetch for the JS sort; paging is applied to the mapped rows below.
+      query = query.order('company_name', { ascending: true }).range(0, 9999)
+    } else {
+      query = query.order('company_name', { ascending: direction === 'asc' }).range(offset, offset + limit - 1)
+    }
+
+    if (search) {
+      query = query.ilike('company_name', `%${search}%`)
+    }
+
+    const { data, error, count } = await query
+
+    if (error) {
+      throw new Error(error.message)
+    }
+
+    const rows: HrClientMasterRow[] = (data || []).map((row: any) => {
+      const deployments: any[] = row.deployment || []
+      const active = deployments.filter((d: any) => d.status !== 'Ended').length
+      return {
+        id: row.id,
+        company_name: row.company_name,
+        manager_name: row.manager_name ?? null,
+        address: row.address ?? null,
+        contact_person: row.contact_person ?? null,
+        contact_number: row.contact_number ?? null,
+        created_at: row.created_at,
+        active_workers: active,
+        total_workers: deployments.length,
+      }
+    })
+
+    if (countSort) {
+      rows.sort((a, b) => (direction === 'asc' ? a[sort] - b[sort] : b[sort] - a[sort]))
+      return { data: rows.slice(offset, offset + limit), count }
+    }
+
+    return { data: rows, count }
   }
 }
