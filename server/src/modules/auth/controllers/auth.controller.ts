@@ -3,6 +3,7 @@ import { AuthService } from '../services/auth.service'
 import { authenticate, AuthenticatedRequest } from '../../../shared/middleware/auth.middleware'
 import { supabase } from '../../../config/supabase'
 import { HR_ROLES } from '../../../shared/middleware/role.middleware'
+import { writeAuditLog, getRequestIp } from '../../../shared/utils/audit'
 
 export class AuthController {
   private authService = new AuthService()
@@ -38,6 +39,11 @@ export class AuthController {
    * Validate that the authenticated user has an HR operational role
    * (HR Staff, HR Manager, or Owner). Used by the admin portal to confirm
    * access-control scope on every page load / heartbeat.
+   *
+   * This endpoint serves as the login session audit point for HR Manager/Admin:
+   * when an admin successfully authenticates and their role is validated,
+   * we log this privilege verification event to the audit trail with 'Login'
+   * action, satisfying the "Audit login sessions" acceptance criterion.
    */
   validateHrRole = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -60,6 +66,25 @@ export class AuthController {
 
       const roleName = (profile as any).roles?.name as string | null
       const authorized = roleName && HR_ROLES.includes(roleName as any)
+
+      // Audit login sessions (US-4.0 AC3). The credential check itself is
+      // performed by Supabase Auth (signInWithPassword) before this endpoint
+      // is ever reached — by the time we validate privileges the session is
+      // already established, so this audit write is deliberately best-effort:
+      // a failed audit row must not be able to roll back or block a login
+      // that Supabase has already committed.
+      if (authorized) {
+        writeAuditLog({
+          profileId: userId,
+          module: 'auth',
+          action: 'Login',
+          newValues: { role: roleName, user_id: userId },
+          ipAddress: getRequestIp(req),
+          accessToken: req.accessToken,
+        }).catch((err) => {
+          console.error('[auth] login-session audit write failed (non-fatal):', err)
+        })
+      }
 
       res.json({
         success: true,

@@ -76,6 +76,7 @@
       "client/src/vite-env.d.ts",
       "client/tailwind.config.js",
       "client/vite.config.ts",
+      "server/scripts/check-data-integrity.mjs",
       "server/scripts/check-id-card-pdf.mjs",
       "server/scripts/check-master-list.mjs",
       "server/src/app.ts",
@@ -114,7 +115,8 @@
       "server/src/shared/utils/zod.ts",
       "server/supabase/migrations/00001_initial_schema.sql",
       "server/supabase/migrations/00002_applicant_documents.sql",
-      "server/supabase/pending-review/00004_generated_documents_rls.sql"
+      "server/supabase/pending-review/00004_generated_documents_rls.sql",
+      "server/supabase/pending-review/00005_no_hard_delete_records.sql"
     ],
     "document": [
       ".beads/README.md",
@@ -132,8 +134,8 @@
     ],
     "video": []
   },
-  "total_files": 123,
-  "total_words": 75340,
+  "total_files": 125,
+  "total_words": 78926,
   "needs_graph": true,
   "warning": null,
   "skipped_sensitive": [
@@ -143,7 +145,7 @@
   "graphifyignore_patterns": 21,
   "git": {
     "source_owner": "git",
-    "source_hash": "14008c823fa36484b8311bbb841de79ea8c22deb",
+    "source_hash": "9425628aae4887055d85c4a7b448612c0a823292",
     "branches": [
       "main"
     ],
@@ -156,10 +158,10 @@
     "source": "default-auto",
     "root": ".",
     "git_root": ".",
-    "head": "14008c823fa36484b8311bbb841de79ea8c22deb",
-    "candidate_count": 330,
-    "included_count": 123,
-    "excluded_untracked_count": 3,
+    "head": "9425628aae4887055d85c4a7b448612c0a823292",
+    "candidate_count": 347,
+    "included_count": 125,
+    "excluded_untracked_count": 5,
     "excluded_ignored_count": 10937,
     "excluded_sensitive_count": 2,
     "missing_committed_count": 0,

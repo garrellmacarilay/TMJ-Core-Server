@@ -44,8 +44,8 @@
     "hash": "cec7bc1b677b9baf59fdaa91bc9d99d9"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/app/App.tsx": {
-    "mtime": 1792135573808.6074,
-    "hash": "2100c42a939f910a9d151d5c04caf4ee"
+    "mtime": 1792144333694.5835,
+    "hash": "a083372dd5eaca2ff0ddeb2a3cb1cbce"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/app/providers.tsx": {
     "mtime": 1787545943357.0437,
@@ -152,8 +152,8 @@
     "hash": "d050b6b8dd9581fbda00a9b5b7b6d554"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/auth/controllers/auth.controller.ts": {
-    "mtime": 1792123119171.9648,
-    "hash": "050f52d57e26974ea86e4ec43cce9321"
+    "mtime": 1792143693263.8801,
+    "hash": "c9f14d88e4d03106b5dc170a6293c2d7"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/auth/routes/auth.routes.ts": {
     "mtime": 1792123119171.9648,
@@ -372,12 +372,12 @@
     "hash": "7461def5202f46d8332e85461bd82cbe"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/.graphify/GRAPH_REPORT.md": {
-    "mtime": 1792135843984.6392,
-    "hash": "6ca81eaac780ad6fd8531baa77bdc33f"
+    "mtime": 1792143756169.6633,
+    "hash": "9e14967a15c30e3ec3bb7be0d9b68699"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/.ralph-tui/progress.md": {
-    "mtime": 1792136444960.29,
-    "hash": "27462658738ea9845ea2bc5b7512245d"
+    "mtime": 1792144704148.9766,
+    "hash": "dbac5496d5847d797fcd0b355872c76e"
   },
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/.ralph-tui/reports/sequential-summary-3d94aa8b-2f1f-4d2b-967c-a4b1f1fca5dd-2026-10-13T11-03-45-208Z.txt": {
     "mtime": 1791889425205.837,
@@ -490,5 +490,13 @@
   "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/src/modules/employees/services/coe.service.ts": {
     "mtime": 1792134247802.928,
     "hash": "60ed7bdcae091e3e3645ce07f7ceab4b"
+  },
+  "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts/check-data-integrity.mjs": {
+    "mtime": 1792139380679.323,
+    "hash": "5db47f8b01c2162e292086945a3b0dfd"
+  },
+  "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/supabase/pending-review/00005_no_hard_delete_records.sql": {
+    "mtime": 1792139295729.5642,
+    "hash": "d23426d73f72761812e8566f49595133"
   }
 }

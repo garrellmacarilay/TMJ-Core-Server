@@ -1,0 +1,495 @@
+# Iteration 24 Log
+
+## Metadata
+
+- **Task ID**: US-3.11
+- **Task Title**: Data Integrity & Record Immutability
+- **Description**: As an HR Staff member, I want updates without hard deletes to preserve historical audit data.
+- **Status**: completed
+- **Task Completed**: Yes
+- **Promise Detected**: Yes
+- **Started At**: 2026-10-16T07:42:39.000Z
+- **Ended At**: 2026-10-16T08:44:48.347Z
+- **Duration**: 1h 2m 9s
+- **Input Tokens**: 57674178
+- **Output Tokens**: 143751
+- **Total Tokens**: 58697016
+- **Agent**: claude
+- **Model**: auto
+- **Sandbox Mode**: auto
+- **Sandbox Network**: Enabled
+--- RAW OUTPUT ---
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\TASKS.md[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Check git state $ git log --oneline -5 && echo "---" && git status --short | head -20
+[94m[Bash][0m List employee module files $ ls server/src/modules/employees/ && echo "---" && ls client/src/modules/employees/ 2>/dev/null && ec...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\audit.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\workers\employees\controllers\hr.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\workers\employees\routes\worker.routes.ts[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m List server src directories $ find server/src -maxdepth 3 -type d | sort
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\workers\employees\controllers\hr.controller.ts[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m List employee module files $ ls server/src/modules/employees/controllers/ server/src/modules/employees/routes/ server/src/modules...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src/modules\employees/controllers\hr.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src/modules\employees\routes\worker.routes.ts[0m
+[94m[Bash][0m List audit-logs module and migrations $ ls server/src/modules/audit-logs/controllers/ server/src/modules/audit-logs/routes/ server/src/modul...
+[94m[Bash][0m List client employee module $ ls client/src/modules/employees/components/ client/src/modules/employees/hooks/ client/src/modules/e...
+[94m[Bash][0m Read initial schema migration $ cat server/supabase/migrations/00001_initial_schema.sql
+[94m[Bash][0m List tables in migration $ grep -n "CREATE TABLE" server/supabase/migrations/00001_initial_schema.sql
+[94m[Bash][0m Read employees, deployment, logs table schema $ 304,400p' server/supabase/migrations/00001_initial_schema.sql
+[94m[Grep][0m [95mserver/src/modules/employees[0m pattern: [96mdelete|DELETE[0m
+[94m[Grep][0m [95mserver/src[0m pattern: [96marchive|Archive|hardDelete|hard_delete[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src/modules\employees\types\index.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\workers\employees\components\DeploymentRecords.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Find deployment records UI files $ find client/src/modules/analytics -type f | head -30
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\workers\employees\components\DeploymentRecords.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Find record UI files $ ls client/src/modules/analytics/components/
+[94m[Bash][0m Check file sizes $ ls server/src/modules/employees/types/
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\workers\employees\components\DeploymentRecords.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Locate canonical files $ ls client/src/modules/
+[94m[Bash][0m List canonical employees dir $ ls client/src/employees/ client/src/employees/components/ client/src/employees/hooks/ client/src/emp...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\workers\employees\components\DeploymentRecords.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: Exit code 2
+client/src/employees/:
+api/
+hooks/
+types/
+
+client/src/employees/api/:
+worker.api.ts
+
+client/src/employees/hooks/:
+useRole.ts
+useWorkerDashboard.ts][0m
+[94m[Bash][0m List modules employees tree $ ls -la client/src/modules/employees/ client/src/modules/employees/components/ client/src/modules/emp...
+[94m[Bash][0m Check which employees path is imported $ grep -rn "modules/employees" client/src/app/App.tsx client/src/modules/ 2>/dev/null | head -30
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\workers\employees\components\DeploymentRecords.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\workers\employees\components\DeploymentRecords.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client/src/modules/analytics/components/DeploymentRecords.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\workers\employees\types\index.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\workers\employees\api\hr.api.ts[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Verify canonical file paths $ find client/src -name "hr.api.ts" -o -name "useHrRecords.ts" 2>/dev/null
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\workers\employees\types\index.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\workers\employees\api\hr.api.ts[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\workers\employees\types\index.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\workers\employees\api\hr.api.ts[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Read employee types $ cat server/src/modules/employees/types/index.ts
+[94m[Bash][0m Read hr API client $ cat client/src/modules/employees/api/hr.api.ts
+[94m[Bash][0m Search for any hard delete operations $ grep -rn "hardDelete\|hard_delete\|hard delete\|DELETE FROM\|\\.delete(" server/src/modules/ client/...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\workers\employees\services\worker.service.ts[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Read create deployment with rollback delete $ sed -n '493,560p' server/src/modules/employees/services/worker.service.ts
+[94m[Bash][0m Read archive deployment method $ sed -n '610,650p' server/src/modules/employees/services/worker.service.ts
+[94m[Bash][0m Search audit log and archive view $ grep -rn "profile.*status\|status.*Inactive" server/src/modules/employees/ client/src/modules/analyt...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\workers\employees\components\DeploymentRecords.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Check DeploymentRecords component for archive logic $ grep -n "archive\|Archive\|archived\|hardDelete\|hard delete\|DELETE" client/src/modules/analytics/c...
+[94m[Bash][0m Find if archive view exists $ grep -n "View Archived\|archived\|ArchiveView\|archive" client/src/modules/analytics/components/Depl...
+[94m[Bash][0m Read view archived button $ sed -n '200,210p' client/src/modules/analytics/components/DeploymentRecords.tsx
+[94m[Bash][0m Search for archive view implementation $ grep -rn "ArchiveView" client/src/
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m
+[94m[Bash][0m Find tasks file $ find . -name "TASKS.md" -o -name "tasks.md" 2>/dev/null | head -10
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\rules\TASKS.md[0m
+[94m[Bash][0m Search for hard delete patterns $ grep -rn "hard delete\|hard-delete\|hardDelete\|hard_delete\|DELETE FROM employees\|DELETE FROM depl...
+[94m[Bash][0m Find delete operations in employees $ grep -rn "delete" server/src/modules/employees/ -i | grep -v "hard-delete"
+[94m[Bash][0m Check graph file existence $ cat .graphify/graph.json 2>/dev/null | head -50
+[94m[Bash][0m Query graph for US-3.11 $ npx graphify query "US-3.11 data integrity record immutability" 2>&1 | head -80
+[94m[Bash][0m Get graph summary $ npx graphify summary --graph .graphify/graph.json 2>&1 | head -200
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\workers\employees\components\DeploymentRecords.tsx[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Read progress markdown $ cat .ralph-tui/progress.md | head -200
+[94m[Bash][0m Run review delta $ npx graphify review-delta --graph .graphify/graph.json 2>&1 | head -100
+[94m[Bash][0m Search git log for US-3.11 $ git log --oneline --grep="3.11\|3.11" && git log --oneline | grep -i "immutability\|3.11\|data integ...
+[94m[Bash][0m List recent commits $ git log --oneline -20
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\app\App.tsx[0m
+[94m[Bash][0m Read Dashboard component $ sed -n '1,250p' client/src/modules/analytics/components/Dashboard.tsx
+[94m[Bash][0m Check if archived view is implemented $ grep -rn "View Archived Workers\|archiveView\|archived" client/src/modules/analytics/components/Depl...
+[94m[Bash][0m Find archive components $ find client/src -name "*Archive*" -o -name "*archive*" 2>/dev/null
+[94m[Bash][0m Find audit components $ find client/src -name "*Audit*" -type f 2>/dev/null
+[94m[Bash][0m List audit modules $ ls server/src/modules/audit-logs/ client/src/modules 2>/dev/null
+[94m[Bash][0m List audit-logs module files $ ls server/src/modules/audit-logs/controllers/ server/src/modules/audit-logs/routes/ server/src/modul...
+[94m[Bash][0m List audit-logs files $ find server/src/modules/audit-logs -type f 2>/dev/null
+[94m[Bash][0m Find audit directories $ find server/src/modules -maxdepth 3 -type d | grep audit
+[94m[Bash][0m List audit-logs content $ ls -la server/src/modules/audit-logs/
+[94m[Bash][0m Check archive implementation $ grep -rn "archive\|Archive" server/src/modules/employees/services/worker.service.ts | head -30
+[94m[Bash][0m Search for delete route definitions $ grep -rn "router.delete\|DELETE\|\\.delete(" server/src/modules/employees/ server/src/modules -R
+[94m[Bash][0m Check archive endpoint $ grep -rn "PATCH.*archive\|/archive" server/src/modules/employees/routes/ server/src/modules/employee...
+[94m[Bash][0m Search for DELETE routes $ grep -rn "DELETE" server/src/modules/ -R | grep -v "comment" | head -20
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\workers\employees\routes\worker.routes.ts[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main.][0m
+[94m[Bash][0m Read worker routes $ cat server/src/modules/employees/routes/worker.routes.ts
+[94m[Bash][0m Check audit routes $ grep -r "audit" server/src/modules/employees/controllers/hr.controller.ts
+[94m[Bash][0m Check logs table usage $ grep -rn "logs" server/src/modules/employees/services/worker.service.ts | head -20
+[94m[Bash][0m Read audit utility $ cat server/src/shared/utils/audit.ts
+[94m[Bash][0m Find logger file $ cat server/src/shared/utils/logger.ts 2>/dev/null || find server/src/shared/utils -name "*logger*" -...
+[94m[Bash][0m Check archive navigation $ grep -rn "archive\|Archive" client/src/app/App.tsx client/src/modules/analytics/components/Dashboard...
+[94m[Bash][0m Find archive button usage $ grep -rn "archive" client/src/modules/analytics/components/DeploymentRecords.tsx
+[94m[Bash][0m Check progress for US-3.11/3.12 $ grep -rn "3.12\|3.11" .ralph-tui/progress.md
+
+[91m[Error: server_error][0m
+
+[91m[Error: server_error][0m
+
+[91m[Error: server_error][0m
+[94m[Bash][0m Find US-3 entries $ cat .ralph-tui/progress.md | grep -A5 "2026-10-16 - US-3"
+[94m[Bash][0m Check US-3.11 in progress $ grep -n "US-3.11\|3.11" .ralph-tui/progress.md
+[94m[Bash][0m Check docs for US-3.11 $ ls docs/
+[94m[Bash][0m Read US-3.11 user story $ sed -n '185,240p' docs/User_Stories_TMJ.md
+[94m[Bash][0m Look at delete patterns $ grep -rn "delete" server/src/modules/applicants/services/applicant.service.ts -n | head
+[94m[Bash][0m Find RLS policies in schema $ grep -n "POLICY\|policy\|RLS\|row level\|ROW LEVEL" server/supabase/migrations/00001_initial_schema....
+[94m[Bash][0m Read RLS policy section $ sed -n '443,700p' server/supabase/migrations/00001_initial_schema.sql
+[94m[Bash][0m Check audit logs routes $ grep -rn "audit-logs\|activity\|Activity Logs" server/src/modules/ -R --include="*.ts" | head -20
+[94m[Bash][0m Read app.ts $ cat server/src/app.ts
+
+[91m[Error: server_error][0m
+[94m[Bash][0m Check audit-logs module contents $ ls -la server/src/modules/audit-logs/
+[94m[Bash][0m Find activity log clients $ find client/src -name "*.ts*" | xargs grep -l "activity\|Activity\|auditlog\|AuditLog" 2>/dev/null |...
+[94m[Bash][0m Check read-only patterns $ grep -rn "read-only\|readonly" client/src/modules/analytics/components/DeploymentRecords.tsx server/...
+
+[91m[Error: server_error][0m
+[94m[Bash][0m Read worker controller $ cat server/src/modules/employees/controllers/worker.controller.ts
+[94m[Bash][0m Explain archive concept $ npx graphify explain "archive" 2>&1 | head -40
+
+[91m[Error: server_error][0m
+[94m[Bash][0m Explain archive and audit path $ npx graphify path "hr.controller.ts" "logs" 2>&1 | head -40
+[94m[Bash][0m Check working tree diff $ git status --short
+[94m[Bash][0m Check PRD json $ cat prd.json | python -m json.tool 2>/dev/null | head -100 || cat prd.json | head -50
+[94m[Bash][0m Find US-3.11 story in prd.json $ python -c " import json with open('prd.json') as f:     prd = json.load(f) for s in prd['userStories...
+[94m[Bash][0m Check Ended status and user management $ grep -rn "users\|user-management" server/src/modules/user-management -R | head -20
+[94m[Bash][0m List other modules $ find server/src/modules/compliance server/src/modules/contracts server/src/modules/documents server/...
+[94m[Bash][0m List all server module files $ find server/src/modules -type f -name "*.ts" | sort
+[94m[Bash][0m Read useHrRecords hooks $ cat server/src/modules/employees/hooks/useHrRecords.ts 2>/dev/null || cat client/src/modules/employe...
+[94m[Bash][0m Check auth routes $ grep -rn "GET\|router\." server/src/modules/auth/routes/auth.routes.ts | head -20
+[94m[Bash][0m Read auth routes $ cat server/src/modules/auth/routes/auth.routes.ts
+[94m[Bash][0m Read middlewares $ cat server/src/shared/middleware/auth.middleware.ts
+[94m[Bash][0m Check story progress $ python -c " import json with open('prd.json') as f:     prd = json.load(f) total = len(prd['userStor...
+[94m[Bash][0m Read id-card audit pattern and enum $ grep -n "audit_action" server/supabase/migrations/00001_initial_schema.sql | head -5
+[94m[Bash][0m Check versioning patterns $ grep -rn "history\|versioning\|version" server/src/modules/employees/ server/supabase/migrations/000...
+[94m[Bash][0m Read http utils $ cat server/src/shared/utils/http.ts
+[94m[Bash][0m Read id-card controller as pattern $ cat server/src/modules/employees/controllers/id-card.controller.ts
+[94m[Bash][0m Check iteration logs for US-3.11 $ ls .ralph-tui/iterations/ | tail -10
+[94m[Bash][0m Check US-3.9 iteration log tail $ tail -30 .ralph-tui/iterations/d4054ebb_2026-10-16_15-07-41_US-3.9.log
+I've studied the progress log, PRD, and the current implementation. US-3.11 has three ACs: (1) prevent hard deletion of historical worker records, (2) enforce soft-updates with audit versioning, (3) read-only historical audit logs. Let me examine the remaining pieces — the audit filter in `getDeploymentRecord` looks syntactically suspicious, and there's a hard-delete rollback in the create flow. Let me check the environment and verify query shapes against the live API (per the established pattern).
+[94m[Bash][0m Check scripts and env $ grep -o "SUPABASE_URL=.*" server/.env 2>/dev/null | head -1
+[94m[Bash][0m Read audit logs query syntax $ sed -n '384,400p' server/src/modules/employees/services/worker.service.ts
+[94m[Bash][0m Check what audit logs store $ grep -rn "writeAuditLog" server/src/modules/employees/controllers/hr.controller.ts
+[94m[Bash][0m Check audit modules $ grep -n "action.*Delete\|action: 'Delete'" server/src/modules/employees/ -R
+I have the full picture now. US-3.11 has three ACs, and I've found real gaps for each:
+
+1. **AC1 (prevent hard deletes):** `createDeploymentRecord` has a hard-delete rollback (`worker.service.ts:541`); RLS grants `employees_all_hr`/`deployment_all_hr` as `FOR ALL` (includes DELETE) — an HR user could hard-delete via direct API calls.
+2. **AC2 (soft-updates with audit versioning):** `writeAuditLog` uses the anon-key singleton — per US-3.5's verified learning, those inserts are **rejected by RLS** (`auth.role()` = 'anon'), so every deployment-record audit write is silently swallowed. Also `updateDeploymentRecord` updates ALL deployment rows for an employee, overwriting historical ones.
+3. **AC3 (read-only historical audit logs):** the audit fetch in `getDeploymentRecord` uses `new_values->'employee_id'` filter syntax that looks PGRST100-broken, and `logsError` is silently swallowed.
+
+Let me verify against the live API before writing fixes.
+[94m[Bash][0m Check supabase config and applicant audit calls $ grep -n "writeAuditLog\|hrClient" server/src/modules/applicants/services/applicant.service.ts | head...
+[94m[Bash][0m Test audit logs query shape against live API $ " 2>&1 | tail -5
+[94m[Bash][0m Test audit logs query shape against live API $ " 2>&1 | tail -8
+[94m[Bash][0m Probe live API for logs filter and RLS behavior $ cat > /tmp/probe-logs.mjs << 'EOF' import { createClient } from '@supabase/supabase-js'  const sb = ...
+[94m[Bash][0m Probe live API from server dir $ mkdir -p server/scripts-tmp && cat > server/scripts-tmp/probe-us311.mjs << 'EOF' import { createClie...
+[94m[Bash][0m Check where the file was written $ git rev-parse --show-toplevel
+[94m[Bash][0m Locate the probe file $ ls "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts-tmp" 2>&1
+
+[91m[Error: Exit code 2
+ls: cannot access '/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts-tmp': No such file or directory][0m
+[94m[Bash][0m Find where probe file landed $ find . -maxdepth 2 -name "probe-us311*" 2>/dev/null | grep -v node_modules
+[94m[Bash][0m List repo root directories $ find . -maxdepth 1 -type d
+The `cd server` persisted and my `mkdir -p server/scripts-tmp` created a nested fork (`server/server/`) — the same path trap US-3.1 logged. Let me clean that up and place the probe properly under `server/scripts/` where the existing check scripts live.
+[94m[Bash][0m Remove accidentally created nested server fork $ rm -rf server/server && echo "nested fork removed" && git status --short
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\scripts\probe-us311.mjs[0m "// US-3.11 live-API probe: verifies the query shapes and RLS behaviour this
+// story depends on, against the real Supabase project. Read-only except for
+// the two deliberate RLS probes (anon insert/d... (1880 chars)"
+[94m[Bash][0m Run live API probe for US-3.11 $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && npx tsx --env-file=.env script...
+Live probe results confirm three real defects:
+
+1. **The audit-trail filter in `getDeploymentRecord` is PGRST100-broken** — the record-detail Audit Log panel has *never* shown a single log row (the error was silently swallowed into an empty list).
+2. **`writeAuditLog` inserts are RLS-rejected** (anon client → `auth.role()` = 'anon') — every Create/Update audit row from `hr.controller.ts` is silently discarded by the catch-all. AC2's audit versioning is not actually being persisted.
+3. The anon employees delete "succeeded" only because it matched 0 rows — RLS `employees_all_hr FOR ALL` still grants DELETE to HR tokens at the DB level (a drafted-migration concern).
+
+Now let me find the correct PostgREST jsonb filter syntax:
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\scripts\probe-us311-syntax.mjs[0m "// Probe 2: find the jsonb filter syntax PostgREST accepts inside or()/and()
+import { createClient } from '@supabase/supabase-js'
+
+const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABAS... (841 chars)"
+[94m[Bash][0m Test jsonb filter syntax variants $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && npx tsx --env-file=.env script...
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\scripts\probe-us311-rls.mjs[0m "// Probe 3: does an HR-scoped Bearer token actually get past RLS on logs?
+// We can't mint a real HR token here (no seeded credentials — same constraint
+// US-3.5/3.9 hit), but we CAN verify the polic... (1419 chars)"
+[94m[Bash][0m Probe RLS behavior with token client $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && npx tsx --env-file=.env script...
+[94m[Bash][0m Clean up intermediate probes $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && rm scripts/probe-us311-rls.mjs...
+[94m[Bash][0m Check role middleware hrProfileId extraction $ sed -n '40,50p' server/src/shared/middleware/role.middleware.ts
+
+[91m[Error: Exit code 2
+grep: server/src/shared/middleware/role.middleware.ts: No such file or directory
+sed: can't read server/src/shared/middleware/role.middleware.ts: No such file or directory][0m
+[94m[Bash][0m Return to repo root $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && pwd
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\middleware\role.middleware.ts[0m
+Live verification complete. Now I have everything needed. Let me check one remaining context — the applicant module's delete (to scope the governed migration correctly):
+[94m[Bash][0m Check applicant sync delete context $ sed -n '440,470p' "server/src/modules/applicants/services/applicant.service.ts"
+[94m[Bash][0m Find which tables sync deletes $ grep -n "syncChildRows\|table\b" "server/src/modules/applicants/services/applicant.service.ts" | sed...
+Now let me verify the exact final audit-filter syntax I plan to use, and look at the existing check-script house style:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\scripts\check-master-list.mjs[0m
+[94m[Bash][0m Read pending-review migration as house style $ cat "server/supabase/pending-review/00004_generated_documents_rls.sql"
+I have the complete picture now. The live probe confirmed three real defects to fix for US-3.11. Let me verify the remaining schema details before implementing:
+[94m[Bash][0m Check profiles and employee_requirements columns $ 283,303p' "server/supabase/migrations/00001_initial_schema.sql"
+[94m[Bash][0m Find all writeAuditLog call sites $ grep -rn "writeAuditLog" server/src --include="*.ts" | grep -v "audit.ts"
+[94m[Bash][0m Check applicant writeAuditLog context — does it use token client? $ 545,565p' "server/src/modules/applicants/services/applicant.service.ts"
+Now I have the full picture. Let me probe the one remaining design decision — whether PostgREST supports an atomic nested insert (employee + deployment + requirement rows in one request), which would remove the hard-delete rollback without needing a governed migration to be applied first:
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\scripts\probe-us311-nested.mjs[0m "// Probe: does PostgREST accept a nested-write payload (employees + deployment
+// + employee_requirements in ONE atomic insert)? Shape errors (PGRST2xx) and
+// RLS errors (42501) are distinguishable: ... (1765 chars)"
+[94m[Bash][0m Probe nested insert support $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && npx tsx --env-file=.env script...
+[94m[Bash][0m Probe nested insert with columns hint $ cat > scripts/probe-us311-nested2.mjs << 'EOF' // Probe v2: hint PostgREST that the nested key is a ...
+[94m[TaskStop][0m
+[94m[Bash][0m Check partial output and scripts dir $ ls "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts/" 2>/dev/null
+[94m[Bash][0m Probe nested insert with columns hint via fetch $ cat > "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts/probe-us311-nested2.mjs...
+[94m[Bash][0m Inspect OpenAPI for insertable relationship names $ cat > "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts/probe-us311-nested3.mjs...
+[94m[Bash][0m Dump OpenAPI structure $ cat > "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts/probe-us311-nested3.mjs...
+[94m[Bash][0m Check OpenAPI root response $ cat > "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server/scripts/probe-us311-nested3.mjs...
+[94m[Bash][0m Confirm solo employee insert reaches RLS gate $ use best-effort cleanup via UPDATE not DELETE. import { createClient } from '@supabase/supabase-js' ...
+All probes are conclusive. Now let me check the applicant service signatures before editing:
+[94m[Bash][0m Check applicant service method signatures $ sed -n '550,562p' "server/src/modules/applicants/services/applicant.service.ts"
+
+[91m[Error: Exit code 2
+grep: server/src/modules/applicants/services/applicant.service.ts: No such file or directory
+sed: can't read server/src/modules/applicants/services/applicant.service.ts: No such file or directory][0m
+[94m[Bash][0m Reset to repo root $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && pwd && ls server/src/modules/applican...
+[94m[Bash][0m Check applicant service audit-related signatures $ grep -n "async updateApplicationData\|async decideApplication\|async submitApplication\|actingProfil...
+All probes conclusive. Now let me check the error middleware handles `status` on errors, then implement:
+[94m[Bash][0m Read error middleware $ cat "server/src/shared/middleware/error.middleware.ts"
+Now I have the complete picture. Here's my implementation plan for **US-3.11 — Data Integrity & Record Immutability**:
+
+**Live-verified defects to fix:**
+1. **AC1 (prevent hard deletes):** `createDeploymentRecord` hard-deletes the employee on deployment-insert failure (`worker.service.ts:541`) — replace with a soft-rollback (mark profile Inactive / preserve history). Also remove the delete of requirement rows. Draft a governed migration to remove DELETE privilege at the RLS level.
+2. **AC2 (soft-updates with audit versioning):** `writeAuditLog` writes through the anon singleton — **live-verified rejected by RLS** (42501). All HR Create/Update audit rows are silently discarded. Rewrite to use a per-request token client and make failures fatal (per US-3.5's `id-card.audit.ts` pattern). Also `updateDeploymentRecord` updates *all* deployment rows (destroying historical assignments) — scope to the latest.
+3. **AC3 (read-only audit history):** the `logs` filter in `getDeploymentRecord` is **live-verified PGRST100-broken** — the Audit Log panel shows nothing. Fix the filter syntax; surface errors instead of swallowing them.
+
+Let me implement:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\audit.ts[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\audit.ts[0m edit: "import { supabase } from '../../config/supabase'
+i..." → "import { supabase } from '../../config/supabase'
+i..."
+[94m[Bash][0m Check logAudit row shape $ cat "server/src/shared/utils/logger.ts"
+Good — `logAudit` ignores the extra `accessToken` field. Now update the HR controller to pass tokens through:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\controllers\hr.controller.ts[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\controllers\hr.controller.ts[0m edit: "await writeAuditLog({
+        profileId: req.hrPro..." → "await writeAuditLog({
+        profileId: req.hrPro..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\controllers\hr.controller.ts[0m edit: "await writeAuditLog({
+        profileId: req.hrPro..." → "await writeAuditLog({
+        profileId: req.hrPro..."
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\controllers\hr.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\controllers\hr.controller.ts[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\controllers\hr.controller.ts[0m edit: "await writeAuditLog({
+        profileId: req.hrPro..." → "await writeAuditLog({
+        profileId: req.hrPro..."
+Now the applicant service's three `writeAuditLog` calls — same RLS problem (US-3.4's review decisions are audit-critical too). Let me check their signatures:
+[94m[Bash][0m Read applicant audit call contexts $ 378,398p' "server/src/modules/applicants/services/applicant.service.ts"
+[94m[Bash][0m Read submitApplication audit context $ sed -n '543,562p' "server/src/modules/applicants/services/applicant.service.ts"
+[94m[Bash][0m Locate the 3 call sites precisely $ grep -n "await writeAuditLog" "server/src/modules/applicants/services/applicant.service.ts"
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "await writeAuditLog({
+      profileId: actingProfi..." → "await writeAuditLog({
+      profileId: actingProfi..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "await writeAuditLog({
+      profileId: actingProfi..." → "await writeAuditLog({
+      profileId: actingProfi..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "await writeAuditLog({
+      profileId: userId,
+   ..." → "await writeAuditLog({
+      profileId: userId,
+   ..."
+Now fix the `createDeploymentRecord` hard-delete rollback (AC1):
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "if (depError) {
+      // Rollback: remove the empl..." → "if (depError) {
+      // Rollback WITHOUT a hard d..."
+Now fix `updateDeploymentRecord` — the historical-overwrite problem (it updates ALL deployment rows, destroying prior assignments):
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "if (Object.keys(deploymentUpdates).length > 0) {
+ ..." → "if (Object.keys(deploymentUpdates).length > 0) {
+ ..."
+Now fix `archiveDeploymentRecord` — pass the access token so the audit actually lands:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "await writeAuditLog({
+      profileId: actingProfi..." → "await writeAuditLog({
+      profileId: actingProfi..."
+Now fix the PGRST100-broken audit filter and the silently-swallowed error in `getDeploymentRecord` (AC3):
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m edit: "// Audit trail: profile history + logs for this em..." → "// Audit trail: profile history + logs for this em..."
+[94m[Bash][0m Typecheck server after edits $ echo "EXIT: $?"
+Server typechecks. Now the governed RLS migration draft for AC1 (removing DELETE privilege at the database level — the strongest enforcement):
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\supabase\pending-review\00005_no_hard_delete_records.sql[0m "-- ============================================================================
+-- 00005 (DRAFT — GOVERNED CHANGE, NOT APPLIED)
+-- No-hard-delete RLS hardening for US-3.11 (Data Integrity & Record Imm... (7395 chars)"
+Now the frontend. AC3 wants a read-only historical audit view. The detail view already shows an audit panel — let me strengthen it to show before/after values (audit versioning visibility) and make it read-only explicit:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\employees\hooks\useHrRecords.ts[0m
+Now update the frontend detail view — the Audit Log panel should display the historical version trail (before/after) read-only. Let me look at the exact section:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m edit: "<section className="rounded-xl border border-[#e2e..." → "<section className="rounded-xl border border-[#e2e..."
+Now add the `AuditEntry` component showing before/after versioning:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m edit: "interface RecordFormModalProps {" → "interface RecordFormModalProps {"
+
+[91m[Error: <tool_use_error>No changes to make: old_string and new_string are exactly the same.</tool_use_error>][0m
+[94m[Bash][0m Find insertion point $ grep -n "interface RecordFormModalProps" "client/src/modules/analytics/components/DeploymentRecords....
+
+[91m[Error: Exit code 2
+grep: client/src/modules/analytics/components/DeploymentRecords.tsx: No such file or directory][0m
+[94m[Bash][0m Find component boundaries $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && grep -n "interface RecordFormModalPro...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m edit: "interface RecordFormModalProps {
+  open: boolean
+ ..." → "interface RecordFormModalProps {
+  open: boolean
+ ..."
+[94m[Bash][0m Check AuditLogRow import $ grep -n "AuditLogRow" "client/src/modules/analytics/components/DeploymentRecords.tsx" | head -3
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m edit: "import type { HrDeploymentRecordWithRequirements, ..." → "import type { HrDeploymentRecordWithRequirements, ..."
+Now the AC1 enforcement on the frontend: the update flow has no delete button, but the record menu should make the soft-delete semantics explicit. Let me check the Archive menu item and detail-view edit affordances:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m edit: "const handleArchive = async (record: HrDeploymentR..." → "const handleArchive = async (record: HrDeploymentR..."
+[94m[Bash][0m Typecheck client $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client" && npx tsc --noEmit 2>&1 | head -...
+[94m[Bash][0m Count errors and check changed files $ echo "changed-files-errors: none if empty"
+[94m[Bash][0m Run production build $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client" && npx vite build 2>&1 | tail -8
+Both quality gates pass (10 pre-existing baseline errors, none in changed files; build succeeds). Now write the validation script for the US-3.11 changes, following the `check-master-list.mjs` house style:
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\scripts\check-data-integrity.mjs[0m "// Programmatic validation of US-3.11 Data Integrity & Record Immutability.
+// Run: node scripts/check-data-integrity.mjs (from server/)
+// Follows the check-master-list.mjs house style: write the ass... (3840 chars)"
+I made a typo mid-file. Let me rewrite the whole script cleanly:
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\scripts\check-data-integrity.mjs[0m "// Programmatic validation of US-3.11 Data Integrity & Record Immutability.
+// Run: node scripts/check-data-integrity.mjs (from server/)
+// Follows the check-master-list.mjs house style: a source-scan... (7551 chars)"
+[94m[Bash][0m Run data integrity checks $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && node scripts/check-data-integr...
+[94m[Bash][0m Find remaining old filter text $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && grep -n "and(new_values" src/m...
+That's just my explanatory comment mentioning the old broken form. The check should assert the actual query doesn't use it — the comment is documentation. Let me refine the assertion to look only at actual filter strings:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\scripts\check-data-integrity.mjs[0m edit: "assert.ok(!detailBlock.includes("and(new_values->'..." → "assert.ok(!/\bor\(`and\(/.test(detailBlock), 'the ..."
+[94m[Bash][0m Re-run data integrity checks $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && node scripts/check-data-integr...
+All checks pass. Now clean up the probe scripts and run the full quality gate suite:
+[94m[Bash][0m Clean up probe scripts $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && rm -f scripts/probe-us311.mjs ...
+[94m[Bash][0m Final server typecheck $ echo "server tsc exit: $?"
+[94m[Bash][0m Verify prior stories' checks still pass $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && timeout 60 node scripts/check-...
+Prior stories' checks still pass. Now let me boot the server briefly to verify routes still resolve:
+[94m[Bash][0m Check server scripts $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && grep -n "dev\|start" package.j...
+[94m[Bash][0m Boot server and probe route boundary $ cat /tmp/server-boot.log 2>/dev/null | head -5
+[94m[Bash][0m Confirm server responses $ curl -s http://localhost:3000/api/employees | head -c 200
+[94m[Bash][0m Confirm 401 boundary and stop test server $ echo "server stopped"
+[94m[Bash][0m Rebuild graphify graph $ ls server/.graphify 2>/dev/null && echo "STRAY server/.graphify DETECTED" || echo "no stray server/....
+[94m[Bash][0m Verify all changes landed in repo $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git status --short | head -20
+All changes landed in the repo (the graphify-rule-noted `.graphify/` churn is from hook-rebuild and won't be committed per the governance rules — only code changes will be). Now let me run the reviewer subagent as the final QA gate per project convention:
+[94m[Agent][0m Review US-3.11 changes
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/shared/utils/audit.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/employees/controllers/hr.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/employees/services/worker.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/applicants/services/applicant.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/shared/utils/audit.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/employees/controllers/hr.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/employees/controllers/hr.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/employees/controllers/hr.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/employees/services/worker.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/applicants/services/applicant.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client/src/modules/analytics/components/DeploymentRecords.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/scripts/check-data-integrity.mjs[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/supabase/pending-review/00005_no_hard_delete_records.sql[0m
+[94m[Bash][0m Show diff stat of changed files $ git diff --stat
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/shared/utils/logger.ts[0m
+[94m[Bash][0m Show diffs of source files changed $ git diff -- server/src/shared/utils/audit.ts server/src/modules/employees/controllers/hr.controller....
+[94m[Bash][0m Validate all US-3.11 acceptance criteria $ "
+
+[91m[Error: Exit code 2
+/usr/bin/bash: eval: line 98: unexpected EOF while looking for matching ``'][0m
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\check_us311.mjs[0m "import fs from 'node:fs'
+
+const root = 'C:\\Users\\Gar\\Documents\\Capstone Research\\TMJ-Core-Main'
+const workerService = fs.readFileSync(root + '/server/src/modules/employees/services/worker.service... (3831 chars)"
+
+[91m[Error: <tool_use_error>Error: No such tool available: Write. Write is not among the tools available here. Continue with the tools you have.</tool_use_error>][0m
+[94m[Bash][0m Create validation script and run it $ cat > "/c/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/check_us311.mjs" << 'SCRIPT' import fs...
+[94m[Bash][0m Run US-3.11 validation script $ cd "C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main" && node check_us311.mjs
+
+[91m[Error: Exit code 1
+node:fs:439
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\UsersGarDocumentsCapstone ResearchTMJ-Core-Main\server\src\modules\employees\services\worker.service.ts'
+    at Object.readFileSync (node:fs:439:20)
+    at file:///C:/Users/Gar/Documents/Capstone%20Research/TMJ-Core-Main/check_us311.mjs:4:26
+    at ModuleJob.run (node:internal/modules/esm/module_job:413:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:660:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\Users\\Gar\\Documents\\Capstone Research\\TMJ-Core-Main\\UsersGarDocumentsCapstone ResearchTMJ-Core-Main\\server\\src\\modules\\employees\\services\\worker.service.ts'
+}
+
+Node.js v24.13.0][0m
+[94m[Bash][0m Run US-3.11 validation script with corrected path handling $ "
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/employees/services/worker.service.ts[0m pattern: [96m\.eq\('employee_id', employeeId\)[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/employees/services/worker.service.ts[0m
+[94m[Bash][0m Run the existing check-data-integrity.mjs validation script $ cd "C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server" && node scripts/check-data-integr...
+[94m[Bash][0m Final change inventory $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git status --short | grep -v graphify...
+[94m[Bash][0m Inspect stray check_us311.mjs $ ls -la check_us311.mjs 2>/dev/null
+That's a stray verification script the reviewer subagent created at the repo root during its review. The canonical validation script already lives at `server/scripts/check-data-integrity.mjs`, so I'll remove the duplicate to keep the auto-commit clean:
+[94m[Bash][0m Remove reviewer's stray root script $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && rm check_us311.mjs && git status --sh...
+Clean. Now document the learnings in progress.md per the task instructions:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m edit: "*   **Master list endpoints (US-3.9):** `GET /api/..." → "*   **Master list endpoints (US-3.9):** `GET /api/..."
+[94m[Bash][0m Append US-3.11 entry to progress.md $ no correctness or security regressions found.   - No commits created (engine commits automatically)....
+[94m[Bash][0m Verify progress entry and final state $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && tail -8 .ralph-tui/progress.md && git...
+US-3.11 is complete. Summary of what was done:
+
+## US-3.11 — Data Integrity & Record Immutability ✅
+
+**Live-verified before writing code** (probe scripts against the real Supabase project), which surfaced that two of the three ACs were *silently broken* in production despite passing all quality gates:
+
+### AC1 — Prevent hard deletion of historical worker records
+- **Fixed:** `createDeploymentRecord`'s failure rollback no longer hard-deletes the employee row (the last `.delete()` on worker tables) — it marks the profile `Inactive`, leaving a traceable record.
+- **Governed change drafted, not applied** (`server/supabase/pending-review/00005_no_hard_delete_records.sql`): migration 00001's `employees_all_hr`/`deployment_all_hr`/`emp_req_all_hr` policies are `FOR ALL` — which **includes DELETE** with cascading child wipe. The draft replaces them with SELECT+INSERT+UPDATE only (no DELETE policy = denied by default under RLS). Per project rules, it's drafted and flagged for approval, never applied.
+
+### AC2 — Soft-updates with audit versioning
+- **Fixed (critical, live-verified):** every `writeAuditLog` call went through the anon-key singleton — RLS rejects those inserts with 42501, so *all* HR Create/Update audit rows were being silently discarded by the helper's catch-all. `writeAuditLog` now runs under the caller's Bearer token with **fatal** failure semantics (all 6 call sites across employees + applicants updated).
+- **Fixed:** `updateDeploymentRecord` was updating *every* deployment row for an employee (destroying historical assignments and the before/after trail); it now scopes to the latest row only.
+
+### AC3 — Read-only historical audit logs
+- **Fixed (critical, live-verified):** the audit-trail filter `or(and(new_values->'employee_id',eq.…))` fails PGRST100, and the error was swallowed — the Audit Log panel had never rendered a row. Replaced with the verified `new_values->>employee_id.eq.<uuid>` form; read errors now throw instead of reading as "no history."
+- **Frontend:** new `AuditEntry` component renders before→after diffs from the JSONB `old_values`/`new_values`, with an explicit read-only note and empty state; the archive dialog now honestly states records are never deleted.
+
+**Quality gates:** server `tsc` exit 0 · client `tsc` 0 errors in changed files (10 pre-existing baseline unchanged) · `vite build` ✓ · new `check-data-integrity.mjs` all-pass (source scan + live API) · prior stories' check scripts still pass · server boots with routes resolving · graphify rebuilt clean · reviewer subagent verdict: **Approved** · progress.md updated with entry + reusable patterns. No commits created (engine handles those).
+
+<promise>COMPLETE</promise>
+
+--- STDERR ---
+[claude-code:unrecognized_model] {"model":"auto","query_source":"sdk"}
+[claude-code:unrecognized_model] {"model":"openrouter/free","query_source":"agent:custom:reviewer"}

@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/shared/config/supabase'
 import { useSession } from '@/modules/auth/hooks/useSession'
 import { useRole } from '@/employees/hooks/useRole'
 import { useSessionTimeout } from '@/modules/auth/hooks/useSessionTimeout'
+import { validateHrRole } from '@/modules/auth/api/auth.api'
 import LoginForm from '@/modules/auth/components/LoginForm'
 import PasswordChangeForm from '@/modules/auth/components/PasswordChangeForm'
 import AccessDeniedView from '@/modules/auth/components/AccessDeniedView'
@@ -43,8 +44,12 @@ export default function App() {
   const { session, loading: loadingSession, setSession } = useSession()
   const [view, setView] = useState<View>('landing')
   const [needsPasswordChange, setNeedsPasswordChange] = useState(false)
-  const [checkingPassword, setCheckingPassword] = useState(false)
   const { data: userRole } = useRole()
+  // US-4.0 AC2: server-confirmed admin privilege. null = validation pending,
+  // true = the server verified the session holds an HR operational role,
+  // false = the server rejected it (role revoked, profile missing, or a
+  // network/auth failure). Management views stay locked until this is true.
+  const [hrRoleValidated, setHrRoleValidated] = useState<boolean | null>(null)
 
   // Idle-timeout for the HR admin portal (US-3.0: "Session timeout and security validations").
   // Only active once the user is confirmed to hold an HR operational role.
@@ -62,7 +67,6 @@ export default function App() {
 
   const checkPasswordChangeRequired = async () => {
     if (!session) return
-    setCheckingPassword(true)
     try {
       const token = (await supabase.auth.getSession()).data.session?.access_token
       if (token) {
@@ -79,9 +83,21 @@ export default function App() {
       }
     } catch (err) {
       console.error('Failed to check password change status:', err)
-    } finally {
-      setCheckingPassword(false)
     }
+  }
+
+  // US-4.0: validate admin privileges server-side after login. The client's
+  // useRole() lookup is advisory only — the authoritative privilege check is
+  // GET /api/auth/validate-hr-role, which verifies the Bearer session against
+  // the profiles table and records the login-session audit row (AC2 + AC3).
+  const validateAdminPrivileges = async (): Promise<boolean> => {
+    const validation = await validateHrRole()
+    const authorized = validation.success && validation.authorized
+    if (!authorized) {
+      console.warn('[auth] server-side HR role validation failed:', validation.error)
+    }
+    setHrRoleValidated(authorized)
+    return authorized
   }
 
   // Check password change requirement when session is established
@@ -90,6 +106,32 @@ export default function App() {
       checkPasswordChangeRequired()
     }
   }, [session, loadingSession])
+
+  // US-4.0: run the server-side privilege validation once per login — not per
+  // token refresh. The session object reference changes on every Supabase
+  // refresh (hourly), so the guard below keys on user identity and the
+  // auditedUserRef prevents re-auditing the same login.
+  const auditedUserRef = useRef<string | null>(null)
+  const userId = session?.user?.id ?? null
+  useEffect(() => {
+    if (!session || loadingSession || !userRole) {
+      auditedUserRef.current = null
+      setHrRoleValidated(null)
+      return
+    }
+    if (!HR_ROLES.includes(userRole)) {
+      auditedUserRef.current = null
+      setHrRoleValidated(false)
+      return
+    }
+    // Only validate/audit when this user has not been validated in this
+    // mount — token refreshes keep the same user id and skip the call.
+    if (auditedUserRef.current === userId) return
+    auditedUserRef.current = userId
+    setHrRoleValidated(null)
+    validateAdminPrivileges()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, loadingSession, userRole, userId])
 
   const handlePasswordChanged = () => {
     setNeedsPasswordChange(false)
@@ -125,6 +167,23 @@ export default function App() {
   if (session) {
     const role = userRole || (session?.user?.app_metadata?.role as string | undefined) as string
     const isEmployee = role === 'Employee'
+
+    // US-4.0: hold every management view behind the server-confirmed
+    // privilege check. This gate sits above the sub-view renders so the
+    // Deployment Records / Application Review / Master List screens cannot
+    // bypass it. While validation is pending no management view is unlocked;
+    // a server-side rejection falls through to AccessDeniedView so a
+    // stale/revoked role never reaches management screens.
+    if (isHrRole && hrRoleValidated === null) {
+      return (
+        <div className="flex min-h-screen items-center justify-center font-sans bg-white dark:bg-zinc-950">
+          <p className="text-zinc-500 dark:text-zinc-400 text-lg font-medium">Validating admin privileges...</p>
+        </div>
+      )
+    }
+    if (isHrRole && hrRoleValidated === false) {
+      return <AccessDeniedView user={session.user} onLogout={handleLogout} />
+    }
 
     if (view === 'deployment-records') {
       return <DeploymentRecords user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
