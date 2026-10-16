@@ -261,3 +261,78 @@ export async function updateHrRequirement(
   }
   return { success: true }
 }
+
+// ---------------------------------------------------------------------------
+// US-3.5: Trainee / Regular ID template generation
+// ---------------------------------------------------------------------------
+
+export type IdCardType = 'Trainee' | 'Regular'
+
+/** Auto-populated ID payload returned by the preview endpoint — the same
+ *  data the server renders into the exported PDF. */
+export interface IdCardData {
+  employee_id: string
+  employee_no: string
+  card_type: IdCardType
+  first_name: string
+  middle_name: string | null
+  last_name: string
+  full_name: string
+  position: string | null
+  department: string | null
+  company_name: string | null
+  issued_date: string
+  valid_until: string
+  contract_period: string | null
+  date_hired: string | null
+  emergency_contact: string | null
+  emergency_contact_number: string | null
+  address: string | null
+  tin_number: string | null
+  verification_note: string
+}
+
+/** Fetch the auto-populated ID payload for the live preview. */
+export async function fetchIdCardPreview(
+  employeeId: string
+): Promise<{ success: boolean; data?: IdCardData; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/id-card`, { headers })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
+/**
+ * Generate the ID PDF for a worker. The server records the generation event
+ * in the audit trail and the `generated_documents` registry before responding,
+ * so a success means the event is already logged. Returns the PDF bytes.
+ */
+export async function generateIdCardPdf(
+  employeeId: string
+): Promise<{ success: boolean; blob?: Blob; filename?: string; error?: string }> {
+  const token = await getAccessToken()
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/id-card`, {
+    method: 'POST',
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  })
+  if (!res.ok) {
+    // Error responses are JSON envelopes; PDF successes are binary.
+    let message = `Request failed (${res.status})`
+    try {
+      const data = await res.json()
+      message = data?.error || data?.message || message
+    } catch {
+      // non-JSON error body — keep the generic message
+    }
+    return { success: false, error: message }
+  }
+  const blob = await res.blob()
+  const disposition = res.headers.get('Content-Disposition') || ''
+  const match = /filename="([^"]+)"/.exec(disposition)
+  return { success: true, blob, filename: match?.[1] }
+}

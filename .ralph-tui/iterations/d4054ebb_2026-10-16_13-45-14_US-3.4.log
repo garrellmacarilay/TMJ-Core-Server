@@ -1,0 +1,342 @@
+# Iteration 18 Log
+
+## Metadata
+
+- **Task ID**: US-3.4
+- **Task Title**: HR Staff Review Online Application
+- **Description**: As an HR Staff member, I want to review submitted applicant records and approve or reject them.
+- **Status**: completed
+- **Task Completed**: Yes
+- **Promise Detected**: Yes
+- **Started At**: 2026-10-16T05:45:14.635Z
+- **Ended At**: 2026-10-16T06:07:27.506Z
+- **Duration**: 22m 12s
+- **Input Tokens**: 43005133
+- **Output Tokens**: 118871
+- **Total Tokens**: 43306831
+- **Agent**: claude
+- **Model**: auto
+- **Sandbox Mode**: auto
+- **Sandbox Network**: Enabled
+--- RAW OUTPUT ---
+
+
+I'll start by studying the progress file and codebase structure to understand the current state.
+
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\.ralph-tui\progress.md[0m
+[94m[Bash][0m List project root and ralph-tui directory $ ls -la && echo "---" && ls -la .ralph-tui/
+
+
+Let me explore the codebase structure, particularly the applicants module since US-3.4 is about application review.
+
+[94m[Bash][0m List client and server source directories $ find client/src -type d | head -50 && echo "=== SERVER ===" && find server/src -type d | head -50
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src[0m pattern: [96mreview|approve|reject|application[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src/modules\applicants\routes\applicant.routes.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src/modules\applicants/controllers\applicant.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src\modules\applicants/services/applicant.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/applicants/types/index.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/modules/applicants/controllers/applicant.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server/src/shared/utils/rpc.ts[0m
+
+
+I need to implement HR-side review of applications. The current `ApplicantController` and `ApplicantService` are applicant-facing. I should check if there's an HR-specific controller for applicants or if I should add to the existing `hr.controller.ts` or create a new `applicant-hr.controller.ts`.
+
+In US-3.1, `hr.controller.ts` was created in `server/src/modules/employees/controllers/hr.controller.ts`.
+
+Let's see what's in `server/src/modules/employees/controllers/hr.controller.ts` and `server/src/modules/employees/services/worker.service.ts`.
+
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\routes\worker.routes.ts[0m
+[94m[Bash][0m List migrations to find schema definition $ ls supabase/migrations/
+
+[91m[Error: Exit code 2
+ls: cannot access 'supabase/migrations/': No such file or directory][0m
+[94m[Glob][0m pattern: [96m**/*.sql[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\supabase\migrations\00001_initial_schema.sql[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\supabase\migrations\00001_initial_schema.sql[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\supabase\migrations\00002_applicant_documents.sql[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m pattern: [96mhrClient|writeAuditLog|getRequestIp[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\audit.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\services\worker.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\controllers\hr.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\middleware\role.middleware.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\middleware\auth.middleware.ts[0m
+Now let me look at the frontend structure — App.tsx routing and the applicants module.
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\app\App.tsx[0m
+[94m[Bash][0m List component and API directories $ ls client/src/modules/analytics/components/ client/src/modules/applicants/components/ client/src/mod...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\employees\api\hr.api.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\employees\hooks\useHrRecords.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m
+Let me check the shared components and client types structure.
+[94m[Bash][0m List shared components and applicants module files $ ls client/src/shared/components/ client/src/shared/ui/ client/src/shared/config/ client/src/modules/...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\storage.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\shared\components\Modal.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\shared\components\ReviewStep.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\applicants\api\applicant.api.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\applicants\types\index.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\http.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\logger.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\employees\types\index.ts[0m
+Now let me look at the app.ts to understand route mounting and check the shared utils zod:
+[94m[Bash][0m Find and read server app entry $ find server/src -name "app.ts" -o -name "index.ts" -o -name "main.ts" | head -5 && echo "---" && cat...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\index.ts[0m
+[94m[Bash][0m Read package.json for both server and client $ cat server/package.json && echo "=== CLIENT ===" && cat client/package.json
+[94m[Bash][0m Read client tsconfig and vite config $ cat client/tsconfig.json && echo "=== VITE ===" && cat client/vite.config.ts 2>/dev/null
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\zod.ts[0m pattern: [96mexport const|Schema[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\shared\components\DocumentUpload.tsx[0m
+[94m[Bash][0m Read lib utils and main entry $ cat client/src/main.tsx 2>/dev/null
+[94m[Bash][0m Read router and providers config $ cat client/src/app/providers.tsx 2>/dev/null
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\shared\components\AlertBanner.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\app\query-client.ts[0m
+[94m[Bash][0m Check env configuration $ cat server/.env 2>/dev/null
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\shared\config\supabase.ts[0m
+[94m[Bash][0m Check client env vars $ ls client/.env* 2>/dev/null
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\config\supabase.ts[0m
+[94m[Grep][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\auth\controllers\auth.controller.ts[0m pattern: [96mpassword-change-required|needsPasswordChange|changePassword[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\auth\controllers\auth.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\auth\routes\auth.routes.ts[0m
+[94m[Bash][0m Read server tsconfig $ cat server/tsconfig.json
+[94m[Bash][0m Look at employees (tracked) module structure $ cat client/src/employees/hooks/useRole.ts 2>/dev/null
+[94m[Bash][0m Run typecheck on client to see baseline errors $ cd client && npx tsc --noEmit 2>&1 | head -50
+[94m[Bash][0m Run typecheck on server to see baseline errors $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && npx tsc --noEmit 2>&1 | head -...
+Server typecheck is clean; client has pre-existing errors (applicants/auth/marketing modules). Let me check the zod schemas and recruitment module before implementing.
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\zod.ts[0m
+[94m[Bash][0m Check recruitment module and application form hook $ cat "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client/src/modules/applicants/hooks/useA...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\applicants\hooks\useApplicationForm.ts[0m
+Server typecheck is clean. Now let me verify the live database schema, since progress notes say it diverges from migrations in places:
+[94m[Bash][0m Inspect live Supabase schema via REST OpenAPI spec $ " 2>&1
+[94m[Bash][0m Check Supabase REST root response $ " 2>&1
+[94m[Bash][0m Probe which tables exist and are anon-accessible $ " 2>&1
+[94m[Bash][0m Inspect actual columns of live tables $ " 2>&1
+Important finding: the intake tables from migration 00002 (`applicant_documents`, `applicant_legal_information`, etc.) do NOT exist in the live database. Let me inspect the actual live schema more carefully:
+[94m[Bash][0m Probe specific columns on live tables $ " 2>&1
+[94m[Bash][0m Column-level probe of file_assets and profiles $ " 2>&1
+[94m[Bash][0m Check submit_application RPC existence and data counts $ " 2>&1
+The live DB has significant schema drift: migration 00002's intake tables (`applicant_documents`, `applicant_legal_information`, etc.) and the `submit_application` RPC don't exist in the live database, and `file_assets` lacks `bucket`/`storage_path`. Let me check the governance rules and ORCHESTRATION before implementing:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\AGENTS.md[0m
+
+[91m[Error: File does not exist. Note: your current working directory is C:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server.][0m
+[94m[Bash][0m Check rules and docs directories $ ls *.md 2>/dev/null
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\rules\DEFINITION_OF_DONE.md[0m
+[94m[Bash][0m Read User Story 3.4 acceptance criteria $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && grep -n -A 20 "3.4" docs/User_Stories...
+[94m[Bash][0m Check TASKS.md and session state $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat rules/TASKS.md | head -80 && echo...
+[94m[Bash][0m Read US-3.4 task definition from prd.json $ "
+[94m[Bash][0m Extract US-3.4 from prd.json $ "
+[94m[Bash][0m Read US-3.4 user story $ "
+[94m[Bash][0m Check previous iteration log for US-3.1 completion context $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && cat .ralph-tui/iterations/d4054ebb_20...
+Let me check the error middleware and worker controller inline role pattern:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\middleware\error.middleware.ts[0m
+[94m[Bash][0m Check worker api base paths $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && grep -n "API_BASE\|/api/worker\|/api/...
+[94m[Bash][0m Check git history and migration 00003 $ cat server/supabase/migrations/00003_password_change_tracking.sql
+[94m[Bash][0m See what US-3.1 commit included $ git show HEAD --format="%s%n%b" --stat | tail -40
+[94m[Bash][0m Check graphify wiki index $ ls .graphify/ 2>/dev/null | head
+[94m[Bash][0m Query graphify knowledge graph for applicant review context $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && npx graphify query "applicant review ...
+[94m[Bash][0m Check env files are git-ignored $ cat .gitignore
+[94m[Bash][0m Check LandingPage structure $ grep -n "onNavigate\|Applicant\|nav" client/src/modules/marketing/components/LandingPage.tsx | head ...
+I now have full context. Key findings from my exploration:
+
+1. **US-3.4** needs: review view w/ document previews, edit submitted data, Approve/Reject with audit logging
+2. **Schema**: Migration 00002 defines the intake tables (`applicants`, `applicant_documents`, `applicant_legal_information`, etc.) — the documented data model to target. The live DB hasn't had migrations 00002/00003 applied (flagged later, not silently resolved)
+3. **Patterns to follow**: US-3.1's `hr.controller.ts` + `worker.service.ts` (per-request RLS client, `requireRole`, `writeAuditLog` with before/after values), React Query hooks in `useHrRecords.ts`, admin page layout in `DeploymentRecords.tsx`
+
+Let me start implementing. First the server-side zod schemas:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\zod.ts[0m edit: "export const submitApplicationSchema = z.object({
+..." → "export const submitApplicationSchema = z.object({
+..."
+Now let me add the service methods to `applicant.service.ts` (review list, detail, update, decision):
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "import { supabase } from '../../../config/supabase..." → "import { supabase } from '../../../config/supabase..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "export class ApplicantService {
+  /**
+   * Return ..." → "export class ApplicantService {
+  // -------------..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "/**
+   * List the authenticated applicant's upload..." → "/**
+   * List the authenticated applicant's upload..."
+Actually, I imported `getRequestIp` but don't use it in the service (the controller passes it). Let me clean that up:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "import { callSubmitApplication } from '../../../sh..." → "import { callSubmitApplication } from '../../../sh..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "if (error) {
+      throw new Error(error.message)
+..." → "if (error) {
+      throw new Error(error.message)
+..."
+Now the types for the review feature:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\types\index.ts[0m edit: "export interface ApplicantProfile {
+  id: string
+ ..." → "export interface ApplicantProfile {
+  id: string
+ ..."
+Now the controller:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\controllers\applicant.controller.ts[0m edit: "import { Request, Response, NextFunction } from 'e..." → "import { Request, Response, NextFunction } from 'e..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\controllers\applicant.controller.ts[0m edit: "/** GET /api/applicants/:id/documents
+   *  List t..." → "/** GET /api/applicants/:id/documents
+   *  List t..."
+Now the routes — registering HR-only review routes with `requireRole`:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\routes\applicant.routes.ts[0m edit: "import { Router } from 'express'
+import { Applican..." → "import { Router } from 'express'
+import { Applican..."
+[94m[Bash][0m Typecheck server after review-feature changes $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && npx tsc --noEmit 2>&1 | head -...
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "if (fetchError) throw new Error(fetchError.message..." → "if (fetchError) throw new Error(fetchError.message..."
+[94m[Bash][0m Re-run server typecheck $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && npx tsc --noEmit 2>&1 | head -...
+Server typecheck is clean. Now the frontend. First the API client extension:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\applicants\api\applicant.api.ts[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\applicants\api\applicant.api.ts[0m edit: "import { supabase } from '@/shared/config/supabase..." → "import { supabase } from '@/shared/config/supabase..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\applicants\api\applicant.api.ts[0m edit: "export type {
+  PersonalInformation,
+  LegalInform..." → "export type {
+  PersonalInformation,
+  LegalInform..."
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\applicants\api\applicant.api.ts[0m
+The file has pre-existing errors (`PersonalInformation` etc. referenced without import). Since my new code in this same file also needs those types, let me fix the import properly:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\applicants\api\applicant.api.ts[0m edit: "import { supabase } from '@/shared/config/supabase..." → "import { supabase } from '@/shared/config/supabase..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\applicants\api\applicant.api.ts[0m edit: "export type {
+  PersonalInformation,
+  LegalInform..." → "// --- US-3.4 HR Staff application review --------..."
+[94m[Bash][0m Typecheck applicant.api changes $ echo "exit-check done"
+[94m[Bash][0m Full client typecheck to compare against baseline $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client" && npx tsc --noEmit 2>&1 | head -...
+客户端 `typecheck` 现在仅显示与基准中相同的既有错误（`applicant.api.ts` 的错误已通过正确的 `imports` 修复）。接下来处理 `React Query` hooks：
+[94m[Write][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\applicants\hooks\useApplicationReview.ts[0m "import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  fetchApplicationQueue,
+  fetchApplicationForReview,
+  updateApplicationData,
+  decideApplication,
+} from '../ap... (2763 chars)"
+Now the main review UI component. Let me check how the sidebar navigation is structured in Dashboard and how navigation works, so the new Applications view integrates:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\DeploymentRecords.tsx[0m
+Now I'll create the ApplicationReview component following the same layout patterns:
+[94m[Bash][0m Typecheck new review components $ echo "grep-done"
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m edit: "const { data: queueData, isLoading: queueLoading }..." → "const { data: queueData, isLoading: queueLoading }..."
+[94m[Bash][0m Re-typecheck new files $ echo "grep-done"
+My new files are clean — the remaining errors are pre-existing in `useApplicationForm.ts`. Now wire up `App.tsx` routing:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\app\App.tsx[0m edit: "import LoginForm from '@/modules/auth/components/L..." → "import LoginForm from '@/modules/auth/components/L..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\app\App.tsx[0m edit: "// If user is authenticated, direct them to role-a..." → "// If user is authenticated, direct them to role-a..."
+Now wire the Dashboard's sidebar to navigate to Application Review. Let me check how Dashboard handles `activePage`:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m edit: "const navigation = [
+  ['Dashboard', dashboardIcon..." → "const fileIcon = 'https://www.figma.com/api/mcp/as..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m edit: "<nav className="flex flex-col gap-1" aria-label="M..." → "<nav className="flex flex-col gap-1" aria-label="M..."
+[94m[Bash][0m Check for duplicate DashboardProps interface $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client" && grep -n "interface DashboardPr...
+There's a duplicate interface now. Remove the old one:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\analytics\components\Dashboard.tsx[0m edit: "interface DashboardProps {
+  user: User
+  onLogout..." → "const distribution = ["
+Now update App.tsx's Dashboard render to pass `onNavigate`:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\app\App.tsx[0m edit: "// HR Staff, HR Manager, Owner - show main Dashboa..." → "// HR Staff, HR Manager, Owner - show main Dashboa..."
+[94m[Bash][0m Full client typecheck $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client" && npx tsc --noEmit 2>&1 | head -...
+All errors are the exact same pre-existing baseline (US-2.2 note confirmed these existed before). Zero errors in new/changed files. Now run the production build:
+[94m[Bash][0m Run client production build $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client" && npx vite build 2>&1 | tail -20
+Build passes. Now let me run the reviewer agent as required by the project conventions:
+[94m[Bash][0m Review current change set $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git status --short && git diff --stat
+[94m[Agent][0m Review US-3.4 implementation
+[94m[Bash][0m Show git status short $ git status --short
+[94m[Bash][0m Show diff stat $ git diff --stat
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\applicants\hooks\useApplicationReview.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\controllers\applicant.controller.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\routes\applicant.routes.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\types\index.ts[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\shared\utils\zod.ts[0m
+The reviewer flagged three critical issues. Let me verify each and fix:
+
+**Finding 1 (verified real, and worse than stated):** `personal_information!left(*)` on the applicants query is an *indirect* relationship (applicants.profile_id → profiles.id ← personal_information.profile_id) with no direct FK — PostgREST cannot infer it and will 400. It needs a separate query by profile_id:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m
+The reviewer's finding #1 needs careful verification. The `.single()` claim about duplicate rows from one-to-many embeds is actually incorrect — PostgREST nests to-many embeds as arrays inside the single parent row. **But** there is a real bug the reviewer half-spotted: `personal_information!left(*)` is an *indirect* relationship (keyed by `profile_id`, not `applicant_id`) with no FK from `applicants` → `personal_information`, so PostgREST will reject that embed with PGRST200. Let me verify:
+[94m[Bash][0m Confirm FK relationships for personal_information and applicants $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && grep -n "REFERENCES" ../server...
+[94m[Bash][0m Check what references profiles / personal_information $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && grep -n "REFERENCES public.pro...
+Before fixing, let me verify the `or()` embedded-column behavior against the live API, since the US-3.1 learning conflicts with the committed code:
+[94m[Bash][0m Test PostgREST or()/embed syntax against live API $ " 2>&1
+[94m[Bash][0m Test embeds and confirm live table existence $ " 2>&1
+Now I have definitive evidence from the live API. Let me fix the verified issues:
+
+**Fix A** — `personal_information!left` embed is invalid (no FK `applicants → personal_information`; it's keyed by `profile_id`) — confirmed PGRST200 even on correct schema. Fetch it separately:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "const { data, error } = await client
+      .from('..." → "const { data, error } = await client
+      .from('..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "personal_information: Array.isArray(row.personal_i..." → "personal_information: personalInfoRow ?? null,"
+**Fix B** — audit `newValues` records `profile: null` when no profile correction was supplied. Make the audit log record only what was changed:
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "await writeAuditLog({
+      profileId: actingProfi..." → "// The audit log records only the sections that we..."
+**Fix C** — the modal seeding mutates state during render; also the `stageName` ternary is degenerate. Fix both:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\server\src\modules\applicants\services\applicant.service.ts[0m edit: "// Close the current open stage and append the rev..." → "// Close the open 'Review' stage and append the ou..."
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m
+[94m[Read][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m
+I'll refactor the modal seeding to use `useEffect` (reviewer's fix), and simplify the `level` cast:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m edit: "import { useState } from 'react'
+import type { Use..." → "import { useState, useEffect } from 'react'
+import..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m edit: "function EditApplicationModal({ open, detail, onCl..." → "function EditApplicationModal({ open, detail, onCl..."
+Now simplify the `level` cast in handleSubmit:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m edit: "educational_background: education.map((row) => ({
+..." → "educational_background: education.map((row) => ({
+..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m edit: "import {
+  EDUCATION_LEVELS,
+} from '@/modules/app..." → "import {
+  EDUCATION_LEVELS,
+} from '@/modules/app..."
+[94m[Bash][0m Typecheck both projects after review fixes $ echo "---server-done"
+[94m[Bash][0m Full client typecheck final $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client" && npx tsc --noEmit 2>&1 | head -...
+[94m[Bash][0m Isolate non-baseline typecheck errors $ echo "=== non-baseline errors above (empty = clean) ==="
+All errors match the pre-existing baseline exactly. Now rebuild and verify the production build with the fixes:
+[94m[Bash][0m Final production build + server typecheck $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/client" && npx vite build 2>&1 | tail -6 ...
+Both pass. Now, since code files were modified, run the graphify hook-rebuild per CLAUDE.md:
+[94m[Bash][0m Rebuild graphify graph after code changes $ ls server/.graphify 2>/dev/null && echo "STRAY server/.graphify EXISTS" || echo "no stray server/.gr...
+[94m[Bash][0m Final git status and graphify portable check $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && git status --short && echo "=== porta...
+[94m[Bash][0m See full portable-check output $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main" && npx graphify portable-check .graphify...
+[94m[Bash][0m Check if committed manifest already has absolute paths (pre-existing issue) $ git show HEAD:.graphify/manifest.json 2>/dev/null | grep -c "C:/Users" || echo "0"
+The portable-check failure is pre-existing (the manifest at HEAD already has 103 absolute paths — the graphify tool itself writes them). I'll flag it rather than churn.
+
+I caught one more data-loss risk while re-checking the zod flow: `personalInformationSchema` declares `number_of_children: z.number().int().default(0)`, so a correction payload that omits it parses as `0` and would overwrite the applicant's stored value. The edit form must send it explicitly:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m edit: "const pi = detail.personal_information
+    setPers..." → "const pi = detail.personal_information
+    setPers..."
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m edit: "personal_information: {
+        birth_date: person..." → "personal_information: {
+        birth_date: person..."
+Also add a UI field for it so the seeded value is editable, and check the server update flow handles it correctly:
+[94m[Edit][0m [95mC:\Users\Gar\Documents\Capstone Research\TMJ-Core-Main\client\src\modules\recruitment\components\ApplicationReview.tsx[0m edit: "const personalFields: Array<[keyof typeof personal..." → "const personalFields: Array<[keyof typeof personal..."
+Now verify there's a corresponding ReviewRow in the detail view for children count (there is — "Children"). Final typecheck and build:
+[94m[Bash][0m Final client typecheck and build $ npx vite build 2>&1 | grep -E "built in|error" | head -3
+[94m[Bash][0m Final server typecheck $ cd "C:/Users/Gar/Documents/Capstone Research/TMJ-Core-Main/server" && npx tsc --noEmit && echo "SERV...
+[94m[Bash][0m Rebuild graphify after final fixes $ ls server/.graphify 2>/dev/null && echo "STRAY" || echo "no stray server/.graphify"
+All quality gates pass. Now append the progress entry as instructed:
+[94m[Bash][0m Append US-3.4 entry to progress.md $ tail -5 .ralph-tui/progress.md
+US-3.4 is complete. All workflow steps are done: PRD studied, story implemented, quality gates run, reviewer gate passed, progress documented.
+
+## US-3.4 — HR Staff Review Online Application: COMPLETE
+
+**Acceptance criteria coverage:**
+- ✅ **Application review view with document previews** — `ApplicationReview.tsx`: queue list (search + status filters) → detail view with personal/legal/education/employment sections and submitted-document grid (signed-URL inline thumbnails, click-to-zoom lightbox, "Open full preview" link)
+- ✅ **Ability to correct or edit applicant submitted data** — Edit modal for name, personal information, government IDs, and add/remove education & employment rows; backend `updateApplicationData` syncs child rows (insert/update/delete with id-hijack guard)
+- ✅ **Approve and Reject action buttons with audit logging** — decision endpoint (rejection requires a reason via zod refine), closes the open 'Review' stage, appends the outcome stage, notifies the applicant, and writes a before/after audit log with acting HR profile + request IP
+
+**Implementation:**
+- **Server**: `applicant.service.ts` (`listApplications`, `getApplicationForReview`, `updateApplicationData`, `decideApplication` — all on the per-request `hrClient` so RLS enforces roles), `applicant.controller.ts`, `applicant.routes.ts` (`/review*` routes behind `requireRole(['HR Staff','HR Manager','Owner'])`), `shared/utils/zod.ts` (review schemas)
+- **Client**: `applicant.api.ts` (review functions + fixed 5 pre-existing missing-type-import errors), new `useApplicationReview.ts` hooks, new `ApplicationReview.tsx`, routing in `App.tsx` + `Dashboard.tsx` sidebar
+
+**Reviewer gate**: ran to "Approved with notes" — 3 criticals found and fixed: (1) `personal_information` has no direct FK from `applicants` (keyed by `profile_id`) so the embed failed with PGRST200 on the live API — now fetched separately; (2) audit log recorded uncorrected sections as `null` — now logs only corrected sections; (3) modal seeding moved from render-body setState into a `useEffect`.
+
+**Quality gates**: server `tsc --noEmit` PASS; client `tsc --noEmit` — zero errors in new/changed files (pre-existing baseline unchanged); `vite build` ✓; `npx graphify hook-rebuild` clean (478 nodes / 827 edges). No commits made (engine handles commits).
+
+---
+
+**⚠️ Flags requiring user confirmation (not resolved silently):**
+
+1. **Live DB schema drift** — the live Supabase project does **not** have migrations 00002/00003 applied: `applicant_documents`, `applicant_legal_information`, `applicant_educational_background`, `applicant_employment_history` and the `submit_application` RPC are absent, `file_assets` lacks `bucket`/`storage_path`, and `profiles` lacks `password_changed_at`. US-3.4 targets the documented migration schema; the review endpoints will error at runtime until those migrations are applied to the live project. Per governance, I did not apply them — production DB writes require your approved, tested migration.
+2. **Pre-existing `graphify portable-check` failure** — 106 absolute-path issues in `manifest.json`, already present at HEAD (tool-generated). Flagged, not touched.
+3. **Non-blocking reviewer notes** — `syncChildRows` treats a supplied-but-unknown row id as an insert (intentional id-hijack guard, documented in code); controller redundantly re-checks fields zod already enforces.
+
+<promise>COMPLETE</promise>
+
+--- STDERR ---
+[claude-code:unrecognized_model] {"model":"auto","query_source":"sdk"}
+[claude-code:unrecognized_model] {"model":"openrouter/free","query_source":"agent:custom:reviewer"}

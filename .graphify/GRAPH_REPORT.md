@@ -1,182 +1,240 @@
 # Graph Report - .  (2026-10-16)
 
 ## Corpus Check
-- 106 files · ~53,899 words
+- 108 files · ~59,258 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 478 nodes · 827 edges · 25 communities detected
+- 511 nodes · 885 edges · 37 communities detected
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
-- Edge kinds: contains: 323 · MODIFIES: 129 · imports: 101 · imports_from: 72 · ON_BRANCH: 40 · PARENT_OF: 39 · calls: 38 · references: 32 · method: 24 · reads_from: 13 · triggers: 6 · inherits: 5 · re_exports: 5
+- Edge kinds: contains: 353 · MODIFIES: 139 · imports: 107 · imports_from: 78 · calls: 42 · ON_BRANCH: 41 · PARENT_OF: 40 · references: 32 · method: 24 · reads_from: 13 · triggers: 6 · inherits: 5 · re_exports: 5
 
 
 ## Input Scope
 - Requested: auto
 - Resolved: committed (source: default-auto)
-- Included files: 106 · Candidates: 271
-- Excluded: 14 untracked · 9295 ignored · 2 sensitive · 0 missing committed
+- Included files: 108 · Candidates: 285
+- Excluded: 8 untracked · 10937 ignored · 2 sensitive · 0 missing committed
 - Recommendation: Use --scope all or graphify.yaml inputs.corpus for a knowledge-base folder.
 
 ## Graph Freshness
-- Built from Git commit: `275156f`
+- Built from Git commit: `76e29fc`
 - Compare this hash to `git rev-parse HEAD` before trusting freshness-sensitive graph output.
 ## God Nodes (most connected - your core abstractions)
 1. `supabase` - 19 edges
 2. `public.profiles` - 14 edges
-3. `public.submit_application()` - 12 edges
-4. `cn()` - 11 edges
+3. `cn()` - 12 edges
+4. `public.submit_application()` - 12 edges
 5. `ApplicantService` - 11 edges
 6. `WorkerService` - 11 edges
-7. `public.employees` - 10 edges
-8. `authHeaders()` - 9 edges
+7. `authHeaders()` - 10 edges
+8. `public.employees` - 10 edges
 9. `authHeaders()` - 8 edges
 10. `public.applicant_documents` - 6 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `036206e story: US-1.1 Applicant Records and Document Submission` --ON_BRANCH--> `main`  [EXTRACTED]
-  git → git  _Bridges community 9 → community 1_
+  git → git  _Bridges community 9 → community 15_
 - `036206e story: US-1.1 Applicant Records and Document Submission` --PARENT_OF--> `b780fd2 story: US-1.0 Applicant Signup & Authentication`  [EXTRACTED]
-  git → git  _Bridges community 9 → community 4_
+  git → git  _Bridges community 9 → community 2_
 - `06dad73 refactor(style): map arbitrary landing layout and spacing tokens to theme variables` --ON_BRANCH--> `main`  [EXTRACTED]
-  git → git  _Bridges community 2 → community 1_
-- `275156f story: US-3.1 HR Staff Deployment Records CRUD` --ON_BRANCH--> `main`  [EXTRACTED]
-  git → git  _Bridges community 3 → community 1_
-- `4700607 story: US-2.0 Deployed Worker Login Credentials` --ON_BRANCH--> `main`  [EXTRACTED]
-  git → git  _Bridges community 0 → community 1_
+  git → git  _Bridges community 22 → community 15_
+- `06dad73 refactor(style): map arbitrary landing layout and spacing tokens to theme variables` --PARENT_OF--> `6ded36d feat(dashboard): add post-login analytics workspace`  [EXTRACTED]
+  git → git  _Bridges community 22 → community 20_
+- `0f45676 feat(config): configure @tailwindcss/vite plugin and import Tailwind in global stylesheet` --ON_BRANCH--> `main`  [EXTRACTED]
+  git → git  _Bridges community 25 → community 15_
 
 ## Communities
 
-### Community 9 - "Community 9"
-Cohesion: 0.11
-Nodes (10): sb, sb, sb, sb, sb, sb, sb, sb (+2 more)
+### Community 0 - "Community 0"
+Cohesion: 0.06
+Nodes (49): documentEntrySchema, educationEntrySchema, employmentEntrySchema, initialEducation, initialEmployment, initialLegalInfo, initialPersonalInfo, legalInfoSchema (+41 more)
 
-### Community 18 - "Community 18"
-Cohesion: 0.40
-Nodes (4): http, https, MODEL_MAPPINGS, server
+### Community 1 - "Community 1"
+Cohesion: 0.08
+Nodes (26): 76e29fc story: US-3.4 HR Staff Review Online Application, ApplicantController, HrController, applicantRouter, controller, hrRoles, getRequestIp(), writeAuditLog() (+18 more)
 
-### Community 23 - "Community 23"
-Cohesion: 0.67
-Nodes (2): sb, tables
-
-### Community 4 - "Community 4"
+### Community 2 - "Community 2"
 Cohesion: 0.07
 Nodes (15): sb, sb, sb, sb, sb, sb, sb, sb (+7 more)
 
-### Community 24 - "Community 24"
-Cohesion: 0.67
-Nodes (2): schema, resolver
-
-### Community 0 - "Community 0"
-Cohesion: 0.06
-Nodes (36): View, HR_ROLES, getAccessToken(), authHeaders(), FetchDashboardResult, fetchWorkerDashboard(), markNotificationRead(), useRole() (+28 more)
-
-### Community 1 - "Community 1"
-Cohesion: 0.06
-Nodes (42): ProvidersProps, Providers(), queryClient, router, ThemeProvider(), distribution, renewals, history (+34 more)
-
-### Community 2 - "Community 2"
-Cohesion: 0.06
-Nodes (25): CardProps, Theme, ThemeContextType, ThemeContext, useTheme(), cn(), LoginFormProps, serviceIcons (+17 more)
-
-### Community 16 - "Community 16"
-Cohesion: 0.32
-Nodes (4): WORKER_DASHBOARD_QUERY_KEY, useWorkerDashboard(), useMarkNotificationRead(), WorkerDashboardViewProps
-
 ### Community 3 - "Community 3"
-Cohesion: 0.06
-Nodes (47): EmployeeRecord, PersonalInformation, GovernmentIdentifiers, EducationalBackground, EmploymentHistory, Deployment, EmployeeRequirement, WorkerNotification (+39 more)
+Cohesion: 0.09
+Nodes (20): ComplianceStatus, DeploymentRecord, DeploymentRecordsProps, navigation, paginationIcons, RecordFormModalProps, records, RecordStatus (+12 more)
+
+### Community 4 - "Community 4"
+Cohesion: 0.16
+Nodes (24): auth.users, on_auth_user_created, public.applicant_stage_history, public.applicants, public.categories, public.client_companies, public.deployment, public.educational_background (+16 more)
+
+### Community 5 - "Community 5"
+Cohesion: 0.13
+Nodes (22): archiveHrRecord(), AuditLogRow, authHeaders(), createHrRecord(), fetchHrRecord(), fetchHrRecords(), FetchHrRecordsResult, fetchHrReference() (+14 more)
 
 ### Community 6 - "Community 6"
-Cohesion: 0.10
-Nodes (19): RecordStatus, ComplianceStatus, ViewState, DeploymentRecordsProps, RecordFormModalProps, HR_RECORDS_QUERY_KEY, HR_RECORD_QUERY_KEY, HR_REFERENCE_QUERY_KEY (+11 more)
+Cohesion: 0.13
+Nodes (21): ApplicantProfile, ApplicationCorrectionPayload, ApplicationReviewDetail, ApplicationReviewListItem, ApplicationStatus, authHeaders(), decideApplication(), EDUCATION_LEVELS (+13 more)
 
 ### Community 7 - "Community 7"
 Cohesion: 0.12
-Nodes (22): getAccessToken(), authHeaders(), ApplicantProfile, fetchMyProfile(), SubmitApplicationRequest, SubmitApplicationResponse, submitApplication(), UploadFileResult (+14 more)
+Nodes (15): ApplicationReviewProps, DocumentPreviewCard(), EditApplicationModalProps, formatBytes(), isImage(), STATUS_STYLES, StatusFilter, ViewState (+7 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.16
-Nodes (18): getAccessToken(), authHeaders(), HrProfileSummary, HrRequirementSummary, HrDeploymentRecord, HrDeploymentRecordWithRequirements, HrRequirementStatus, AuditLogRow (+10 more)
+Cohesion: 0.15
+Nodes (11): HrRoleValidation, 275156f story: US-3.1 HR Staff Deployment Records CRUD, 4700607 story: US-2.0 Deployed Worker Login Credentials, 496ca17 story: US-3.0 HR Staff Login Credentials, supabase, supabaseAnonKey, supabaseUrl, AuthController (+3 more)
 
-### Community 14 - "Community 14"
-Cohesion: 0.28
-Nodes (6): ApplicantController, sendSuccess(), sendError(), submitApplicationSchema, updateApplicationSchema, applicationDecisionSchema
-
-### Community 20 - "Community 20"
-Cohesion: 0.50
-Nodes (3): applicantRouter, controller, hrRoles
-
-### Community 12 - "Community 12"
-Cohesion: 0.31
-Nodes (1): ApplicantService
-
-### Community 21 - "Community 21"
-Cohesion: 0.50
-Nodes (1): AuthService
-
-### Community 17 - "Community 17"
-Cohesion: 0.36
-Nodes (5): HrController, AuditAction, getRequestIp(), writeAuditLog(), logAudit()
-
-### Community 19 - "Community 19"
-Cohesion: 0.40
-Nodes (4): workerRouter, controller, hrController, hrRoles
-
-### Community 13 - "Community 13"
-Cohesion: 0.31
-Nodes (1): WorkerService
-
-### Community 22 - "Community 22"
-Cohesion: 0.67
-Nodes (2): AppError, toAppError()
-
-### Community 15 - "Community 15"
-Cohesion: 0.33
-Nodes (6): validateSssNumber(), validatePhilhealthNumber(), validatePagibigNumber(), validateTinNumber(), ValidationError, validateApplication()
-
-### Community 11 - "Community 11"
-Cohesion: 0.14
-Nodes (13): educationLevelSchema, categorySchema, personalInformationSchema, legalInformationSchema, educationalBackgroundSchema, employmentHistorySchema, documentSchema, SubmitApplicationInput (+5 more)
-
-### Community 5 - "Community 5"
-Cohesion: 0.16
-Nodes (24): public.roles, public.profiles, auth.users, public.categories, public.requirements, public.client_companies, public.positions, public.personal_information (+16 more)
+### Community 9 - "Community 9"
+Cohesion: 0.12
+Nodes (10): sb, sb, sb, sb, sb, sb, sb, 036206e story: US-1.1 Applicant Records and Document Submission (+2 more)
 
 ### Community 10 - "Community 10"
 Cohesion: 0.23
-Nodes (18): public.applicant_documents, public.applicants, public.requirements, public.file_assets, public.applicant_legal_information, public.applicant_educational_background, public.applicant_employment_history, trg_applicant_documents_updated_at (+10 more)
+Nodes (18): public.applicant_documents, public.applicant_educational_background, public.applicant_employment_history, public.applicant_legal_information, public.applicant_stage_history, public.applicants, public.file_assets, public.logs (+10 more)
+
+### Community 11 - "Community 11"
+Cohesion: 0.14
+Nodes (8): HR_ROLES, View, AccessDeniedViewProps, SessionTimeoutWarningProps, useRole(), useSession(), ActivityEvent, useSessionTimeout()
+
+### Community 12 - "Community 12"
+Cohesion: 0.17
+Nodes (10): 17e7f05 feat(auth): implement AuthController for status endpoint req/res parsing, 5746950 feat(supabase): migrate server Supabase client configuration to TypeScript, 71f7936 feat(app): configure Express application bootstrap and start entry point in TypeScript, 868a8b2 feat(auth): implement auth route handlers in TypeScript, 8bc3338 feat(app): refactor routes mapping and wire up global error handling middleware in Express app, 9d5804f feat(auth): implement AuthService database connection checks, dc181dc feat(shared): implement global Express error handling middleware, authController (+2 more)
+
+### Community 13 - "Community 13"
+Cohesion: 0.16
+Nodes (11): ApplicantProfile, ApplicationReviewDecision, ApplicationReviewDetail, ApplicationReviewListItem, ApplicationStatus, SubmitApplicationRequest, SubmitApplicationResponse, callSubmitApplication() (+3 more)
+
+### Community 14 - "Community 14"
+Cohesion: 0.19
+Nodes (7): CardProps, LoginFormProps, Theme, ThemeContext, ThemeContextType, ThemeProvider(), useTheme()
+
+### Community 15 - "Community 15"
+Cohesion: 0.28
+Nodes (13): main, 05fb842 feat(supabase): migrate Supabase client configuration to TypeScript, 0e1cb93 docs(supabase): add initial schema migration file, 0fe538b feat(supabase): integrate Supabase into server and client with connection status, 1d611e3 chore(assets): add landing page hero image asset, 224764e feat(auth): implement responsive split-screen login page with Supabase integration, 588e924 feat(supabase): apply final TMJ schema migration to remote database, 5c79623 style(styles): add global CSS rules for unauthenticated landing page (+5 more)
+
+### Community 16 - "Community 16"
+Cohesion: 0.26
+Nodes (7): Providers(), ProvidersProps, queryClient, router, 6ffaf9c feat(app): add bootstrap components, query client, and route definitions in TypeScript, 78c0cb3 feat(frontend): set up TypeScript entry point and Vite environment types, b00351d chore(config): configure TypeScript and dependencies on the server
+
+### Community 17 - "Community 17"
+Cohesion: 0.21
+Nodes (5): AlertBannerProps, styles, DocumentUploadProps, ErrorTextProps, cn()
+
+### Community 18 - "Community 18"
+Cohesion: 0.31
+Nodes (1): ApplicantService
+
+### Community 19 - "Community 19"
+Cohesion: 0.31
+Nodes (1): WorkerService
+
+### Community 20 - "Community 20"
+Cohesion: 0.22
+Nodes (8): 6ded36d feat(dashboard): add post-login analytics workspace, d797ad6 bd init: initialize beads issue tracking, dfb16b8 feat(dashboard): align layout with reference design, DashboardProps, distribution, history, navigation, renewals
+
+### Community 21 - "Community 21"
+Cohesion: 0.27
+Nodes (6): 894d9af story: US-2.1 View Worker Information & Deployment Records, f0c84e1 story: US-2.2 View Worker Compliance Requirements, WorkerDashboardViewProps, useMarkNotificationRead(), useWorkerDashboard(), WORKER_DASHBOARD_QUERY_KEY
+
+### Community 22 - "Community 22"
+Cohesion: 0.31
+Nodes (7): 06dad73 refactor(style): map arbitrary landing layout and spacing tokens to theme variables, 5744cc5 feat(landing): style landing page layout and assets to match Figma spec, c66129e feat(marketing): create responsive landing page, c76f190 feat(marketing): match landing page to figma frame, contactIcons, LandingPageProps, serviceIcons
+
+### Community 23 - "Community 23"
+Cohesion: 0.33
+Nodes (6): validateApplication(), validatePagibigNumber(), validatePhilhealthNumber(), validateSssNumber(), validateTinNumber(), ValidationError
+
+### Community 24 - "Community 24"
+Cohesion: 0.53
+Nodes (5): authHeaders(), FetchDashboardResult, fetchWorkerDashboard(), getAccessToken(), markNotificationRead()
+
+### Community 25 - "Community 25"
+Cohesion: 0.40
+Nodes (4): 0f45676 feat(config): configure @tailwindcss/vite plugin and import Tailwind in global stylesheet, 2f189bd chore(config): install Tailwind CSS v4 and @tailwindcss/vite plugin packages, 5421b20 feat(app): integrate unauthenticated landing page routing state and view toggles, 7c5d44e feat(style): convert client styles to tailwind css with dynamic themes
+
+### Community 26 - "Community 26"
+Cohesion: 0.33
+Nodes (2): ModalProps, SuccessModalProps
+
+### Community 27 - "Community 27"
+Cohesion: 0.33
+Nodes (5): controller, hrController, hrRoles, idCardController, workerRouter
+
+### Community 28 - "Community 28"
+Cohesion: 0.40
+Nodes (4): http, https, MODEL_MAPPINGS, server
+
+### Community 29 - "Community 29"
+Cohesion: 0.40
+Nodes (2): ReviewRowProps, ReviewSectionProps
+
+### Community 30 - "Community 30"
+Cohesion: 0.50
+Nodes (2): Step, StepperProps
+
+### Community 31 - "Community 31"
+Cohesion: 0.50
+Nodes (1): AuthService
+
+### Community 32 - "Community 32"
+Cohesion: 0.67
+Nodes (2): AppError, toAppError()
+
+### Community 33 - "Community 33"
+Cohesion: 0.67
+Nodes (2): sb, tables
+
+### Community 34 - "Community 34"
+Cohesion: 0.67
+Nodes (2): resolver, schema
+
+### Community 35 - "Community 35"
+Cohesion: 1.00
+Nodes (1): sb
+
+### Community 36 - "Community 36"
+Cohesion: 1.00
+Nodes (1): sb
 
 ## Knowledge Gaps
-- **150 isolated node(s):** `sb`, `http`, `https`, `MODEL_MAPPINGS`, `server` (+145 more)
+- **164 isolated node(s):** `sb`, `http`, `https`, `MODEL_MAPPINGS`, `server` (+159 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Community 23`** (2 nodes): `sb`, `tables`
+- **Thin community `Community 18`** (1 nodes): `ApplicantService`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 24`** (2 nodes): `schema`, `resolver`
+- **Thin community `Community 19`** (1 nodes): `WorkerService`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 12`** (1 nodes): `ApplicantService`
+- **Thin community `Community 26`** (2 nodes): `ModalProps`, `SuccessModalProps`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 21`** (1 nodes): `AuthService`
+- **Thin community `Community 29`** (2 nodes): `ReviewRowProps`, `ReviewSectionProps`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 13`** (1 nodes): `WorkerService`
+- **Thin community `Community 30`** (2 nodes): `Step`, `StepperProps`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 22`** (2 nodes): `AppError`, `toAppError()`
+- **Thin community `Community 31`** (1 nodes): `AuthService`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 32`** (2 nodes): `AppError`, `toAppError()`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 33`** (2 nodes): `sb`, `tables`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 34`** (2 nodes): `resolver`, `schema`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 35`** (1 nodes): `sb`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 36`** (1 nodes): `sb`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `supabase` connect `Community 0` to `Community 7`, `Community 8`, `Community 2`, `Community 17`?**
-  _High betweenness centrality (0.053) - this node is a cross-community bridge._
-- **Why does `ApplicantService` connect `Community 12` to `Community 0`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
-- **Why does `WorkerService` connect `Community 13` to `Community 3`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+- **Why does `supabase` connect `Community 8` to `Community 6`, `Community 5`, `Community 24`, `Community 11`, `Community 14`, `Community 13`, `Community 9`?**
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
+- **Why does `ApplicantService` connect `Community 18` to `Community 13`?**
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+- **Why does `WorkerService` connect `Community 19` to `Community 0`?**
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
 - **What connects `sb`, `http`, `https` to the rest of the system?**
-  _150 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Community 9` be split into smaller, more focused modules?**
-  _Cohesion score 0.10526315789473684 - nodes in this community are weakly interconnected._
-- **Should `Community 4` be split into smaller, more focused modules?**
-  _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
+  _164 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.05649717514124294 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05587808417997097 - nodes in this community are weakly interconnected._
+- **Should `Community 1` be split into smaller, more focused modules?**
+  _Cohesion score 0.08266129032258064 - nodes in this community are weakly interconnected._
+- **Should `Community 2` be split into smaller, more focused modules?**
+  _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._

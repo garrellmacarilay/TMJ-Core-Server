@@ -45,6 +45,7 @@
       "client/src/modules/analytics/components/DeploymentRecords.tsx",
       "client/src/modules/applicants/api/applicant.api.ts",
       "client/src/modules/applicants/hooks/useApplicationForm.ts",
+      "client/src/modules/applicants/hooks/useApplicationReview.ts",
       "client/src/modules/applicants/types/index.ts",
       "client/src/modules/auth/api/auth.api.ts",
       "client/src/modules/auth/components/AccessDeniedView.tsx",
@@ -59,6 +60,7 @@
       "client/src/modules/employees/hooks/useWorkerDashboard.ts",
       "client/src/modules/employees/types/index.ts",
       "client/src/modules/marketing/components/LandingPage.tsx",
+      "client/src/modules/recruitment/components/ApplicationReview.tsx",
       "client/src/shared/components/AlertBanner.tsx",
       "client/src/shared/components/DocumentUpload.tsx",
       "client/src/shared/components/ErrorText.tsx",
@@ -115,8 +117,8 @@
     ],
     "video": []
   },
-  "total_files": 106,
-  "total_words": 53899,
+  "total_files": 108,
+  "total_words": 59258,
   "needs_graph": true,
   "warning": null,
   "skipped_sensitive": [
@@ -126,7 +128,7 @@
   "graphifyignore_patterns": 21,
   "git": {
     "source_owner": "git",
-    "source_hash": "275156f1deef11531d6c13f3c78ce509604cfda1",
+    "source_hash": "76e29fc47d2cc6437b72849beeecf46f390c2d3b",
     "branches": [
       "main"
     ],
@@ -139,11 +141,11 @@
     "source": "default-auto",
     "root": ".",
     "git_root": ".",
-    "head": "275156f1deef11531d6c13f3c78ce509604cfda1",
-    "candidate_count": 271,
-    "included_count": 106,
-    "excluded_untracked_count": 14,
-    "excluded_ignored_count": 9295,
+    "head": "76e29fc47d2cc6437b72849beeecf46f390c2d3b",
+    "candidate_count": 285,
+    "included_count": 108,
+    "excluded_untracked_count": 8,
+    "excluded_ignored_count": 10937,
     "excluded_sensitive_count": 2,
     "missing_committed_count": 0,
     "warnings": [],

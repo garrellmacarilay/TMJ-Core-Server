@@ -118,6 +118,56 @@ export interface HrDeploymentDetail extends HrDeploymentRecord {
   audit: AuditLogRow[]
 }
 
+// ---------------------------------------------------------------------------
+// US-3.5: Trainee / Regular ID template generation
+// ---------------------------------------------------------------------------
+
+/** Which ID template to render. The server resolves the card variant from the
+ *  worker's validated `employment_status`, so callers may pass either value. */
+export type IdCardType = 'Trainee' | 'Regular'
+
+/** The auto-populated payload used to render both the live preview and the
+ *  exported PDF, so what HR previews is exactly what gets printed. */
+export interface IdCardData {
+  employee_id: string
+  employee_no: string
+  card_type: IdCardType
+  first_name: string
+  middle_name: string | null
+  last_name: string
+  full_name: string
+  position: string | null
+  department: string | null
+  company_name: string | null
+  /** Issue date of the ID (YYYY-MM-DD). */
+  issued_date: string
+  /** Valid-until date (YYYY-MM-DD). Trainee IDs track the contract end;
+   *  Regular IDs are issued for one year. */
+  valid_until: string
+  /** Contract period shown on the card, or null when no contract dates exist. */
+  contract_period: string | null
+  date_hired: string | null
+  /** Emergency contact line for the card back ("In case of emergency"). */
+  emergency_contact: string | null
+  emergency_contact_number: string | null
+  /** Address line, truncated on the card front. */
+  address: string | null
+  /** TIN printed on the card back when populated. */
+  tin_number: string | null
+  /** Agency-wide validity note ("Verified by TMJ"). */
+  verification_note: string
+}
+
+/** A persisted row in the `generated_documents` registry, returned after
+ *  generation so the UI can show what was just created. */
+export interface GeneratedDocumentRow {
+  id: string
+  employee_id: string
+  document_type: string
+  generated_by: string | null
+  created_at: string
+}
+
 export interface PersonalInformation {
   id: string
   profile_id: string

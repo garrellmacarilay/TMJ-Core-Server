@@ -12,6 +12,7 @@ after each iteration and it's included in prompts for context.
 *   **Role enforcement:** Identity-only `authenticate` middleware + inline `roles(name)` lookup in each controller. Reuse `requireRole(...)` from `server/src/shared/middleware/role.middleware.ts` instead of duplicating the Supabase query.
 *   **Session timeout:** Client-side idle-timer via `useSessionTimeout()` in `client/src/modules/auth/hooks/useSessionTimeout.ts` — activity events reset the clock; a warning modal fires before forced `supabase.auth.signOut()`.
 *   **Access denied:** `AccessDeniedView` in `client/src/modules/auth/components/AccessDeniedView.tsx` reuses the LoginForm brand panel + right visual panel so it matches the auth screens.
+*   **Document generation (US-3.5+):** ID/COE/dispatch generation follows the `id-card.*` split in `server/src/modules/employees/services/` — `*.service.ts` (payload assembly + registry), `*.renderer.ts` (pdf-lib layout), `*.audit.ts` (audit write). Audit writes for generation events MUST use a per-request Bearer-token Supabase client (see below), and registry writes against `generated_documents` are best-effort until its RLS migration is approved (`server/supabase/pending-review/00004`). Client-side, `IdCardPreviewModal.tsx` renders the same `IdCardData` payload the server PDFs, so preview == print.
 
 ---
 ## 2026-10-16 - US-1.0
@@ -143,4 +144,43 @@ after each iteration and it's included in prompts for context.
   - Quality gates: server `tsc --noEmit` exit 0; client `tsc --noEmit` — 0 errors in new/changed files (baseline errors unchanged: applicants/useApplicationForm resolver typing, unused-var warnings in auth/marketing/Card/AlertBanner/DocumentUpload; applicant.api.ts's 5 import errors were fixed as a side effect); `vite build` succeeds; `npx graphify hook-rebuild` rebuilt cleanly with no stray `server/.graphify/`.
   - No ESLint config exists in this repo — quality gate is TypeScript typecheck + production build (consistent with prior iterations).
   - `useRole()` lives at `client/src/employees/hooks/useRole.ts`; import via `@/employees/hooks/useRole`. No unit-test infra exists in the repo (no test runner configured), consistent with prior US entries.
+---
+
+## 2026-10-16 - US-3.5
+- Implemented Trainee/Regular ID template generation end to end (backend + frontend).
+- **Backend** (`server/`):
+  - New `id-card.service.ts`: builds the auto-populated `IdCardData` payload from the validated deployment record (reuses US-3.1 `getDeploymentRecord` under the caller's token), resolves the card variant from `employment_status`, computes validity (Trainee = contract end; Regular = issue + 1 year), registers generation in `generated_documents`.
+  - New `id-card.renderer.ts`: pdf-lib CR80 card PDF (front + back on A4) with distinct Trainee (teal) / Regular (navy) templates; wraps/truncates long values; embeds emergency contact, contract period, address, verification note on the back.
+  - New `id-card.audit.ts`: writes `logs` row (module `document_generation`, action `Generate`, before/after-style `new_values` with worker + card details + IP) under the HR caller's Bearer token.
+  - New `id-card.controller.ts` + routes `GET/POST /api/employees/:id/id-card` guarded by `requireRole(['HR Staff','HR Manager','Owner'])`; POST streams the PDF with Content-Disposition; GET returns the JSON preview payload.
+  - **Route-mount fix:** `app.ts` now also mounts `workerRouter` at `/api/employees` — the client's `hr.api.ts` calls `/api/employees/*` but the router was only mounted at `/api/worker`, so every US-3.1 HR endpoint 404ed in a running system (employee routes carry an absolute `employees/...` prefix inside the router, so the second mount can't shadow `/dashboard`).
+  - Card-type mismatch is rejected (409): HR cannot mint a Regular ID for a Trainee.
+- **Frontend** (`client/`):
+  - `hr.api.ts`: `fetchIdCardPreview` + `generateIdCardPdf` (binary response handling with JSON error unwrapping).
+  - `useHrRecords.ts`: `useIdCardPreview` + `useGenerateIdCard` (invalidates the record-detail query on success so the audit panel shows the Generate event).
+  - New `IdCardPreviewModal.tsx`: live front/back preview rendering the same `IdCardData` the server PDFs (preview == print), Trainee/Regular theming matching the status pills, Print + Download PDF buttons, popup-blocked fallback to download.
+  - `DeploymentRecords.tsx` detail view: "Generate {status} ID" button in the Deployment panel opens the modal.
+- **Governed change (DRAFTED, NOT APPLIED):** `server/supabase/pending-review/00004_generated_documents_rls.sql` — `generated_documents` has RLS enabled but zero policies (verified live: 42501 on any insert), so registry writes fail under any token until approved. Migration adds HR-role SELECT/INSERT/UPDATE/DELETE policies mirroring `deployment_all_hr`. Registry insert is coded best-effort (like the applicant module's notification insert) so issuance isn't blocked by the pending approval; audit-trail insert is fatal (it's the AC).
+- **Validation:** `server/scripts/check-id-card-pdf.mjs` programmatically validates payload assembly (auto-populate, distinct variants, 409 on mismatch) and PDF output (magic bytes, page count, long-name truncation, all-null sparse data) — all pass. Server boots and `/api/employees/*` routes resolve (401 at auth boundary as expected without a real HR token). Payload column shapes verified against the live API (PGRST204 on bogus column, 42501 = shape valid + RLS gate).
+- **Files changed:**
+  - `server/src/modules/employees/services/id-card.service.ts` (new), `id-card.audit.ts` (new), `id-card.renderer.ts` (new)
+  - `server/src/modules/employees/controllers/id-card.controller.ts` (new)
+  - `server/src/modules/employees/routes/worker.routes.ts` (2 routes)
+  - `server/src/modules/employees/types/index.ts` (IdCardData/IdCardType/GeneratedDocumentRow)
+  - `server/src/app.ts` (dual mount)
+  - `server/package.json` (pdf-lib)
+  - `server/scripts/check-id-card-pdf.mjs` (new validation)
+  - `server/supabase/pending-review/00004_generated_documents_rls.sql` (drafted governed change)
+  - `client/src/modules/employees/api/hr.api.ts`, `client/src/modules/employees/hooks/useHrRecords.ts`
+  - `client/src/modules/employees/components/IdCardPreviewModal.tsx` (new)
+  - `client/src/modules/analytics/components/DeploymentRecords.tsx` (detail-view button + modal)
+- **Learnings:**
+  - `auth.role()` in Supabase Postgres is the JWT `role` claim, which is `'authenticated'` for every signed-in user (confirmed from Supabase's own signup response: `"aud":"authenticated","role":"authenticated"`). So `logs_insert_any`'s `WITH CHECK (auth.role() = 'authenticated')` DOES admit HR users with a Bearer token — a reviewer claim that audit inserts would fail RLS was backwards. What actually fails is the pre-existing `writeAuditLog` helper: it uses the anon-key singleton client with no Authorization header, so `auth.role()` = `'anon'` and those inserts are rejected. Generation events deliberately use a per-request token client instead. (Pre-existing helper bug flagged, not silently changed.)
+  - `app.ts` mounts `workerRouter` at `/api/worker` only, but `hr.api.ts` calls `/api/employees/*` — US-3.1's CRUD UI has been hitting 404s against a running server. Fixed by double-mounting; the router's internal absolute `employees/...` prefixes make the two mounts non-overlapping. US-3.4's `applicantRouter` mount matches its client paths, which is why only employees were affected.
+  - Express matches by pattern, not purely registration order: `/employees/:id/id-card` (3 segments) registered after `/employees/:id` (2 segments) still resolves correctly — but literal routes like `/employees/reference` must precede `/employees/:id` (they do).
+  - `generated_documents` (00001) has RLS enabled with NO policies anywhere — inserts fail 42501 under ANY token. Migration drafted in `server/supabase/pending-review/` per the governed-change workflow (schema migrations = draft, don't apply).
+  - The Write-tool path trap from US-3.1 is real: paths missing the space in "Capstone Research" silently fork the tree — checked `git status` before/after to confirm all files landed in the repo.
+  - `tsx --env-file=.env` runs TS scripts that import the Supabase config without a real server boot; validation scripts must live under `src/` temporarily for relative imports (or use absolute specifiers) — the check script writes itself in, runs, and cleans up.
+  - Quality gates: server `tsc --noEmit` exit 0; client `tsc --noEmit` 10 errors all pre-existing baseline (App.tsx checkingPassword, Card/LoginForm/LandingPage unused vars, useApplicationForm resolver typing, DocumentUpload File|{name} union, AlertBanner ReactNode); `vite build` succeeds; `npx graphify hook-rebuild` rebuilt cleanly with no stray `server/.graphify/`.
+  - Reviewer findings triaged: (1) missing `generated_documents` RLS — confirmed, handled via drafted migration per governance; (2) audit RLS failure — REJECTED after verification (see auth.role() above); (3) unused `blood_type` field — fixed (removed); (4) date-format hardening — fixed (addYears throws 400 on invalid dates).
 ---

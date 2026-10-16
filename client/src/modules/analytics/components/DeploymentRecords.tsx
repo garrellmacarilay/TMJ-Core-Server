@@ -13,6 +13,7 @@ import { useRole } from '@/employees/hooks/useRole'
 import type { HrDeploymentRecordWithRequirements, HrReferenceData, HrDeploymentDetail } from '@/modules/employees/api/hr.api'
 import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
+import IdCardPreviewModal from '@/modules/employees/components/IdCardPreviewModal'
 
 const logoImage = 'https://www.figma.com/api/mcp/asset/1f77b323-20f9-4221-bc21-b5e02b7b90cf.png'
 const profileImage = 'https://www.figma.com/api/mcp/asset/1ad393ed-8ca8-4a2e-b0f4-56d2188f589e.png'
@@ -490,6 +491,7 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
   setCollapsed: (v: boolean) => void
 }) {
   const [statusFilter, setStatusFilter] = useState('')
+  const [showIdCardModal, setShowIdCardModal] = useState(false)
   const updateReqMutation = useUpdateHrRequirement()
 
   if (isError) {
@@ -596,6 +598,14 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
                   <div><span className="text-xs text-[#525252] block">Status</span><StatusPill type="deployment" value={record.employment_status} /></div>
                   <div><span className="text-xs text-[#525252] block">Position</span><strong>{record.position}</strong></div>
                 </div>
+                {/* US-3.5: Trainee / Regular ID generation with live preview. */}
+                <button
+                  type="button"
+                  onClick={() => setShowIdCardModal(true)}
+                  className="mt-4 h-10 w-full rounded-lg border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0d0d0d] hover:bg-[#f8f8f8]"
+                >
+                  Generate {record.employment_status} ID
+                </button>
               </section>
 
               <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
@@ -613,6 +623,12 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
           </div>
         </div>
       </main>
+
+      <IdCardPreviewModal
+        open={showIdCardModal}
+        employeeId={record.employee_id}
+        onClose={() => setShowIdCardModal(false)}
+      />
     </div>
   )
 }

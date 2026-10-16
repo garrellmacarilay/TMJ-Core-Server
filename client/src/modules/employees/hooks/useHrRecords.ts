@@ -7,6 +7,8 @@ import {
   updateHrRecord,
   archiveHrRecord,
   updateHrRequirement,
+  fetchIdCardPreview,
+  generateIdCardPdf,
 } from '../api/hr.api'
 
 export const HR_RECORDS_QUERY_KEY = ['hr-deployment-records'] as const
@@ -123,6 +125,46 @@ export function useUpdateHrRequirement() {
     onSuccess: (_data, vars) => {
       queryClient.invalidateQueries({ queryKey: HR_RECORDS_QUERY_KEY })
       queryClient.invalidateQueries({ queryKey: [...HR_RECORD_QUERY_KEY, vars.employeeId] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// US-3.5: Trainee / Regular ID template generation
+// ---------------------------------------------------------------------------
+
+export const ID_CARD_PREVIEW_QUERY_KEY = ['hr-id-card'] as const
+
+/** Fetch the auto-populated ID payload that drives the live preview. */
+export function useIdCardPreview(employeeId: string | null) {
+  return useQuery({
+    queryKey: [...ID_CARD_PREVIEW_QUERY_KEY, employeeId],
+    queryFn: async () => {
+      if (!employeeId) return null
+      const result = await fetchIdCardPreview(employeeId)
+      if (!result.success || !result.data) {
+        throw new Error(result.error || 'Failed to load ID preview')
+      }
+      return result.data
+    },
+    enabled: !!employeeId,
+    staleTime: 30 * 1000,
+  })
+}
+
+/**
+ * Generate the ID PDF. The server records the audit-trail and registry entries
+ * before responding, so a fulfilled mutation means the generation event is
+ * already logged; the record list/detail refetch picks up the audit entries.
+ */
+export function useGenerateIdCard() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (employeeId: string) => generateIdCardPdf(employeeId),
+    onSuccess: (_data, employeeId) => {
+      // The audit trail shown in the record detail now includes the Generate
+      // event — refresh it.
+      queryClient.invalidateQueries({ queryKey: [...HR_RECORD_QUERY_KEY, employeeId] })
     },
   })
 }

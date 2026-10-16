@@ -34,8 +34,15 @@ app.use('/api', authRouter)
 // Mount Applicant routes under /api/applicants
 app.use('/api/applicants', applicantRouter)
 
-// Mount Worker routes under /api/worker
+// Mount Worker routes under /api/worker (worker self-service endpoints).
+// The same router is also mounted at /api/employees — that's the path the HR
+// client (client/src/modules/employees/api/hr.api.ts) calls for the
+// deployment-record and ID-generation endpoints. The employee routes are
+// defined with an absolute 'employees/...' prefix inside the router, so they
+// only ever resolve under this second mount; the worker self-service routes
+// ('/dashboard', '/notifications') only resolve under /api/worker.
 app.use('/api/worker', workerRouter)
+app.use('/api/employees', workerRouter)
 
 // Global Error Handler (must be registered last)
 app.use(errorMiddleware)

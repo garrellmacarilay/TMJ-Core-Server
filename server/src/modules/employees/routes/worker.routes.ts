@@ -1,12 +1,14 @@
 import { Router } from 'express'
 import { WorkerController } from '../controllers/worker.controller'
 import { HrController } from '../controllers/hr.controller'
+import { IdCardController } from '../controllers/id-card.controller'
 import { authenticate } from '../../../shared/middleware/auth.middleware'
 import { requireRole } from '../../../shared/middleware/role.middleware'
 
 export const workerRouter = Router()
 const controller = new WorkerController()
 const hrController = new HrController()
+const idCardController = new IdCardController()
 
 // All routes require authentication.
 workerRouter.use(authenticate)
@@ -27,5 +29,11 @@ workerRouter.post('/employees', requireRole(hrRoles), hrController.create)
 workerRouter.put('/employees/:id', requireRole(hrRoles), hrController.update)
 workerRouter.patch('/employees/:id/archive', requireRole(hrRoles), hrController.archive)
 workerRouter.patch('/employees/:id/requirements/:requirementId', requireRole(hrRoles), hrController.updateRequirement)
+
+// US-3.5: Trainee / Regular ID template generation. `preview` returns the
+// auto-populated payload for the live preview modal; `generate` produces the
+// printable PDF and records the event in the audit trail.
+workerRouter.get('/employees/:id/id-card', requireRole(hrRoles), idCardController.preview)
+workerRouter.post('/employees/:id/id-card', requireRole(hrRoles), idCardController.generate)
 
 export default workerRouter
