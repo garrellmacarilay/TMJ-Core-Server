@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="80.2461" height="80.2461" viewBox="0 0 80.2461 80.2461" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 12">
+<g id="Ellipse 56" opacity="0.25" filter="url(#filter0_f_0_58)">
+<circle cx="40.123" cy="40.123" r="25.123" fill="#A4F4CF"/>
+</g>
+<path id="Vector" d="M28.124 50.9232C28.1239 49.0756 28.657 47.2672 29.6592 45.7151C30.6615 44.163 32.0904 42.933 33.7743 42.1729C35.4583 41.4127 37.3259 41.1546 39.1529 41.4297C40.98 41.7047 42.6888 42.501 44.0744 43.7232M44.924 48.5232L47.324 50.9232L52.124 46.1232M43.724 35.3232C43.724 38.637 41.0377 41.3232 37.724 41.3232C34.4103 41.3232 31.724 38.637 31.724 35.3232C31.724 32.0095 34.4103 29.3232 37.724 29.3232C41.0377 29.3232 43.724 32.0095 43.724 35.3232Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+</g>
+<defs>
+<filter id="filter0_f_0_58" x="0" y="0" width="80.2461" height="80.2461" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="7.5" result="effect1_foregroundBlur_0_58"/>
+</filter>
+</defs>
+</svg>
