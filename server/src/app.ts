@@ -4,6 +4,7 @@ import { authRouter } from './modules/auth/routes/auth.routes'
 import { applicantRouter } from './modules/applicants/routes/applicant.routes'
 import { workerRouter } from './modules/employees/routes/worker.routes'
 import { errorMiddleware } from './shared/middleware/error.middleware'
+import { marketingRouter } from './modules/marketing/routes/marketing.routes'
 
 export const app = express()
 
@@ -29,6 +30,7 @@ app.get('/api/hello', (_req: Request, res: Response) => {
 })
 
 // Mount Auth routes under /api
+app.use('/api/public', marketingRouter)
 app.use('/api', authRouter)
 
 // Mount Applicant routes under /api/applicants
