@@ -15,15 +15,14 @@ import type {
   ApplicationReviewListItem,
   ApplicationReviewDetail,
   ApplicationCorrectionPayload,
-  ReviewDocument,
 } from '@/modules/applicants/api/applicant.api'
 import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
 import { useRole } from '@/modules/auth/hooks/useRole'
-import { cn } from '@/lib/utils'
 import { ADMIN_NAVIGATION } from '@/shared/navigation/adminNavigation'
 
 const applicantsAssets = '/images/applicants-6583/'
+const applicantReviewAssets = '/images/applicant-review-6636/'
 const staffAssets = '/images/staff/'
 const ownerAssets = '/images/owner/'
 const applicantAvatars = [
@@ -34,49 +33,6 @@ const applicantAvatars = [
 ]
 
 type ViewState = 'queue' | 'review'
-
-const STATUS_STYLES: Record<string, string> = {
-  Pending: 'bg-[#feefe9] text-[#f54a00]',
-  Approved: 'bg-emerald-50 text-emerald-700',
-  Rejected: 'bg-red-50 text-red-600',
-  Hired: 'bg-blue-50 text-blue-700',
-}
-
-function StatusPill({ status }: { status: string }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex h-7 items-center justify-center rounded-[14px] px-2.5 text-xs font-medium',
-        STATUS_STYLES[status] || 'bg-[#f2f2f2] text-[#525252]'
-      )}
-    >
-      {status}
-    </span>
-  )
-}
-
-function ReviewRow({ label, value }: { label: string; value?: React.ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-3 border-b border-[#eef0f2] py-2 last:border-0">
-      <span className="shrink-0 text-xs font-medium text-[#525252]">{label}</span>
-      <span className="break-words text-right text-sm text-[#0d0d0d]">
-        {value || <span className="text-[#c8c8c8]">—</span>}
-      </span>
-    </div>
-  )
-}
-
-function formatBytes(bytes: number | null): string {
-  if (!bytes) return ''
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-function isImage(fileType: string | null, filename: string): boolean {
-  if (fileType?.startsWith('image/')) return true
-  return /\.(png|jpe?g|gif|webp)$/i.test(filename)
-}
 
 interface ApplicationReviewProps {
   user: User
@@ -125,6 +81,57 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
     : selectedApplication
       ? `${selectedApplication.profile.first_name} ${selectedApplication.profile.last_name}`
       : 'This applicant'
+
+  const otherRequirementPattern = /(medical|drug|birth)/i
+  const reviewDocumentGroups = detail
+    ? [
+        { label: 'Personal Information', documents: detail.documents.filter((document) => document.category === 'Identity' && !otherRequirementPattern.test(document.document_name)) },
+        { label: 'Educational Requirements', documents: detail.documents.filter((document) => document.category === 'Education' && !otherRequirementPattern.test(document.document_name)) },
+        { label: 'Government Requirements', documents: detail.documents.filter((document) => document.category === 'Government' && !otherRequirementPattern.test(document.document_name)) },
+        { label: 'Legal Requirements', documents: detail.documents.filter((document) => document.category === 'Clearance' && !otherRequirementPattern.test(document.document_name)) },
+        { label: 'Other Requirements', documents: detail.documents.filter((document) => otherRequirementPattern.test(document.document_name)) },
+      ]
+    : []
+  const personalInformation = detail?.personal_information
+  const primaryEducation = detail?.educational_background.find((education) => education.level === 'College') ?? detail?.educational_background[0]
+  const applicantEmail = detail ? (detail.profile as { email?: string | null }).email : null
+  const profileDetailSections = detail
+    ? [
+        {
+          label: 'Personal Details',
+          rows: [
+            [['Full Name', `${detail.profile.first_name} ${detail.profile.middle_name ?? ''} ${detail.profile.last_name}`.replace(/\s+/g, ' ').trim()], ['Date of Birth', personalInformation?.birth_date]],
+            [['Contact Number', personalInformation?.contact_number], ['Civil Status', personalInformation?.civil_status]],
+            [['Email Address', applicantEmail], ['Place of Birth', personalInformation?.birth_place]],
+            [['Gender', personalInformation?.gender], ['Nationality', personalInformation?.citizenship]],
+            [['Religion', personalInformation?.religion], ['Height / Weight', personalInformation ? `${personalInformation.height ?? '—'} cm / ${personalInformation.weight ?? '—'} kg` : null]],
+            [['Home Address', personalInformation?.address], ['Languages Spoken', personalInformation?.language]],
+          ],
+        },
+        {
+          label: 'Family Background',
+          rows: [
+            [["Father's Name", personalInformation?.father_name], ["Mother's Name", personalInformation?.mother_name]],
+            [["Father's Occupation", personalInformation?.father_occupation], ["Mother's Occupation", personalInformation?.mother_occupation]],
+            [["Spouse's Name", personalInformation?.spouse_name], ['Number of Children', personalInformation ? String(personalInformation.number_of_children ?? 0) : null]],
+          ],
+        },
+        {
+          label: 'Education History',
+          rows: [
+            [['School', primaryEducation?.school], ['Course / Degree', primaryEducation?.course]],
+            [['Year Graduated', primaryEducation?.to_year ? String(primaryEducation.to_year) : null], ['Did You Graduate', primaryEducation ? (primaryEducation.graduated ? 'Yes' : 'No') : null]],
+          ],
+        },
+        {
+          label: 'Emergency Contact',
+          rows: [
+            [['Contact Person', personalInformation?.emergency_contact], ['Relationship', personalInformation?.emergency_contact_relationship]],
+            [['Contact Number', personalInformation?.emergency_contact_number], ['Address', personalInformation?.emergency_contact_address]],
+          ],
+        },
+      ]
+    : []
 
   const openReview = (application: ApplicationReviewListItem) => {
     setSelectedId(application.id)
@@ -287,119 +294,101 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
     return (
       <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
         {sidebarNav}
-        <main className="min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-10">
-          <div className="mx-auto max-w-[1120px]">
-            <div className="mb-6 flex items-center gap-3">
-              <button type="button" onClick={() => setViewState('queue')} className="text-sm font-medium text-[#525252] hover:text-[#f54a00]">← Back to applications</button>
-              {detail && <h1 className="text-2xl font-medium">{detail.profile.first_name} {detail.profile.last_name}</h1>}
-              {detail && <StatusPill status={detail.status} />}
+        <main className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto px-4 pb-8 pt-8 sm:px-8 md:pt-10 lg:px-10">
+          {successMsg && <AlertBanner variant="success" message={successMsg} onDismiss={() => setSuccessMsg(null)} />}
+          {detailError && <AlertBanner variant="error" message="Failed to load application details." onDismiss={() => setViewState('queue')} />}
+
+          {detailLoading || !detail ? (
+            <div role="status" className="flex h-64 items-center justify-center">
+              <span className="size-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" />
+              <span className="sr-only">Loading applicant review</span>
             </div>
-
-            {successMsg && <AlertBanner variant="success" message={successMsg} onDismiss={() => setSuccessMsg(null)} />}
-            {detailError && (
-              <AlertBanner variant="error" message="Failed to load application details." onDismiss={() => setViewState('queue')} />
-            )}
-
-            {detailLoading || !detail ? (
-              <div className="flex h-64 items-center justify-center">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" />
-              </div>
-            ) : (
-              <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-                <div className="flex flex-col gap-6">
-                  {/* --- Review sections with edit --- */}
-                  <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
-                    <div className="mb-4 flex items-center justify-between">
-                      <h2 className="text-lg font-medium">Application Review</h2>
-                      <button
-                        type="button"
-                        onClick={() => setShowEditModal(true)}
-                        disabled={detail.status !== 'Pending'}
-                        title={detail.status !== 'Pending' ? 'Only pending applications can be edited' : undefined}
-                        className="rounded-[10px] border border-[#e2e8f0] bg-white px-3.5 py-2 text-[13px] font-medium disabled:opacity-50"
-                      >
-                        Edit Application Data
-                      </button>
-                    </div>
-                    <p className="text-xs text-[#525252]">
-                      Application No. <strong className="text-[#0d0d0d]">{detail.application_no}</strong> · Applied{' '}
-                      {new Date(detail.date_applied).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                    </p>
-                    <div className="mt-4">
-                      <ReviewRow label="Name" value={`${detail.profile.first_name} ${detail.profile.middle_name ?? ''} ${detail.profile.last_name}`.replace(/\s+/g, ' ').trim()} />
-                    </div>
-                  </section>
-
-                  <ReviewDataSections detail={detail} />
-
-                  {/* --- Documents with previews --- */}
-                  <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
-                    <h2 className="text-lg font-medium">Submitted Documents</h2>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                      {detail.documents.map((doc) => (
-                        <DocumentPreviewCard key={doc.id} doc={doc} />
-                      ))}
-                      {detail.documents.length === 0 && (
-                        <p className="text-sm text-[#525252]">No documents were submitted with this application.</p>
-                      )}
-                    </div>
-                  </section>
+          ) : (
+            <>
+              <header className="flex shrink-0 flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button type="button" onClick={() => setViewState('queue')} aria-label="Back to applications" className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-[#e2e8f0] bg-white hover:bg-[#f9f9f9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">
+                    <img src={`${applicantReviewAssets}back.svg`} alt="" className="size-[18px]" />
+                  </button>
+                  <h1 className="text-[26px] font-medium leading-normal">{detail.profile.first_name} {detail.profile.last_name}</h1>
+                  <span className="flex h-[37px] items-center gap-[7px] rounded-[20px] border border-[#e2e8f0] bg-white px-[14px] text-sm font-medium text-[#6b6b70]">
+                    {detail.status === 'Pending' && <img src={`${applicantReviewAssets}pending.svg`} alt="" className="size-4" />}
+                    {detail.status}
+                  </span>
                 </div>
+                <p className="text-sm text-[#525252]">Submitted {new Date(detail.date_applied).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+              </header>
 
-                <div className="flex flex-col gap-6">
-                  {/* --- Decision panel --- */}
-                  <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
-                    <h2 className="text-base font-medium">Review Decision</h2>
-                    {detail.status === 'Pending' ? (
-                      <>
-                        <p className="mt-2 text-xs text-[#525252]">Your decision is recorded in the audit trail and the applicant is notified in-dashboard.</p>
-                        <div className="mt-4 flex flex-col gap-3">
-                          <button
-                            type="button"
-                            onClick={() => { setDecisionError(null); setDecisionModal('Approved') }}
-                            disabled={decideMutation.isPending}
-                            className="h-11 rounded-lg bg-emerald-600 font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
-                          >
-                            Approve Application
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => { setDecisionError(null); setRejectReason(''); setDecisionModal('Rejected') }}
-                            disabled={decideMutation.isPending}
-                            className="h-11 rounded-lg border border-[#e2e8f0] bg-white font-medium text-[#db2626] hover:bg-[#fef2f2] disabled:opacity-50"
-                          >
-                            Reject Application
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="mt-3">
-                        <p className="text-sm">This application has been <strong>{detail.status.toLowerCase()}</strong>.</p>
-                        {detail.remarks && <p className="mt-2 text-xs text-[#525252]">Remarks: {detail.remarks}</p>}
+              <section aria-labelledby="documents-uploaded-heading" className="flex w-full flex-col gap-3 rounded-[10px] border border-[#e2e8f0] bg-white p-4 sm:p-6">
+                <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
+                  <h2 id="documents-uploaded-heading" className="text-xl font-medium">Documents Uploaded</h2>
+                  <button type="button" disabled title="Document list will be available in the next implementation step" className="flex h-10 w-[170px] items-center justify-center rounded-[10px] bg-[#f54a00] px-3 text-[13px] font-medium text-white disabled:cursor-progress disabled:opacity-80">View All Documents</button>
+                </div>
+                <div className="flex flex-col">
+                  {reviewDocumentGroups.map((group) => (
+                    <div key={group.label} className="flex min-h-[41px] flex-col justify-between gap-2 py-1 sm:flex-row sm:items-center">
+                      <div className="min-w-0">
+                        <h3 className="text-sm">{group.label}</h3>
+                        <p className="mt-[3px] break-words text-xs text-[#525252]">{group.documents.length > 0 ? group.documents.map((document) => document.original_filename).join(', ') : 'No documents uploaded'}</p>
                       </div>
-                    )}
-                  </section>
+                      <span className={`flex h-9 shrink-0 items-center gap-[7px] self-start rounded-[20px] border border-[#e2e8f0] bg-white px-[14px] text-sm font-medium sm:self-auto ${group.documents.length > 0 ? 'text-[#0f66c7]' : 'text-[#737373]'}`}>
+                        {group.documents.length > 0 && <img src={`${applicantReviewAssets}uploaded.svg`} alt="" className="size-4" />}
+                        {group.documents.length > 0 ? 'Uploaded' : 'Not uploaded'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
 
-                  {/* --- Stage history (validation history) --- */}
-                  <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
-                    <h2 className="text-base font-medium">Validation History</h2>
-                    <div className="mt-3 flex flex-col gap-4">
-                      {(detail.stage_history ?? []).length === 0 && <p className="text-xs text-[#525252]">No history recorded yet.</p>}
-                      {(detail.stage_history ?? []).map((s, i) => (
-                        <div key={i} className="flex flex-col gap-0.5 text-xs">
-                          <div className="flex justify-between font-medium">
-                            <span>{s.stage}</span>
-                            <span className="text-[#a3a3a3]">{new Date(s.started_at).toLocaleString()}</span>
-                          </div>
-                          {s.remarks && <span className="text-[#525252]">{s.remarks}</span>}
+              <section aria-labelledby="profile-details-heading" className="flex w-full flex-col gap-5 rounded-[10px] border border-[#e2e8f0] bg-white p-4 sm:p-6">
+                <h2 id="profile-details-heading" className="text-xl font-medium">Profile Details</h2>
+                {profileDetailSections.map((section, sectionIndex) => (
+                  <div key={section.label} className={sectionIndex === 0 ? '' : 'border-t border-[#e2e8f0] pt-5'}>
+                    <h3 className="mb-3 text-sm font-medium">{section.label}</h3>
+                    <div className="flex flex-col gap-3">
+                      {section.rows.map((row, rowIndex) => (
+                        <div key={`${section.label}-${rowIndex}`} className="grid gap-3 text-[13px] lg:grid-cols-2 lg:gap-10">
+                          {row.map(([label, value]) => (
+                            <div key={label} className="flex min-w-0 gap-2">
+                              <span className="shrink-0 text-[#525252]">{label}:</span>
+                              <strong className={`min-w-0 break-words font-medium ${value ? 'text-[#212124]' : 'text-[#a3a3a3]'}`}>{value || '—'}</strong>
+                            </div>
+                          ))}
                         </div>
                       ))}
                     </div>
-                  </section>
+                  </div>
+                ))}
+              </section>
+
+              <details className="rounded-[10px] border border-[#e2e8f0] bg-white px-4 py-3 text-sm">
+                <summary className="cursor-pointer font-medium">Validation History</summary>
+                <div className="mt-3 flex flex-col gap-3">
+                  {(detail.stage_history ?? []).length === 0 && <p className="text-xs text-[#525252]">No history recorded yet.</p>}
+                  {(detail.stage_history ?? []).map((stage, index) => (
+                    <div key={`${stage.stage}-${index}`} className="flex flex-wrap justify-between gap-2 text-xs">
+                      <span className="font-medium">{stage.stage}</span>
+                      <span className="text-[#737373]">{new Date(stage.started_at).toLocaleString()}</span>
+                      {stage.remarks && <span className="w-full text-[#525252]">{stage.remarks}</span>}
+                    </div>
+                  ))}
+                </div>
+              </details>
+
+              <div className="flex min-h-[62px] flex-wrap items-start justify-between gap-3">
+                <button type="button" onClick={() => setViewState('queue')} className="flex h-12 w-[200px] items-center justify-center rounded-[10px] px-5 text-[15px] font-medium text-[#f54a00] hover:bg-[#feefe9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">Back to Applications</button>
+                <div className="flex flex-wrap justify-end gap-3">
+                  <button type="button" onClick={() => setShowEditModal(true)} disabled={detail.status !== 'Pending'} className="h-12 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium disabled:opacity-50">Edit Application Data</button>
+                  {detail.status === 'Pending' ? (
+                    <>
+                      <button type="button" onClick={() => { setDecisionError(null); setRejectReason(''); setDecisionModal('Rejected') }} className="h-12 rounded-[10px] border border-[#d4161c] bg-white px-4 text-[13px] font-medium text-[#d4161c]">Reject Application</button>
+                      <button type="button" onClick={() => { setDecisionError(null); setDecisionModal('Approved') }} className="h-12 rounded-[10px] bg-[#17a34a] px-4 text-[13px] font-medium text-white">Approve Application</button>
+                    </>
+                  ) : <p className="self-center text-sm text-[#525252]">Application {detail.status.toLowerCase()}{detail.remarks ? ` — ${detail.remarks}` : ''}</p>}
                 </div>
               </div>
-            )}
-          </div>
+            </>
+          )}
         </main>
 
         <EditApplicationModal
@@ -486,117 +475,6 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
         </section>
       </main>
       {decisionDialog}
-    </div>
-  )
-}
-
-/** Personal / legal / education / employment sections of the review view. */
-function ReviewDataSections({ detail }: { detail: ApplicationReviewDetail }) {
-  const pi = detail.personal_information
-  const legal = detail.legal_information
-  return (
-    <>
-      <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-medium">Personal Information</h2>
-        <div className="mt-3">
-          <ReviewRow label="Birth Date" value={pi?.birth_date ?? null} />
-          <ReviewRow label="Birth Place" value={pi?.birth_place ?? null} />
-          <ReviewRow label="Gender" value={pi?.gender ?? null} />
-          <ReviewRow label="Civil Status" value={pi?.civil_status ?? null} />
-          <ReviewRow label="Citizenship" value={pi?.citizenship ?? null} />
-          <ReviewRow label="Religion" value={pi?.religion ?? null} />
-          <ReviewRow label="Height / Weight" value={pi ? `${pi.height ?? '—'} / ${pi.weight ?? '—'}` : null} />
-          <ReviewRow label="Address" value={pi?.address ?? null} />
-          <ReviewRow label="Contact Number" value={pi?.contact_number ?? null} />
-          <ReviewRow label="Father / Mother" value={pi ? `${pi.father_name ?? '—'} / ${pi.mother_name ?? '—'}` : null} />
-          <ReviewRow label="Spouse" value={pi?.spouse_name ?? null} />
-          <ReviewRow label="Children" value={pi ? String(pi.number_of_children ?? 0) : null} />
-          <ReviewRow label="Language" value={pi?.language ?? null} />
-          <ReviewRow label="Emergency Contact" value={pi ? `${pi.emergency_contact ?? '—'} (${pi.emergency_contact_relationship ?? '—'}) · ${pi.emergency_contact_number ?? '—'}` : null} />
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-medium">Government IDs (Legal Information)</h2>
-        <div className="mt-3">
-          <ReviewRow label="SSS Number" value={legal?.sss_number ?? null} />
-          <ReviewRow label="PhilHealth Number" value={legal?.philhealth_number ?? null} />
-          <ReviewRow label="Pag-IBIG Number" value={legal?.pagibig_number ?? null} />
-          <ReviewRow label="TIN Number" value={legal?.tin_number ?? null} />
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-medium">Educational Background</h2>
-        <div className="mt-3 flex flex-col gap-2">
-          {(detail.educational_background ?? []).length === 0 && <p className="text-sm text-[#525252]">None recorded.</p>}
-          {(detail.educational_background ?? []).map((e) => (
-            <div key={e.id} className="rounded-lg border border-[#eef0f2] px-3 py-2 text-sm">
-              <strong>{e.level}</strong>
-              {e.school && <span className="text-[#525252]"> · {e.school}</span>}
-              {e.course && <span className="text-[#525252]"> · {e.course}</span>}
-              {(e.from_year || e.to_year) && <span className="text-[#525252]"> · {e.from_year ?? '?'}–{e.to_year ?? '?'}</span>}
-              {e.graduated && <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">Graduated</span>}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-medium">Employment History</h2>
-        <div className="mt-3 flex flex-col gap-2">
-          {(detail.employment_history ?? []).length === 0 && <p className="text-sm text-[#525252]">None recorded.</p>}
-          {(detail.employment_history ?? []).map((e) => (
-            <div key={e.id} className="rounded-lg border border-[#eef0f2] px-3 py-2 text-sm">
-              <strong>{e.company_name}</strong>
-              {(e.start_date || e.end_date) && (
-                <span className="text-[#525252]">
-                  {' '}· {e.start_date ? new Date(e.start_date).toLocaleDateString() : '?'} – {e.end_date ? new Date(e.end_date).toLocaleDateString() : 'Present'}
-                </span>
-              )}
-              {e.reason_for_leaving && <p className="text-xs text-[#525252]">Reason for leaving: {e.reason_for_leaving}</p>}
-            </div>
-          ))}
-        </div>
-      </section>
-    </>
-  )
-}
-
-/** A single submitted document with inline image preview or file link. */
-function DocumentPreviewCard({ doc }: { doc: ReviewDocument }) {
-  const [open, setOpen] = useState(false)
-  const image = isImage(doc.file_type, doc.original_filename)
-  return (
-    <div className="flex flex-col gap-2 rounded-lg border border-[#eef0f2] p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <strong className="block truncate text-sm font-medium">{doc.document_name}</strong>
-          <span className="text-xs text-[#525252]">
-            {doc.category} · {doc.original_filename}
-            {doc.file_size ? ` · ${formatBytes(doc.file_size)}` : ''}
-          </span>
-        </div>
-        <span className="shrink-0 rounded bg-[#f2f2f2] px-2 py-0.5 text-[11px] text-[#525252]">{doc.category}</span>
-      </div>
-      {doc.preview_url && image && (
-        <button type="button" onClick={() => setOpen(true)} className="overflow-hidden rounded-md border border-[#eef0f2]">
-          <img src={doc.preview_url} alt={doc.document_name} className="max-h-40 w-full object-cover" />
-        </button>
-      )}
-      <div className="flex items-center gap-2">
-        {doc.preview_url && (
-          <a href={doc.preview_url} target="_blank" rel="noreferrer" className="text-xs font-medium text-[#f54a00] hover:underline">
-            Open full preview ↗
-          </a>
-        )}
-        {!doc.preview_url && <span className="text-xs text-[#a3a3a3]">Preview unavailable</span>}
-      </div>
-      {open && doc.preview_url && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6" onClick={() => setOpen(false)}>
-          <img src={doc.preview_url} alt={doc.document_name} className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain" onClick={(e) => e.stopPropagation()} />
-        </div>
-      )}
     </div>
   )
 }
