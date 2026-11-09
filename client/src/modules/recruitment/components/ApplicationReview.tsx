@@ -49,6 +49,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
   const [decisionError, setDecisionError] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [showEditModal, setShowEditModal] = useState(false)
+  const [showDocumentsModal, setShowDocumentsModal] = useState(false)
 
   const displayName = user.user_metadata?.full_name || 'HR Staff'
   const { data: userRole } = useRole(user.id)
@@ -322,7 +323,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
               <section aria-labelledby="documents-uploaded-heading" className="flex w-full flex-col gap-3 rounded-[10px] border border-[#e2e8f0] bg-white p-4 sm:p-6">
                 <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
                   <h2 id="documents-uploaded-heading" className="text-xl font-medium">Documents Uploaded</h2>
-                  <button type="button" disabled title="Document list will be available in the next implementation step" className="flex h-10 w-[170px] items-center justify-center rounded-[10px] bg-[#f54a00] px-3 text-[13px] font-medium text-white disabled:cursor-progress disabled:opacity-80">View All Documents</button>
+                  <button type="button" onClick={() => setShowDocumentsModal(true)} aria-haspopup="dialog" className="flex h-10 w-[170px] items-center justify-center rounded-[10px] bg-[#f54a00] px-3 text-[13px] font-medium text-white hover:bg-[#d94100] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">View All Documents</button>
                 </div>
                 <div className="flex flex-col">
                   {reviewDocumentGroups.map((group) => (
@@ -390,6 +391,45 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
             </>
           )}
         </main>
+
+        <Modal
+          open={showDocumentsModal}
+          onClose={() => setShowDocumentsModal(false)}
+          title="Uploaded Documents"
+          description={`Submitted by ${selectedApplicantName}`}
+          className="max-h-[90vh] max-w-[640px] overflow-hidden rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div>h2]:sr-only [&>div>p]:sr-only"
+        >
+          <div className="-mx-6 -mb-6 -mt-10 flex h-[576px] max-h-[calc(90vh-2px)] flex-col gap-1 px-7 pb-6 pt-7">
+            <div className="flex h-8 shrink-0 items-center justify-between">
+              <h2 className="text-xl font-medium">Uploaded Documents</h2>
+              <button type="button" onClick={() => setShowDocumentsModal(false)} aria-label="Close uploaded documents" className="flex size-11 items-center justify-center rounded-lg hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">
+                <img src={`${applicantReviewAssets}close.svg`} alt="" className="size-[22px]" />
+              </button>
+            </div>
+            <p className="shrink-0 text-[13px] text-[#525252]">Submitted by {selectedApplicantName} — click any file to preview</p>
+            <div className="h-[14px] shrink-0" />
+            <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-x-hidden overflow-y-auto pr-1">
+              {reviewDocumentGroups.map((group) => (
+                <section key={group.label} aria-labelledby={`document-group-${group.label.replace(/\s+/g, '-').toLowerCase()}`} className="flex shrink-0 flex-col gap-2">
+                  <h3 id={`document-group-${group.label.replace(/\s+/g, '-').toLowerCase()}`} className="text-[13px] font-medium text-[#525252]">{group.label}</h3>
+                  {group.documents.map((document) => (
+                    <div key={document.id} className="flex min-h-10 items-center gap-2.5 rounded-lg border border-[#e2e8f0] px-3 py-2.5">
+                      <img src={`${applicantReviewAssets}document.svg`} alt="" className="size-[18px] shrink-0" />
+                      <span className="min-w-0 flex-1 truncate text-[13px]">{document.original_filename}</span>
+                      {document.preview_url ? (
+                        <a href={document.preview_url} target="_blank" rel="noreferrer" className="shrink-0 text-[13px] font-medium text-[#f54a00] hover:underline">View</a>
+                      ) : (
+                        <button type="button" disabled title="Preview unavailable" className="shrink-0 text-[13px] font-medium text-[#a3a3a3]">View</button>
+                      )}
+                      <button type="button" disabled title="Document rejection requires an approved backend workflow" className="shrink-0 text-[13px] font-medium text-[#e7000b] disabled:opacity-60">Reject</button>
+                    </div>
+                  ))}
+                  {group.documents.length === 0 && <p className="rounded-lg border border-dashed border-[#e2e8f0] px-3 py-2.5 text-[13px] text-[#737373]">No documents uploaded</p>}
+                </section>
+              ))}
+            </div>
+          </div>
+        </Modal>
 
         <EditApplicationModal
           open={showEditModal}
