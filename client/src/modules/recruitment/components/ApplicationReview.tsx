@@ -51,6 +51,9 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
   const [showEditModal, setShowEditModal] = useState(false)
   const [showDocumentsModal, setShowDocumentsModal] = useState(false)
   const [previewDocument, setPreviewDocument] = useState<ApplicationReviewDetail['documents'][number] | null>(null)
+  const [rejectDocument, setRejectDocument] = useState<ApplicationReviewDetail['documents'][number] | null>(null)
+  const [documentRejectionReason, setDocumentRejectionReason] = useState('')
+  const [documentRejectionError, setDocumentRejectionError] = useState<string | null>(null)
 
   const displayName = user.user_metadata?.full_name || 'HR Staff'
   const { data: userRole } = useRole(user.id)
@@ -394,7 +397,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
         </main>
 
         <Modal
-          open={showDocumentsModal && previewDocument === null}
+          open={showDocumentsModal && previewDocument === null && rejectDocument === null}
           onClose={() => setShowDocumentsModal(false)}
           title="Uploaded Documents"
           description={`Submitted by ${selectedApplicantName}`}
@@ -418,7 +421,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
                       <img src={`${applicantReviewAssets}document.svg`} alt="" className="size-[18px] shrink-0" />
                       <span className="min-w-0 flex-1 truncate text-[13px]">{document.original_filename}</span>
                       <button type="button" onClick={() => setPreviewDocument(document)} aria-haspopup="dialog" className="shrink-0 text-[13px] font-medium text-[#f54a00] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">View</button>
-                      <button type="button" disabled title="Document rejection requires an approved backend workflow" className="shrink-0 text-[13px] font-medium text-[#e7000b] disabled:opacity-60">Reject</button>
+                      <button type="button" onClick={() => { setRejectDocument(document); setDocumentRejectionReason(''); setDocumentRejectionError(null) }} aria-haspopup="dialog" className="shrink-0 text-[13px] font-medium text-[#e7000b] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b91c1c]">Reject</button>
                     </div>
                   ))}
                   {group.documents.length === 0 && <p className="rounded-lg border border-dashed border-[#e2e8f0] px-3 py-2.5 text-[13px] text-[#737373]">No documents uploaded</p>}
@@ -426,6 +429,54 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
               ))}
             </div>
           </div>
+        </Modal>
+
+        <Modal
+          open={rejectDocument !== null}
+          onClose={() => { setRejectDocument(null); setDocumentRejectionError(null) }}
+          title="Reject Document"
+          description={rejectDocument?.original_filename}
+          className="max-w-[460px] overflow-hidden rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div>h2]:sr-only [&>div>p]:sr-only"
+        >
+          {rejectDocument && (
+            <div className="-mx-6 -mb-6 -mt-10 flex flex-col gap-4 px-7 pb-6 pt-7">
+              <div className="flex h-8 items-center justify-between">
+                <h2 className="text-[19px] font-medium">Reject Document</h2>
+                <button type="button" onClick={() => { setRejectDocument(null); setDocumentRejectionError(null) }} aria-label="Close reject document dialog" className="flex size-11 items-center justify-center rounded-lg hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b91c1c]">
+                  <img src={`${applicantReviewAssets}close.svg`} alt="" className="size-[22px]" />
+                </button>
+              </div>
+              <div className="flex w-fit items-center gap-2 rounded-lg bg-[#f9f9f9] px-3 py-2">
+                <img src={`${applicantReviewAssets}reject-document.svg`} alt="" className="size-4" />
+                <span className="text-[13px] font-medium">{rejectDocument.original_filename}</span>
+              </div>
+              <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+                Reason for rejection
+                <textarea
+                  value={documentRejectionReason}
+                  onChange={(event) => { setDocumentRejectionReason(event.target.value); setDocumentRejectionError(null) }}
+                  rows={3}
+                  required
+                  placeholder="e.g. Image is blurry, please re-upload a clear scanned copy"
+                  className="h-20 resize-none rounded-lg border border-[#e2e8f0] px-3 py-2.5 text-[13px] font-normal outline-none placeholder:text-[#737373] focus:border-[#e7000b] focus:ring-2 focus:ring-[#e7000b]/20"
+                />
+              </label>
+              <p className="text-xs text-[#525252]">The applicant will see this note and be asked to re-upload this document.</p>
+              {documentRejectionError && (
+                <p role="alert" className={`rounded-lg px-3 py-2 text-xs ${documentRejectionReason.trim() ? 'bg-amber-50 text-amber-800' : 'bg-red-50 text-[#b91c1c]'}`}>{documentRejectionError}</p>
+              )}
+              <div className="flex h-12 gap-3">
+                <button type="button" onClick={() => { setRejectDocument(null); setDocumentRejectionError(null) }} className="flex h-12 w-[140px] items-center justify-center rounded-[10px] text-base font-medium hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">Cancel</button>
+                <button
+                  type="button"
+                  onClick={() => setDocumentRejectionError(documentRejectionReason.trim() ? 'Document-level rejection is not connected to an approved server workflow. No changes were saved.' : 'A reason is required when rejecting a document.')}
+                  className="h-12 min-w-0 flex-1 rounded-[10px] bg-[#e7000b] text-[15px] font-medium text-white hover:bg-[#c9000a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b91c1c]"
+                >
+                  Reject Document
+                </button>
+              </div>
+            </div>
+          )}
         </Modal>
 
         <Modal
