@@ -105,11 +105,12 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
         {
           label: 'Personal Details',
           rows: [
-            [['Full Name', `${detail.profile.first_name} ${detail.profile.middle_name ?? ''} ${detail.profile.last_name}`.replace(/\s+/g, ' ').trim()], ['Date of Birth', personalInformation?.birth_date]],
+            [['Full Name', `${detail.profile.first_name} ${detail.profile.middle_name ?? ''} ${detail.profile.last_name}`.replace(/\s+/g, ' ').trim()], ['Date of Birth', personalInformation?.birth_date ? new Date(personalInformation.birth_date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }).replaceAll('/', ' / ') : null]],
             [['Contact Number', personalInformation?.contact_number], ['Civil Status', personalInformation?.civil_status]],
             [['Email Address', applicantEmail], ['Place of Birth', personalInformation?.birth_place]],
             [['Gender', personalInformation?.gender], ['Nationality', personalInformation?.citizenship]],
-            [['Religion', personalInformation?.religion], ['Height / Weight', personalInformation ? `${personalInformation.height ?? '—'} cm / ${personalInformation.weight ?? '—'} kg` : null]],
+            [['Religion', personalInformation?.religion], ['Blood Type', null]],
+            [['Height', personalInformation?.height ? `${personalInformation.height} cm` : null], ['Weight', personalInformation?.weight ? `${personalInformation.weight} kg` : null]],
             [['Home Address', personalInformation?.address], ['Languages Spoken', personalInformation?.language]],
           ],
         },
@@ -124,7 +125,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
         {
           label: 'Education History',
           rows: [
-            [['School', primaryEducation?.school], ['Course / Degree', primaryEducation?.course]],
+            [['College', primaryEducation?.school], ['Course / Degree', primaryEducation?.course]],
             [['Year Graduated', primaryEducation?.to_year ? String(primaryEducation.to_year) : null], ['Did You Graduate', primaryEducation ? (primaryEducation.graduated ? 'Yes' : 'No') : null]],
           ],
         },
