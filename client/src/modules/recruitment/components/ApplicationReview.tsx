@@ -50,6 +50,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [showEditModal, setShowEditModal] = useState(false)
   const [showDocumentsModal, setShowDocumentsModal] = useState(false)
+  const [previewDocument, setPreviewDocument] = useState<ApplicationReviewDetail['documents'][number] | null>(null)
 
   const displayName = user.user_metadata?.full_name || 'HR Staff'
   const { data: userRole } = useRole(user.id)
@@ -393,7 +394,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
         </main>
 
         <Modal
-          open={showDocumentsModal}
+          open={showDocumentsModal && previewDocument === null}
           onClose={() => setShowDocumentsModal(false)}
           title="Uploaded Documents"
           description={`Submitted by ${selectedApplicantName}`}
@@ -416,11 +417,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
                     <div key={document.id} className="flex min-h-10 items-center gap-2.5 rounded-lg border border-[#e2e8f0] px-3 py-2.5">
                       <img src={`${applicantReviewAssets}document.svg`} alt="" className="size-[18px] shrink-0" />
                       <span className="min-w-0 flex-1 truncate text-[13px]">{document.original_filename}</span>
-                      {document.preview_url ? (
-                        <a href={document.preview_url} target="_blank" rel="noreferrer" className="shrink-0 text-[13px] font-medium text-[#f54a00] hover:underline">View</a>
-                      ) : (
-                        <button type="button" disabled title="Preview unavailable" className="shrink-0 text-[13px] font-medium text-[#a3a3a3]">View</button>
-                      )}
+                      <button type="button" onClick={() => setPreviewDocument(document)} aria-haspopup="dialog" className="shrink-0 text-[13px] font-medium text-[#f54a00] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">View</button>
                       <button type="button" disabled title="Document rejection requires an approved backend workflow" className="shrink-0 text-[13px] font-medium text-[#e7000b] disabled:opacity-60">Reject</button>
                     </div>
                   ))}
@@ -429,6 +426,57 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
               ))}
             </div>
           </div>
+        </Modal>
+
+        <Modal
+          open={previewDocument !== null}
+          onClose={() => setPreviewDocument(null)}
+          title={`${reviewDocumentGroups.find((group) => group.documents.some((document) => document.id === previewDocument?.id))?.label ?? 'Uploaded'} Document`}
+          description={previewDocument?.original_filename}
+          className="max-h-[90vh] max-w-[560px] overflow-hidden rounded-2xl shadow-[0_8px_24px_-2px_rgba(0,0,0,0.15)] [&>div>h2]:sr-only [&>div>p]:sr-only"
+        >
+          {previewDocument && (
+            <div className="-mx-6 -mb-6 -mt-10 flex flex-col gap-5 p-8">
+              <div className="flex min-h-8 items-center justify-between gap-4">
+                <h2 className="min-w-0 truncate text-[22px] font-medium">{reviewDocumentGroups.find((group) => group.documents.some((document) => document.id === previewDocument.id))?.label ?? 'Uploaded'} — Document</h2>
+                <button type="button" onClick={() => setPreviewDocument(null)} aria-label="Close document preview" className="flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">
+                  <img src={`${applicantReviewAssets}preview-close.svg`} alt="" className="size-6" />
+                </button>
+              </div>
+              <div className="flex h-[220px] w-full flex-col items-center justify-center gap-2.5 overflow-hidden rounded-[10px] border border-[#e2e8f0] bg-[#f9f9f9] p-4">
+                {previewDocument.preview_url && previewDocument.file_type?.startsWith('image/') ? (
+                  <img src={previewDocument.preview_url} alt={`Preview of ${previewDocument.document_name}`} className="max-h-[188px] max-w-full object-contain" />
+                ) : (
+                  <>
+                    <img src={`${applicantReviewAssets}preview-document.svg`} alt="" className="size-12" />
+                    <p className="max-w-full truncate text-sm font-medium text-[#171717]">{previewDocument.original_filename}</p>
+                    <p className="text-center text-xs text-[#525252]">Preview not available — use Download to view the full file</p>
+                  </>
+                )}
+              </div>
+              <div className="flex min-h-[45px] items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{previewDocument.original_filename}</p>
+                  <p className="mt-0.5 text-xs text-[#525252]">
+                    {previewDocument.file_size ? `${previewDocument.file_size >= 1024 * 1024 ? `${(previewDocument.file_size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(previewDocument.file_size / 1024))} KB`} — ` : ''}
+                    Uploaded {new Date(previewDocument.uploaded_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </p>
+                </div>
+                <span className="flex h-9 shrink-0 items-center gap-[7px] rounded-[20px] border border-[#e2e8f0] bg-white px-[14px] text-sm font-medium text-[#17a34a]">
+                  <img src={`${applicantReviewAssets}done.svg`} alt="" className="size-4" />
+                  Done
+                </span>
+              </div>
+              <div className="flex h-16 gap-3">
+                <button type="button" onClick={() => setPreviewDocument(null)} className="flex h-[62px] w-[150px] items-center justify-center rounded-[10px] text-base font-medium hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">Close</button>
+                {previewDocument.preview_url ? (
+                  <a href={previewDocument.preview_url} target="_blank" rel="noreferrer" download className="flex h-[62px] min-w-0 flex-1 items-center justify-center rounded-[10px] bg-[#f54a00] text-base font-medium text-white hover:bg-[#d94100] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">Download</a>
+                ) : (
+                  <button type="button" disabled className="h-[62px] min-w-0 flex-1 rounded-[10px] bg-[#f54a00] text-base font-medium text-white opacity-50">Download</button>
+                )}
+              </div>
+            </div>
+          )}
         </Modal>
 
         <EditApplicationModal
