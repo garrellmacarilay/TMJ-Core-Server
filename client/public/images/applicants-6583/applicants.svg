@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon">
+<g id="Frame">
+<path id="Vector" d="M5 20.3333C4.55797 20.3333 4.13405 20.1577 3.82149 19.8452C3.50893 19.5326 3.33333 19.1087 3.33333 18.6667V5.33333C3.33333 4.89131 3.50893 4.46738 3.82149 4.15482C4.13405 3.84226 4.55797 3.66667 5 3.66667H11.6667C11.9305 3.66624 12.1917 3.718 12.4354 3.81897C12.6791 3.91995 12.9005 4.06813 13.0867 4.255L16.0767 7.245C16.264 7.43126 16.4126 7.65279 16.5139 7.8968C16.6152 8.14081 16.6671 8.40247 16.6667 8.66667V18.6667C16.6667 19.1087 16.4911 19.5326 16.1785 19.8452C15.866 20.1577 15.442 20.3333 15 20.3333H5Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#F54A00"/>
+<path id="Vector_2" d="M11.6667 3.66667V7.83333C11.6667 8.05435 11.7545 8.26631 11.9107 8.42259C12.067 8.57887 12.279 8.66667 12.5 8.66667H16.6667" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#525252"/>
+<path id="Vector_3" d="M7.5 14.5L9.16667 16.1667L12.5 12.8333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#525252"/>
+</g>
+<circle id="Ellipse" cx="18" cy="4" r="3.25" fill="#E7000B" stroke-width="1.5" stroke="white"/>
+</g>
+</svg>

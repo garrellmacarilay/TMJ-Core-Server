@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { User } from '@supabase/supabase-js'
+import ProfileMenu from '@/shared/components/ProfileMenu'
 import {
   useApplicationQueue,
   useApplicationForReview,
@@ -18,19 +19,20 @@ import type {
 } from '@/modules/applicants/api/applicant.api'
 import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
+import { useRole } from '@/modules/auth/hooks/useRole'
 import { cn } from '@/lib/utils'
+import { ADMIN_NAVIGATION } from '@/shared/navigation/adminNavigation'
 
-const logoImage = 'https://www.figma.com/api/mcp/asset/d21cc855-ed4c-48a8-ba3d-004d484dac91.png'
-const profileImage = 'https://www.figma.com/api/mcp/asset/32ab9829-6847-45c0-abd8-4101155f388c.png'
-const dashboardIcon = 'https://www.figma.com/api/mcp/asset/6c08ff89-fc9d-4c3c-bc45-0b39ff94bdd8.svg'
-const deploymentIcon = 'https://www.figma.com/api/mcp/asset/10a1ce3d-6e66-4e3e-b2ba-4430428ad280.svg'
-const accountsIcon = 'https://www.figma.com/api/mcp/asset/cd2b7b85-913e-4988-a84c-4edcef18f148.svg'
-const reportsIcon = 'https://www.figma.com/api/mcp/asset/1a43bf49-7463-4d52-9b5d-0a1da533da39.svg'
-const collapseIcon = 'https://www.figma.com/api/mcp/asset/ec83a469-15c8-4c9d-92f6-2317c9e3bf9f.svg'
-const searchIcon = 'https://www.figma.com/api/mcp/asset/631e9b41-ec7d-462e-bccb-97909efe001e.svg'
-const fileIcon = 'https://www.figma.com/api/mcp/asset/689f7175-0dc8-4c7f-8bed-2744c8e77ba6.svg'
+const applicantsAssets = '/images/applicants-6583/'
+const staffAssets = '/images/staff/'
+const ownerAssets = '/images/owner/'
+const applicantAvatars = [
+  `${applicantsAssets}applicant-michael.png`,
+  `${applicantsAssets}applicant-grace.png`,
+  `${applicantsAssets}applicant-daniel.png`,
+  `${applicantsAssets}applicant-jasmine.png`,
+]
 
-type StatusFilter = '' | 'Pending' | 'Approved' | 'Rejected' | 'Hired'
 type ViewState = 'queue' | 'review'
 
 const STATUS_STYLES: Record<string, string> = {
@@ -84,8 +86,6 @@ interface ApplicationReviewProps {
 
 export default function ApplicationReview({ user, onLogout, onNavigate }: ApplicationReviewProps) {
   const [collapsed, setCollapsed] = useState(false)
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('')
   const [viewState, setViewState] = useState<ViewState>('queue')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [decisionModal, setDecisionModal] = useState<'Approved' | 'Rejected' | null>(null)
@@ -95,10 +95,15 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
   const [showEditModal, setShowEditModal] = useState(false)
 
   const displayName = user.user_metadata?.full_name || 'HR Staff'
+  const { data: userRole } = useRole(user.id)
 
-  const { data: queueData, isLoading: queueLoading } = useApplicationQueue({
-    status: statusFilter || undefined,
-    search: search || undefined,
+  const {
+    data: queueData,
+    isLoading: queueLoading,
+    isError: queueError,
+    refetch: refetchQueue,
+  } = useApplicationQueue({
+    status: 'Pending',
     limit: 50,
   })
   const {
@@ -114,6 +119,12 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
 
   const applications = queueData?.data ?? []
   const totalCount = queueData?.count ?? 0
+  const selectedApplication = applications.find((application) => application.id === selectedId)
+  const selectedApplicantName = detail
+    ? `${detail.profile.first_name} ${detail.profile.last_name}`
+    : selectedApplication
+      ? `${selectedApplication.profile.first_name} ${selectedApplication.profile.last_name}`
+      : 'This applicant'
 
   const openReview = (application: ApplicationReviewListItem) => {
     setSelectedId(application.id)
@@ -150,46 +161,126 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
     }
   }
 
+  const sidebarItems = userRole === 'HR Staff'
+    ? [
+        ['Dashboard', 'Dashboard', `${applicantsAssets}dashboard.svg`],
+        ['Records', 'Deployment Records', `${applicantsAssets}records.svg`],
+        ['Applicants', 'Application Review', `${applicantsAssets}applicants.svg`],
+      ]
+    : userRole === 'HR Manager'
+      ? ADMIN_NAVIGATION.map(([label, icon]) => [label, label, icon])
+      : [
+          ['Dashboard', 'Dashboard', `${staffAssets}dashboard.svg`],
+          ['Application Review', 'Application Review', `${staffAssets}application-review.svg`],
+          ['Deployment Records', 'Deployment Records', `${staffAssets}deployment.svg`],
+          ['User Accounts', 'User Accounts', `${staffAssets}master-lists.svg`],
+          ['Reports', 'Reports', `${ownerAssets}639e1.svg`],
+        ]
+
   const sidebarNav = (
-    <aside className={`${collapsed ? 'w-20' : 'w-[240px]'} relative flex shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-4 py-6 transition-[width] duration-200`}>
-      <div className="flex h-12 w-full items-center gap-2.5 overflow-hidden pb-3 pl-3">
-        <img src={logoImage} alt="TMJ Manpower" className="h-9 w-9 shrink-0 object-contain" />
-        {!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
+    <aside id="application-sidebar" className={`${collapsed ? 'w-16 md:w-20' : 'w-16 md:w-[240px]'} sticky top-0 z-10 flex h-dvh shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-2 py-6 transition-[width] duration-200 md:px-4`}>
+      <div className="flex h-12 w-full shrink-0 items-center gap-2.5 overflow-hidden pb-3 pl-1 md:pl-3">
+        <img src={`${applicantsAssets}logo.png`} width="36" height="36" alt="TMJ Manpower" className="shrink-0 object-contain" />
+        {!collapsed && <span className="hidden whitespace-nowrap text-sm font-medium md:block">TMJ Manpower</span>}
       </div>
-      <nav className="flex flex-col gap-1" aria-label="Main navigation">
-        {[
-          ['Dashboard', dashboardIcon],
-          ['Application Review', fileIcon],
-          ['Deployment Records', deploymentIcon],
-          ['Master Lists', accountsIcon],
-          ['User Accounts', accountsIcon],
-          ['Reports', reportsIcon],
-        ].map(([label, icon], idx) => (
+      <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto" aria-label={userRole === 'HR Manager' ? 'Admin navigation' : 'Staff navigation'}>
+        {sidebarItems.map(([label, target, icon]) => (
           <button
-            key={`${label}-${idx}`}
+            key={label}
             type="button"
-            onClick={() => onNavigate(label)}
-            className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Application Review' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
+            aria-label={label}
+            aria-current={target === 'Application Review' ? 'page' : undefined}
+            onClick={() => onNavigate(target)}
+            className={`flex h-11 w-full shrink-0 items-center gap-3 overflow-hidden rounded-lg p-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700] ${target === 'Application Review' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
           >
-            <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
-            {!collapsed && <span className="whitespace-nowrap text-sm font-medium">{label}</span>}
+            <span className="flex size-5 shrink-0 items-center justify-center"><img src={icon} alt="" className="max-h-[22px] max-w-[22px] shrink-0 object-contain" /></span>
+            {!collapsed && <span className="hidden min-w-0 flex-1 whitespace-nowrap md:block">{label}</span>}
+            {!collapsed && label === 'Applicants' && (
+              <span
+                aria-label={queueLoading ? 'Loading pending applications' : queueError ? 'Application count unavailable' : `${totalCount} pending applications`}
+                className="hidden min-w-[20px] items-center justify-center rounded-[10px] bg-[#e7000b] px-[7px] py-0.5 text-[11px] font-medium text-white md:flex"
+              >
+                {queueLoading ? '…' : queueError ? '!' : totalCount}
+              </span>
+            )}
           </button>
         ))}
       </nav>
-      <div className="flex-1" />
-      <button type="button" onClick={onLogout} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
-        <img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />
+      <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="mt-auto flex h-[52px] w-full shrink-0 items-center gap-2.5 overflow-hidden px-1 py-2.5 text-left hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700] md:px-3">
+        <img src={`${applicantsAssets}profile.png`} alt="" width="32" height="32" className="shrink-0 rounded-full object-contain" />
         {!collapsed && (
-          <span className="flex flex-col whitespace-nowrap">
-            <strong className="text-[13px] font-medium">{displayName}</strong>
-            <span className="text-[11px] text-[#525252]">HR Staff</span>
+          <span className="hidden min-w-0 flex-col whitespace-nowrap md:flex">
+            <strong className="truncate text-[13px] font-medium">{displayName}</strong>
+            <span className="text-[11px] text-[#525252]">{userRole || 'HR Staff'}</span>
           </span>
         )}
-      </button>
-      <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
-        <img src={collapseIcon} alt="" className={`h-3.5 w-3.5 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
+      </ProfileMenu>
+      <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="application-sidebar" className="absolute -right-[22px] top-8 hidden size-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700] md:flex">
+        <img src={`${applicantsAssets}collapse.svg`} alt="" width="14" height="14" className={`transition-transform ${collapsed ? 'rotate-180' : ''}`} />
       </button>
     </aside>
+  )
+
+  const decisionDescription = decisionModal === 'Approved'
+    ? `${selectedApplicantName} will be notified and their approved application will move forward.`
+    : `${selectedApplicantName} will be notified that their application was not accepted. This cannot be undone.`
+
+  const decisionDialog = (
+    <Modal
+      open={decisionModal !== null}
+      onClose={() => { setDecisionModal(null); setDecisionError(null) }}
+      title={decisionModal === 'Approved' ? 'Approve Applicants' : 'Reject Applicants'}
+      description={decisionDescription}
+      className="max-w-[420px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [animation-duration:200ms] [&>div>h2]:sr-only [&>div>p]:sr-only"
+    >
+      <div className="-mx-6 -mb-6 -mt-10 flex flex-col items-center gap-[10px] px-8 pb-7 pt-8 text-[#0d0d0d]">
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
+          <img
+            src={`${applicantsAssets}${decisionModal === 'Approved' ? 'approve-modal.svg' : 'reject-modal.svg'}`}
+            alt=""
+            width="26"
+            height="26"
+          />
+        </span>
+        <h2 className="min-h-7 text-center text-xl font-medium leading-7">
+          {decisionModal === 'Approved' ? 'Approve Applicants' : 'Reject Applicants'}
+        </h2>
+        <p className="flex min-h-[60px] w-full max-w-[356px] items-start justify-center text-center text-sm leading-[21px] text-[#525252]">
+          {decisionDescription}
+        </p>
+        {decisionError && <div role="alert" className="w-full rounded-lg bg-red-50 px-3 py-2 text-xs text-[#b91c1c]">{decisionError}</div>}
+        {decisionModal === 'Rejected' && (
+          <label className="flex w-full flex-col gap-1.5 text-xs font-medium text-[#525252]">
+            Reason for rejection <span className="sr-only">required</span>
+            <textarea
+              value={rejectReason}
+              onChange={(event) => setRejectReason(event.target.value)}
+              rows={3}
+              required
+              placeholder="Explain why the application was not accepted"
+              className="resize-y rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm font-normal text-[#0d0d0d] outline-none focus:border-[#e7000b] focus:ring-2 focus:ring-[#e7000b]/20"
+            />
+          </label>
+        )}
+        <div className="flex h-12 w-full gap-3">
+          <button
+            type="button"
+            onClick={() => { setDecisionModal(null); setDecisionError(null) }}
+            className="flex h-12 w-[140px] items-center justify-center rounded-[10px] px-[5px] text-base font-medium hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleDecision}
+            disabled={decideMutation.isPending}
+            className={`h-12 min-w-0 flex-1 rounded-[10px] text-base font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 ${decisionModal === 'Approved' ? 'bg-[#17a34a] hover:bg-[#13863d] focus-visible:outline-[#13863d]' : 'bg-[#e7000b] hover:bg-[#c9000a] focus-visible:outline-[#c9000a]'}`}
+          >
+            {decideMutation.isPending ? 'Saving…' : decisionModal === 'Approved' ? 'Approve' : 'Reject'}
+          </button>
+        </div>
+      </div>
+    </Modal>
   )
 
   if (viewState === 'review' && selectedId) {
@@ -325,52 +416,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
           }}
         />
 
-        {/* Decision confirmation modal */}
-        <Modal
-          open={decisionModal !== null}
-          onClose={() => { setDecisionModal(null); setDecisionError(null) }}
-          title={decisionModal === 'Approved' ? 'Approve this application?' : 'Reject this application?'}
-          description={
-            decisionModal === 'Approved'
-              ? 'The applicant will be notified in-dashboard that their application was approved.'
-              : 'A rejection reason is required. The applicant will be notified in-dashboard.'
-          }
-        >
-          {decisionError && <AlertBanner variant="error" message={decisionError} />}
-          {decisionModal === 'Rejected' && (
-            <div className="mb-4 flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-[#525252]">Reason for rejection *</label>
-              <textarea
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-                rows={3}
-                required
-                placeholder="e.g. Incomplete government IDs submitted"
-                className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]"
-              />
-            </div>
-          )}
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => { setDecisionModal(null); setDecisionError(null) }}
-              className="h-11 flex-1 rounded-lg border border-[#e2e8f0] bg-white font-medium"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleDecision}
-              disabled={decideMutation.isPending}
-              className={cn(
-                'h-11 flex-1 rounded-lg font-medium text-white disabled:opacity-50',
-                decisionModal === 'Approved' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-[#db2626] hover:bg-[#b71c1c]'
-              )}
-            >
-              {decideMutation.isPending ? 'Saving...' : decisionModal === 'Approved' ? 'Approve' : 'Reject'}
-            </button>
-          </div>
-        </Modal>
+        {decisionDialog}
       </div>
     )
   }
@@ -378,85 +424,68 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
   return (
     <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
       {sidebarNav}
-      <main className="min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-10">
-        <div className="mx-auto max-w-[1120px]">
-          <header className="flex min-h-[55px] flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h1 className="text-[26px] font-medium">Application Review</h1>
-              <p className="mt-1 text-sm text-[#525252]">Review submitted applications, correct data, and approve or reject</p>
+      <main className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto px-4 pb-8 pt-8 sm:px-8 md:pt-10 lg:px-10">
+        <header className="flex shrink-0 flex-col gap-1">
+          <h1 className="text-[26px] font-medium leading-normal">Applicants</h1>
+          <p className="text-sm leading-normal text-[#525252]">Review submitted applications and decide to approve or reject</p>
+        </header>
+
+        {successMsg && <AlertBanner variant="success" message={successMsg} onDismiss={() => setSuccessMsg(null)} />}
+
+        <section aria-labelledby="applications-list-heading" aria-busy={queueLoading} className="w-full overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+          <h2 id="applications-list-heading" className="flex h-[35px] items-center bg-[#f9f9f9] px-4 text-[11px] font-medium text-[#525252] sm:px-6">APPLICANT</h2>
+          {queueLoading && <div role="status" className="flex h-64 items-center justify-center"><span className="size-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" /><span className="sr-only">Loading applications</span></div>}
+          {queueError && (
+            <div role="alert" className="flex min-h-40 flex-col items-center justify-center gap-3 px-6 text-center text-sm text-[#525252]">
+              <p>Unable to load pending applications.</p>
+              <button type="button" onClick={() => void refetchQueue()} className="rounded-lg border border-[#e2e8f0] bg-white px-4 py-2 font-medium text-[#0d0d0d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">Retry</button>
             </div>
-          </header>
-
-          {successMsg && <AlertBanner variant="success" message={successMsg} onDismiss={() => setSuccessMsg(null)} />}
-
-          <div className="flex h-12 items-center gap-3 py-3">
-            <label className="flex h-8 w-[280px] items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-2.5">
-              <img src={searchIcon} alt="" className="h-4 w-4" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or application no."
-                className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#525252]"
-              />
-            </label>
-            <div className="flex-1" />
-            <div className="flex items-center gap-2">
-              {(['', 'Pending', 'Approved', 'Rejected'] as StatusFilter[]).map((s) => (
-                <button
-                  key={s || 'all'}
-                  type="button"
-                  onClick={() => setStatusFilter(s)}
-                  className={`rounded-lg border px-3.5 py-2 text-[13px] font-medium ${statusFilter === s ? 'border-[#f54a00] bg-[#feefe9] text-[#f54a00]' : 'border-[#e2e8f0] bg-white'}`}
-                >
-                  {s || 'All'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <section className="overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
-            <div className="overflow-x-auto">
-              {queueLoading ? (
-                <div className="flex h-64 items-center justify-center">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" />
-                </div>
-              ) : (
-                <div className="min-w-[820px]">
-                  <div className="grid h-[45px] grid-cols-[240px_180px_140px_140px_120px] items-center bg-[#f9f9f9] px-5 text-[11px] font-medium text-[#525252]">
-                    {['APPLICANT', 'APPLICATION NO.', 'STATUS', 'DATE APPLIED', 'DOCUMENTS'].map((h) => (
-                      <span key={h}>{h}</span>
-                    ))}
+          )}
+          {!queueLoading && !queueError && applications.map((application, index) => {
+            const applicantName = `${application.profile.first_name} ${application.profile.last_name}`
+            return (
+              <article key={application.id} className="flex min-h-[70px] flex-col justify-between gap-3 border-b border-[#e2e8f0] px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:px-6 sm:py-2">
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <img src={applicantAvatars[index % applicantAvatars.length]} alt="" width="40" height="40" className="size-10 shrink-0 rounded-full object-cover" />
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-medium leading-normal">{applicantName}</h3>
+                    <p className="mt-0.5 text-xs leading-normal text-[#525252]">
+                      Submitted {application.date_applied ? new Date(application.date_applied).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'date unavailable'}
+                    </p>
                   </div>
-                  {applications.map((application) => (
-                    <button
-                      key={application.id}
-                      type="button"
-                      onClick={() => openReview(application)}
-                      className="grid h-[64px] w-full grid-cols-[240px_180px_140px_140px_120px] items-center border-b border-[#e2e8f0] px-5 text-left hover:bg-[#fbfbfb]"
-                    >
-                      <div className="flex flex-col gap-0.5">
-                        <strong className="text-sm font-medium">{application.profile.first_name} {application.profile.last_name}</strong>
-                      </div>
-                      <span className="text-[13px] text-[#525252]">{application.application_no}</span>
-                      <span><StatusPill status={application.status} /></span>
-                      <span className="text-[13px] text-[#525252]">
-                        {application.date_applied ? new Date(application.date_applied).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
-                      </span>
-                      <span className="text-[13px] text-[#525252]">{application.document_count}</span>
-                    </button>
-                  ))}
-                  {applications.length === 0 && (
-                    <div className="py-12 text-center text-[#525252]">No applications found.</div>
-                  )}
                 </div>
-              )}
-            </div>
-            <div className="flex h-[46px] items-center justify-between border-t border-[#e2e8f0] px-5 py-3 text-xs">
-              <span className="text-[#525252]">{applications.length} of {totalCount} application(s)</span>
-            </div>
-          </section>
-        </div>
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                  <button type="button" onClick={() => openReview(application)} className="flex h-10 min-w-[80px] items-center justify-center rounded-lg px-4 text-[13px] font-medium text-[#212124] hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700] sm:w-[90px]" aria-label={`Review ${applicantName}`}>Review</button>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={`Approve ${applicantName}`}
+                    disabled={decideMutation.isPending}
+                    onClick={() => { setSelectedId(application.id); setDecisionError(null); setDecisionModal('Approved') }}
+                    className="flex h-10 min-w-[104px] items-center justify-center gap-1.5 rounded-lg bg-[#17a34a] px-4 text-[13px] font-medium text-white hover:bg-[#13863d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#13863d] disabled:opacity-50 sm:w-[110px]"
+                  >
+                    <img src={`${applicantsAssets}approve.svg`} alt="" width="15" height="15" />
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={`Reject ${applicantName}`}
+                    disabled={decideMutation.isPending}
+                    onClick={() => { setSelectedId(application.id); setRejectReason(''); setDecisionError(null); setDecisionModal('Rejected') }}
+                    className="flex h-10 min-w-[96px] items-center justify-center gap-1.5 rounded-lg border border-[#d4161c] bg-white px-4 text-[13px] font-medium text-[#d4161c] hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4161c] disabled:opacity-50 sm:w-[100px]"
+                  >
+                    <img src={`${applicantsAssets}reject.svg`} alt="" width="15" height="15" />
+                    Reject
+                  </button>
+                </div>
+              </article>
+            )
+          })}
+          {!queueLoading && !queueError && applications.length === 0 && <p role="status" className="flex min-h-40 items-center justify-center px-6 text-center text-sm text-[#525252]">No pending applications.</p>}
+        </section>
       </main>
+      {decisionDialog}
     </div>
   )
 }
