@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
@@ -39,6 +40,7 @@ const result = await build({
 const module = { exports: {} }
 new Function('require', 'module', 'exports', result.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports)
 const ApplicationReview = module.exports.default
+const source = readFileSync(new URL('./ApplicationReview.tsx', import.meta.url), 'utf8')
 
 const applications = [
   ['application-1', 'Michael', 'Torres', '2026-07-10T00:00:00Z'],
@@ -93,4 +95,16 @@ test('Applicants exposes loading, empty, error, and application-count failure st
   delete globalThis.applicationQueue
   delete globalThis.applicationQueueParams
   delete globalThis.applicationRole
+})
+
+test('Applicant review includes the four Figma states and an honest document-rejection boundary', () => {
+  assert.match(source, /applicant-review-6636/)
+  assert.match(source, /Documents Uploaded/)
+  assert.match(source, /Profile Details/)
+  assert.match(source, /Uploaded Documents/)
+  assert.match(source, /Preview not available — use Download to view the full file/)
+  assert.match(source, /Reject Document/)
+  assert.match(source, /A reason is required when rejecting a document\./)
+  assert.match(source, /Document-level rejection is not connected to an approved server workflow\. No changes were saved\./)
+  assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
 })
