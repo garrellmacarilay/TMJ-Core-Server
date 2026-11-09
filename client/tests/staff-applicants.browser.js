@@ -4,6 +4,8 @@ async (page) => {
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   const errors = [];
   const decisions = [];
+  let queueFails = false;
+  let demoDetailRequests = 0;
   page.on('pageerror', error => errors.push(error.message));
   const user = { id: '00000000-0000-4000-8000-000000000116', aud: 'authenticated', role: 'authenticated', email: 'staff@example.test', app_metadata: {}, user_metadata: { full_name: 'Maria Santos' }, created_at: '2026-01-01T00:00:00Z' };
   const applications = [
@@ -77,7 +79,13 @@ async (page) => {
       return route.fulfill({ json: { success: true, data: { application_no: 'APP-2026-1', status: 'Approved' } } });
     }
     if (path === '/api/applicants/review/application-1') return route.fulfill({ json: { success: true, data: detail } });
-    if (path === '/api/applicants/review') return route.fulfill({ json: { success: true, data: { data: applications, count: applications.length } } });
+    if (path === '/api/applicants/review/demo-michael-torres') {
+      demoDetailRequests += 1;
+      return route.fulfill({ status: 500, json: { success: false, error: 'Demo records must not call the API.' } });
+    }
+    if (path === '/api/applicants/review') return queueFails
+      ? route.fulfill({ status: 503, json: { success: false, error: 'Applicant service unavailable.' } })
+      : route.fulfill({ json: { success: true, data: { data: applications, count: applications.length } } });
     return route.fulfill({ json: { needsPasswordChange: false } });
   });
   await page.addInitScript(({ user }) => {
@@ -207,6 +215,25 @@ async (page) => {
   check(Math.round(mobileSidebarBox.width) === 64, `Mobile sidebar is ${Math.round(mobileSidebarBox.width)}px instead of 64px (${JSON.stringify(mobileLayout)})`);
   check(await page.getByRole('button', { name: 'Approve Michael Torres' }).isVisible(), 'Approve action is hidden on mobile');
   await page.screenshot({ path: '.playwright-cli/staff-applicants-mobile.png', fullPage: true });
+
+  queueFails = true;
+  await page.setViewportSize({ width: 1440, height: 1024 });
+  await page.reload();
+  await page.getByRole('heading', { name: 'Welcome back, Maria' }).waitFor();
+  await page.getByRole('button', { name: 'Applications', exact: true }).click();
+  await page.getByText('Live applications are unavailable. Showing demo data for Michael Torres; approval and rejection are disabled.', { exact: true }).waitFor({ timeout: 20000 });
+  check(await page.getByText('Demo data', { exact: true }).count() === 1, 'Synthetic applicant is not labeled as demo data');
+  check(await page.getByLabel('1 demo pending application').count() === 1, 'Synthetic pending badge is missing');
+  check(await page.getByRole('button', { name: 'Approve Michael Torres' }).isDisabled(), 'Synthetic applicant can be approved');
+  check(await page.getByRole('button', { name: 'Reject Michael Torres' }).isDisabled(), 'Synthetic applicant can be rejected');
+  await page.screenshot({ path: '.playwright-cli/staff-applicants-fallback-queue.png', fullPage: true });
+  await page.getByRole('button', { name: 'Review Michael Torres' }).click();
+  await page.getByText('Demo data: Michael Torres is shown because live applications are unavailable. Review actions are disabled.', { exact: true }).waitFor();
+  check(await page.getByText('michael.torres@example.test', { exact: true }).count() === 1, 'Synthetic fallback review details are missing');
+  check(await page.getByText('Demo applicant — decisions are disabled.', { exact: true }).count() === 1, 'Synthetic review decision boundary is missing');
+  check(demoDetailRequests === 0, 'Synthetic fallback attempted to fetch a live applicant detail');
+  check(decisions.length === 1, 'Synthetic fallback submitted an application decision');
+  await page.screenshot({ path: '.playwright-cli/staff-applicants-fallback.png', fullPage: true });
   check(errors.length === 0, `Browser errors: ${errors.join('; ')}`);
-  console.log(JSON.stringify({ passed: ['server role gate', 'Figma applicant queue', 'synthetic demo applicant', 'Figma applicant review', 'uploaded documents dialog', 'document preview', 'document rejection boundary', 'local assets', 'approve dialog geometry', 'reject reason validation', 'mobile containment', 'no runtime errors'], images: images.length, demoDocuments: documents.length }));
+  console.log(JSON.stringify({ passed: ['server role gate', 'Figma applicant queue', 'synthetic demo applicant', 'Figma applicant review', 'uploaded documents dialog', 'document preview', 'document rejection boundary', 'live-queue failure fallback', 'synthetic mutation boundary', 'local assets', 'approve dialog geometry', 'reject reason validation', 'mobile containment', 'no runtime errors'], images: images.length, demoDocuments: documents.length }));
 }

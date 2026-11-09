@@ -87,11 +87,15 @@ test('HR Staff Applicants matches Figma 10:6583 with live pending data and local
   assert.doesNotMatch(html, /figma\.com\/api\/mcp\/asset|Application Review<\/h1>|APPLICATION NO\.|DOCUMENTS/)
 })
 
-test('Applicants exposes loading, empty, error, and application-count failure states', () => {
+test('Applicants exposes loading, empty, manager-error, and Staff demo-fallback states', () => {
   assert.match(render({ isLoading: true }), /Loading applications/)
-  assert.match(render({ isError: true, refetch() {} }), /Unable to load pending applications/)
+  const fallback = render({ isError: true, refetch() {} })
+  assert.match(fallback, /Live applications are unavailable\. Showing demo data for Michael Torres/)
+  assert.match(fallback, /Demo data/)
+  assert.match(fallback, /1 demo pending application/)
+  assert.match(fallback, /Approve Michael Torres[^>]*disabled|disabled[^>]*Approve Michael Torres/)
+  assert.match(render({ isError: true, refetch() {} }, 'HR Manager'), /Unable to load pending applications/)
   assert.match(render({ data: { data: [], count: 0 } }), /No pending applications/)
-  assert.match(render({ isError: true, refetch() {} }), /Application count unavailable/)
   delete globalThis.applicationQueue
   delete globalThis.applicationQueueParams
   delete globalThis.applicationRole
