@@ -102,7 +102,7 @@ export default function ProfileMenu({ user, onLogout, onNavigate, displayName, a
       aria-controls={open ? id : undefined}
       onClick={() => open ? close() : show()}
       onKeyDown={(event) => {
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (event.key === 'ArrowDown') {
           event.preventDefault()
           show()
         }
