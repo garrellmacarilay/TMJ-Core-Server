@@ -50,14 +50,14 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
   border: 1px solid #d4d4d4;
   border-radius: 999px;
   background: #fff;
   color: #737373;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -69,7 +69,7 @@
 }
 
 .applicant-stepper__connector {
-  height: 1px;
+  height: 2px;
   flex: 1;
   min-width: 32px;
   margin: 0 16px;
@@ -445,20 +445,20 @@
   }
 
   .applicant-stepper__circle {
-    width: 34px;
-    height: 34px;
-    flex-basis: 34px;
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
     font-size: 14px;
   }
 
   .applicant-stepper__label {
     max-width: 72px;
-    margin: 40px 0 0 -34px;
+    margin: 38px 0 0 -32px;
     white-space: normal;
   }
 
   .applicant-stepper__connector {
-    margin-top: 17px;
+    margin-top: 15px;
   }
 
   .applicant-page-header {

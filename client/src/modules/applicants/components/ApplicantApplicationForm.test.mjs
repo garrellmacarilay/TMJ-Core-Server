@@ -33,6 +33,8 @@ test('form fields expose native labels, invalid states, and linked errors', () =
 
 test('desktop geometry and mobile containment follow the Figma frame', () => {
   assert.match(styles, /width: min\(1152px, calc\(100% - 48px\)\)/)
+  assert.match(styles, /width: 32px;\s+height: 32px;\s+flex: 0 0 32px;/)
+  assert.match(styles, /\.applicant-stepper__connector \{\s+height: 2px;/)
   assert.match(styles, /column-gap: 88px/)
   assert.match(styles, /min-height: 62px/)
   assert.match(styles, /@media \(max-width: 680px\)/)
