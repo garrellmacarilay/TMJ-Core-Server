@@ -249,7 +249,7 @@ async page => {
   await doneButton.click()
   const portalHeading = page.getByRole('heading', { name: 'Hi, Demo' })
   await portalHeading.waitFor()
-  const portalLogo = page.locator('.applicant-status-portal__logo')
+  const portalLogo = page.locator('.applicant-status-portal__brand img')
   const portalLogOut = page.getByRole('button', { name: 'Log Out' })
   const statusCard = page.locator('.applicant-status-card')
   check(await page.locator('.applicant-status-portal__brand span').getByText('TMJ Manpower Services', { exact: true }).isVisible(), 'Applicant portal brand is missing')
