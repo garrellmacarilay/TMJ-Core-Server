@@ -93,7 +93,7 @@ async page => {
   check(await page.getByLabel('Full Name').inputValue() === 'Demo Applicant', 'Applicant profile name did not load')
   check(await page.getByLabel('Email Address').inputValue() === user.email, 'Applicant email did not load')
   check(Math.round((await page.locator('.applicant-portal__content').boundingBox()).width) === 1152, 'Desktop content does not match the 1152px Figma width')
-  check(Math.round((await page.locator('.applicant-stepper__circle').first().boundingBox()).width) === 40, 'Stepper circle does not match the 40px Figma size')
+  check(Math.round((await page.locator('.applicant-stepper__circle').first().boundingBox()).width) === 32, 'Stepper circle does not match the 32px Figma size')
   check(Math.round((await page.getByRole('button', { name: 'Next' }).boundingBox()).height) === 62, 'Next button does not match the 62px Figma height')
   await page.screenshot({ path: '.playwright-cli/applicant-form-step-1.png', fullPage: true })
 
@@ -122,15 +122,34 @@ async page => {
   await page.getByRole('button', { name: 'Next' }).click()
 
   await page.getByRole('heading', { name: 'Step 2: Upload Documents' }).waitFor()
-  await page.getByLabel('Document Name').fill('Birth Certificate')
-  await page.getByLabel('Category').selectOption('Identity')
-  await page.locator('input[type="file"]').setInputFiles({
+  check(await page.getByRole('heading', { name: 'Upload Required Documents' }).isVisible(), 'Required documents heading is missing')
+  check(await page.getByRole('heading', { name: 'Personal Information' }).isVisible(), 'Personal Information group is missing')
+  check(await page.getByRole('heading', { name: 'Other Requirements' }).isVisible(), 'Other Requirements group is missing')
+  check(Math.round((await page.locator('.applicant-requirement-card').first().boundingBox()).width) === 1152, 'Requirement card does not match the 1152px Figma width')
+  check(Math.round((await page.getByRole('button', { name: 'Upload Resume' }).boundingBox()).width) === 120, 'Upload button does not match the 120px Figma width')
+  await page.screenshot({ path: '.playwright-cli/applicant-form-step-2.png', fullPage: true })
+
+  await page.getByRole('button', { name: 'Upload Resume' }).click()
+  const uploadDialog = page.getByRole('dialog', { name: 'Upload Required Document' })
+  await uploadDialog.waitFor()
+  await page.waitForTimeout(850)
+  check(Math.round((await uploadDialog.boundingBox()).width) === 560, 'Upload modal does not match the 560px Figma width')
+  await page.screenshot({ path: '.playwright-cli/applicant-upload-modal-empty.png' })
+  await uploadDialog.locator('#applicant-upload-file').setInputFiles({
     name: 'birth-certificate.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4 fixture'),
   })
-  await page.getByRole('button', { name: 'Upload document' }).click()
-  await page.getByText('Birth Certificate', { exact: true }).waitFor()
+  await page.screenshot({ path: '.playwright-cli/applicant-upload-modal-selected.png' })
+  await uploadDialog.getByRole('button', { name: 'Upload', exact: true }).click()
+  await page.getByText('Uploaded', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Upload Resume' }).click()
+  await uploadDialog.getByText('One document already uploaded').waitFor()
+  await page.waitForTimeout(850)
+  check(await uploadDialog.getByRole('button', { name: 'Upload', exact: true }).isDisabled(), 'Single-upload modal must disable Upload')
+  check(await uploadDialog.locator('#applicant-upload-file').count() === 0, 'Single-upload modal must disable file browsing')
+  await page.screenshot({ path: '.playwright-cli/applicant-upload-modal-single.png' })
+  await uploadDialog.getByRole('button', { name: 'Close upload dialog' }).click()
   await page.getByRole('button', { name: 'Next' }).click()
 
   await page.getByRole('heading', { name: 'Step 3: Review & Submit' }).waitFor()
@@ -142,6 +161,7 @@ async page => {
   check(submittedPayload?.legal_information?.sss_number === '3412345678', 'Submission omitted legal information')
   check(submittedPayload?.educational_background?.some(entry => entry.level === 'Senior High School'), 'Submission omitted High School')
   check(submittedPayload?.employment_history?.[0]?.company_name === 'Example Manufacturing', 'Submission omitted Employment History')
+  check(submittedPayload?.documents?.[0]?.document_name === 'Resume', 'Submission omitted the selected document requirement')
   check(submittedPayload?.documents?.[0]?.file_asset_id === 'asset-fixture', 'Submission omitted uploaded document metadata')
   await page.screenshot({ path: '.playwright-cli/applicant-form-success.png', fullPage: true })
 
@@ -158,6 +178,8 @@ async page => {
       'Figma desktop geometry',
       'profile prefill',
       'Step 1 validation',
+      'Figma Step 2 document groups',
+      'upload modal states',
       'document upload',
       'review and submission',
       'approved profile fields',
