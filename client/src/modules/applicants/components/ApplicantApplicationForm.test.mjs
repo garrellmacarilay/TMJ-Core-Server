@@ -69,6 +69,7 @@ test('submitted applicants see the Figma application status portal', () => {
   ]) assert.match(source, new RegExp(label))
 
   assert.match(source, /\/images\/applicants-6583\/logo\.png/)
+  assert.match(source, /\/images\/applicants-6583\/logo\.png" width="60" height="60" alt=""/)
   assert.match(source, /DOCUMENT_REQUIREMENT_GROUPS\.map/)
   assert.match(source, /applicant-form-1844\/uploaded\.svg/)
   assert.doesNotMatch(source, /PhilHealth MDR is unreadable/)
