@@ -4,6 +4,7 @@ async page => {
   }
   const errors = []
   let submittedPayload = null
+  let uploadCount = 0
   const user = {
     id: 'applicant-fixture',
     email: 'appli@tmj-demo.com',
@@ -49,9 +50,10 @@ async page => {
       })
     }
     if (path === '/api/applicants/upload') {
+      uploadCount += 1
       return route.fulfill({
         status: 201,
-        json: { success: true, data: { fileAssetId: 'asset-fixture', signedUrl: 'https://example.test/document' } },
+        json: { success: true, data: { fileAssetId: `asset-fixture-${uploadCount}`, signedUrl: 'https://example.test/document' } },
       })
     }
     if (path === '/api/applicants/submit-application') {
@@ -148,8 +150,38 @@ async page => {
   await page.waitForTimeout(850)
   check(await uploadDialog.getByRole('button', { name: 'Upload', exact: true }).isDisabled(), 'Single-upload modal must disable Upload')
   check(await uploadDialog.locator('#applicant-upload-file').count() === 0, 'Single-upload modal must disable file browsing')
+  check(await uploadDialog.getByRole('button', { name: /^Remove / }).count() === 0, 'Uploaded files must not expose state-only removal')
   await page.screenshot({ path: '.playwright-cli/applicant-upload-modal-single.png' })
   await uploadDialog.getByRole('button', { name: 'Close upload dialog' }).click()
+  check(await page.getByRole('button', { name: 'Next' }).isDisabled(), 'Next must remain disabled until every required document is uploaded')
+
+  for (const requirementName of [
+    '2x2 ID Picture',
+    'Valid Government IDs',
+    'Diploma',
+    'Transcript of Records',
+    'SSS E-1 Form',
+    'PhilHealth MDR',
+    'Pag-IBIG MDF',
+    'NBI Clearance',
+    'Police Clearance',
+    'Barangay Clearance',
+    'Cedula',
+    'Medical Certificate',
+    'Drug Test Result',
+    'Birth Certificate (PSA)',
+  ]) {
+    await page.getByRole('button', { name: `Upload ${requirementName}` }).click()
+    await uploadDialog.locator('#applicant-upload-file').setInputFiles({
+      name: `${requirementName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`,
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4 fixture'),
+    })
+    await uploadDialog.getByRole('button', { name: 'Upload', exact: true }).click()
+    await uploadDialog.waitFor({ state: 'hidden' })
+  }
+
+  check(await page.getByRole('button', { name: 'Next' }).isEnabled(), 'Next must enable after every required document is uploaded')
   await page.getByRole('button', { name: 'Next' }).click()
 
   await page.getByRole('heading', { name: 'Step 3: Review & Submit' }).waitFor()
@@ -162,7 +194,8 @@ async page => {
   check(submittedPayload?.educational_background?.some(entry => entry.level === 'Senior High School'), 'Submission omitted High School')
   check(submittedPayload?.employment_history?.[0]?.company_name === 'Example Manufacturing', 'Submission omitted Employment History')
   check(submittedPayload?.documents?.[0]?.document_name === 'Resume', 'Submission omitted the selected document requirement')
-  check(submittedPayload?.documents?.[0]?.file_asset_id === 'asset-fixture', 'Submission omitted uploaded document metadata')
+  check(submittedPayload?.documents?.[0]?.file_asset_id === 'asset-fixture-1', 'Submission omitted uploaded document metadata')
+  check(submittedPayload?.documents?.length === 15, 'Submission omitted required documents')
   await page.screenshot({ path: '.playwright-cli/applicant-form-success.png', fullPage: true })
 
   await page.getByRole('button', { name: 'Done' }).click()
