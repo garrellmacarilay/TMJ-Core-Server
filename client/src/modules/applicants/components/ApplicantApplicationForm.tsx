@@ -19,6 +19,7 @@ type DocumentCategory = DocumentEntry['category']
 interface DocumentRequirement {
   name: string
   category: DocumentCategory
+  optional?: boolean
 }
 
 interface DocumentRequirementGroup {
@@ -43,7 +44,7 @@ const DOCUMENT_REQUIREMENT_GROUPS: DocumentRequirementGroup[] = [
     requirements: [
       { name: 'Diploma', category: 'Education' },
       { name: 'Transcript of Records', category: 'Education' },
-      { name: 'TESDA Certificate (if applicable)', category: 'Education' },
+      { name: 'TESDA Certificate (if applicable)', category: 'Education', optional: true },
     ],
   },
   {
@@ -52,7 +53,7 @@ const DOCUMENT_REQUIREMENT_GROUPS: DocumentRequirementGroup[] = [
       { name: 'SSS E-1 Form', category: 'Government' },
       { name: 'PhilHealth MDR', category: 'Government' },
       { name: 'Pag-IBIG MDF', category: 'Government' },
-      { name: 'TIN ID (if available)', category: 'Government' },
+      { name: 'TIN ID (if available)', category: 'Government', optional: true },
     ],
   },
   {
@@ -70,7 +71,7 @@ const DOCUMENT_REQUIREMENT_GROUPS: DocumentRequirementGroup[] = [
       { name: 'Medical Certificate', category: 'Clearance' },
       { name: 'Drug Test Result', category: 'Clearance' },
       { name: 'Birth Certificate (PSA)', category: 'Identity' },
-      { name: 'Marriage Certificate (if applicable)', category: 'Identity' },
+      { name: 'Marriage Certificate (if applicable)', category: 'Identity', optional: true },
     ],
   },
 ]
@@ -141,6 +142,11 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
   const activeDocument = activeRequirement
     ? documents.find((document) => document.document_name === activeRequirement.name) ?? null
     : null
+  const missingRequiredDocuments = DOCUMENT_REQUIREMENT_GROUPS
+    .flatMap((group) => group.requirements)
+    .filter((requirement) => !requirement.optional)
+    .filter((requirement) => !documents.some((document) => document.document_name === requirement.name))
+  const requiredDocumentsComplete = missingRequiredDocuments.length === 0
 
   const continueFromInformation = personalForm.handleSubmit(() => {
     setStepError('')
@@ -653,11 +659,15 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
                   </ul>
                 </section>
               ))}
-              {documents.length === 0 && <p className="applicant-field-help" id="documents-required-help">At least one uploaded document is required to continue.</p>}
+              {!requiredDocumentsComplete && (
+                <p className="applicant-field-help" id="documents-required-help">
+                  Upload all required documents to continue. {missingRequiredDocuments.length} remaining.
+                </p>
+              )}
             </div>
             <div className="applicant-form-actions applicant-upload-step__actions">
               <button type="button" className="applicant-upload-step__back" onClick={() => setCurrentStep(0)}>Back</button>
-              <button type="button" className="applicant-primary-button" disabled={documents.length === 0 || isUploading} aria-describedby={documents.length === 0 ? 'documents-required-help' : undefined} onClick={() => { setCurrentStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Next</button>
+              <button type="button" className="applicant-primary-button" disabled={!requiredDocumentsComplete || isUploading} aria-describedby={!requiredDocumentsComplete ? 'documents-required-help' : undefined} onClick={() => { setCurrentStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Next</button>
             </div>
           </section>
         )}
