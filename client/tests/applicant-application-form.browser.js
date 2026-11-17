@@ -159,7 +159,6 @@ async page => {
     '2x2 ID Picture',
     'Valid Government IDs',
     'Diploma',
-    'Transcript of Records',
     'SSS E-1 Form',
     'PhilHealth MDR',
     'Pag-IBIG MDF',
@@ -195,7 +194,7 @@ async page => {
   check(submittedPayload?.employment_history?.[0]?.company_name === 'Example Manufacturing', 'Submission omitted Employment History')
   check(submittedPayload?.documents?.[0]?.document_name === 'Resume', 'Submission omitted the selected document requirement')
   check(submittedPayload?.documents?.[0]?.file_asset_id === 'asset-fixture-1', 'Submission omitted uploaded document metadata')
-  check(submittedPayload?.documents?.length === 15, 'Submission omitted required documents')
+  check(submittedPayload?.documents?.length === 14, 'Submission omitted required documents')
   await page.screenshot({ path: '.playwright-cli/applicant-form-success.png', fullPage: true })
 
   await page.getByRole('button', { name: 'Done' }).click()
