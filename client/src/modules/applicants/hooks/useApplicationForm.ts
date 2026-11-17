@@ -3,22 +3,19 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
-  PersonalInformation,
   LegalInformation,
-  EducationalBackground,
-  EmploymentHistory,
   DocumentEntry,
-  ApplicationData,
 } from '../types'
 
 // Zod schemas for each step
 export const personalInfoSchema = z.object({
-  birth_date: z.string().optional().nullable(),
-  birth_place: z.string().optional().nullable(),
-  gender: z.string().optional().nullable(),
-  civil_status: z.string().optional().nullable(),
-  citizenship: z.string().optional().nullable(),
+  birth_date: z.string().min(1, 'Date of birth is required'),
+  birth_place: z.string().min(1, 'Place of birth is required'),
+  gender: z.string().min(1, 'Gender is required'),
+  civil_status: z.string().min(1, 'Civil status is required'),
+  citizenship: z.string().min(1, 'Nationality is required'),
   religion: z.string().optional().nullable(),
+  blood_type: z.string().max(10, 'Blood type must be 10 characters or fewer').optional().nullable(),
   height: z.number().optional().nullable(),
   weight: z.number().optional().nullable(),
   address: z.string().min(1, 'Address is required'),
@@ -31,8 +28,9 @@ export const personalInfoSchema = z.object({
   spouse_birthdate: z.string().optional().nullable(),
   spouse_birthplace: z.string().optional().nullable(),
   spouse_occupation: z.string().optional().nullable(),
-  number_of_children: z.number().default(0),
+  number_of_children: z.number().int().min(0, 'Number of children cannot be negative'),
   language: z.string().optional().nullable(),
+  other_trainings_certifications: z.string().max(2000, 'Trainings and certifications must be 2000 characters or fewer').optional().nullable(),
   emergency_contact: z.string().min(1, 'Emergency contact is required'),
   emergency_contact_address: z.string().min(1, 'Emergency contact address is required'),
   emergency_contact_number: z.string().min(1, 'Emergency contact number is required'),
@@ -52,7 +50,7 @@ export const educationEntrySchema = z.object({
   course: z.string().optional().nullable(),
   from_year: z.number().optional().nullable(),
   to_year: z.number().optional().nullable(),
-  graduated: z.boolean().default(false),
+  graduated: z.boolean(),
 })
 
 export const employmentEntrySchema = z.object({
@@ -63,7 +61,7 @@ export const employmentEntrySchema = z.object({
 })
 
 export const documentEntrySchema = z.object({
-  category: z.enum(['Government', 'Clearance', 'Education', 'Identity', 'Other']),
+  category: z.enum(['Government', 'Clearance', 'Education', 'Identity']),
   document_name: z.string().min(1, 'Document name is required'),
   original_filename: z.string().min(1, 'File name is required'),
   file_type: z.string().optional().nullable(),
@@ -88,14 +86,18 @@ export const submitApplicationSchema = z.object({
 })
 
 export type SubmitApplicationInput = z.infer<typeof submitApplicationSchema>
+type PersonalInfoFormData = z.infer<typeof personalInfoSchema>
+type EducationEntryFormData = z.infer<typeof educationEntrySchema>
+type EmploymentEntryFormData = z.infer<typeof employmentEntrySchema>
 
-const initialPersonalInfo: PersonalInformation = {
-  birth_date: null,
-  birth_place: null,
-  gender: null,
-  civil_status: null,
-  citizenship: null,
+const initialPersonalInfo: PersonalInfoFormData = {
+  birth_date: '',
+  birth_place: '',
+  gender: '',
+  civil_status: '',
+  citizenship: 'Filipino',
   religion: null,
+  blood_type: null,
   height: null,
   weight: null,
   address: '',
@@ -110,6 +112,7 @@ const initialPersonalInfo: PersonalInformation = {
   spouse_occupation: null,
   number_of_children: 0,
   language: null,
+  other_trainings_certifications: null,
   emergency_contact: '',
   emergency_contact_address: '',
   emergency_contact_number: '',
@@ -123,7 +126,7 @@ const initialLegalInfo: LegalInformation = {
   tin_number: null,
 }
 
-const initialEducation: EducationalBackground[] = [
+const initialEducation: EducationEntryFormData[] = [
   {
     level: 'College',
     school: null,
@@ -132,16 +135,17 @@ const initialEducation: EducationalBackground[] = [
     to_year: null,
     graduated: false,
   },
-]
-
-const initialEmployment: EmploymentHistory[] = [
   {
-    company_name: '',
-    start_date: null,
-    end_date: null,
-    reason_for_leaving: null,
+    level: 'Senior High School',
+    school: null,
+    course: null,
+    from_year: null,
+    to_year: null,
+    graduated: false,
   },
 ]
+
+const initialEmployment: EmploymentEntryFormData[] = []
 
 export function useApplicationForm() {
   const [currentStep, setCurrentStep] = useState(0)
@@ -149,7 +153,7 @@ export function useApplicationForm() {
   const [submitResult, setSubmitResult] = useState<{ success: boolean; message: string; application_no?: string } | null>(null)
   const [profile, setProfile] = useState({ first_name: '', middle_name: '', last_name: '' })
 
-  const personalForm = useForm<PersonalInformation>({
+  const personalForm = useForm<PersonalInfoFormData>({
     resolver: zodResolver(personalInfoSchema),
     defaultValues: initialPersonalInfo,
     mode: 'onChange',
@@ -161,8 +165,8 @@ export function useApplicationForm() {
     mode: 'onChange',
   })
 
-  const [educationEntries, setEducationEntries] = useState<EducationalBackground[]>(initialEducation)
-  const [employmentEntries, setEmploymentEntries] = useState<EmploymentHistory[]>(initialEmployment)
+  const [educationEntries, setEducationEntries] = useState<EducationEntryFormData[]>(initialEducation)
+  const [employmentEntries, setEmploymentEntries] = useState<EmploymentEntryFormData[]>(initialEmployment)
   const [documents, setDocuments] = useState<DocumentEntry[]>([])
 
   const addEducation = useCallback(() => {
@@ -173,7 +177,7 @@ export function useApplicationForm() {
     setEducationEntries((prev) => prev.filter((_, i) => i !== index))
   }, [])
 
-  const updateEducation = useCallback((index: number, field: keyof EducationalBackground, value: unknown) => {
+  const updateEducation = useCallback((index: number, field: keyof EducationEntryFormData, value: unknown) => {
     setEducationEntries((prev) => prev.map((e, i) => (i === index ? { ...e, [field]: value } : e)))
   }, [])
 
@@ -185,7 +189,7 @@ export function useApplicationForm() {
     setEmploymentEntries((prev) => prev.filter((_, i) => i !== index))
   }, [])
 
-  const updateEmployment = useCallback((index: number, field: keyof EmploymentHistory, value: unknown) => {
+  const updateEmployment = useCallback((index: number, field: keyof EmploymentEntryFormData, value: unknown) => {
     setEmploymentEntries((prev) => prev.map((e, i) => (i === index ? { ...e, [field]: value } : e)))
   }, [])
 
@@ -243,8 +247,8 @@ export function useApplicationForm() {
       },
       personal_information: personalForm.getValues(),
       legal_information: legalForm.getValues(),
-      educational_background: educationEntries,
-      employment_history: employmentEntries,
+      educational_background: educationEntries.filter((entry) => entry.school?.trim()),
+      employment_history: employmentEntries.filter((entry) => entry.company_name.trim()),
       documents,
     }
   }, [personalForm, legalForm, educationEntries, employmentEntries, documents, profile])

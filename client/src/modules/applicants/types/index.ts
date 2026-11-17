@@ -17,6 +17,7 @@ export interface PersonalInformation {
   civil_status?: string | null
   citizenship?: string | null
   religion?: string | null
+  blood_type?: string | null
   height?: number | null
   weight?: number | null
   address?: string | null
@@ -31,6 +32,7 @@ export interface PersonalInformation {
   spouse_occupation?: string | null
   number_of_children?: number
   language?: string | null
+  other_trainings_certifications?: string | null
   emergency_contact?: string | null
   emergency_contact_address?: string | null
   emergency_contact_number?: string | null
@@ -61,7 +63,7 @@ export interface EmploymentHistory {
 }
 
 export interface DocumentEntry {
-  category: 'Government' | 'Clearance' | 'Education' | 'Identity' | 'Other'
+  category: 'Government' | 'Clearance' | 'Education' | 'Identity'
   document_name: string
   original_filename: string
   file_type?: string | null
