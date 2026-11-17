@@ -95,7 +95,6 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
     updateEducation,
     updateEmployment,
     addDocument,
-    removeDocument,
     getFormData,
   } = useApplicationForm()
   const [profileLoading, setProfileLoading] = useState(true)
@@ -139,10 +138,9 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
     .filter(Boolean)
     .join(' ')
   const personalErrors = personalForm.formState.errors
-  const activeDocumentIndex = activeRequirement
-    ? documents.findIndex((document) => document.document_name === activeRequirement.name)
-    : -1
-  const activeDocument = activeDocumentIndex >= 0 ? documents[activeDocumentIndex] : null
+  const activeDocument = activeRequirement
+    ? documents.find((document) => document.document_name === activeRequirement.name) ?? null
+    : null
 
   const continueFromInformation = personalForm.handleSubmit(() => {
     setStepError('')
@@ -212,10 +210,6 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
   }
 
   const removeActiveDocument = () => {
-    if (activeDocumentIndex >= 0) {
-      // shortcut: the pending row is removed here; storage cleanup needs an approved delete endpoint.
-      removeDocument(activeDocumentIndex)
-    }
     setSelectedFile(null)
     setUploadError('')
   }

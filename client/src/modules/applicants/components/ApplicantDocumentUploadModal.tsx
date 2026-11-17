@@ -97,8 +97,10 @@ export default function ApplicantDocumentUploadModal({
       </div>
 
       <p className="applicant-upload-modal__help">
-        {hasFile
-          ? 'Only one document can be uploaded. Remove the current file to replace it.'
+        {hasUploadedDocument
+          ? 'Only one document can be uploaded for this requirement.'
+          : hasFile
+          ? 'Only one document can be uploaded. Remove the selected file to choose another.'
           : 'PDF, JPG, or PNG — up to 10MB per file'}
       </p>
 
@@ -111,9 +113,11 @@ export default function ApplicantDocumentUploadModal({
               <small>{formatFileSize(fileSize)}</small>
             </span>
           </span>
-          <button type="button" onClick={onFileRemove} disabled={isUploading} aria-label={`Remove ${fileName}`}>
-            <img src="/images/applicant-form-1844/remove.svg" width="18" height="18" alt="" />
-          </button>
+          {selectedFile && (
+            <button type="button" onClick={onFileRemove} disabled={isUploading} aria-label={`Remove ${fileName}`}>
+              <img src="/images/applicant-form-1844/remove.svg" width="18" height="18" alt="" />
+            </button>
+          )}
         </div>
       )}
 

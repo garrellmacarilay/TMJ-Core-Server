@@ -10,8 +10,10 @@ test('upload modal implements the supplied empty and single-file Figma states', 
   assert.match(source, /Drag and drop files here/)
   assert.match(source, /One document already uploaded/)
   assert.match(source, /PDF, JPG, or PNG — up to 10MB per file/)
-  assert.match(source, /Only one document can be uploaded/)
+  assert.match(source, /Only one document can be uploaded for this requirement/)
+  assert.match(source, /Remove the selected file to choose another/)
   assert.match(source, /disabled=\{!selectedFile \|\| hasUploadedDocument \|\| isUploading\}/)
+  assert.match(source, /\{selectedFile && \(/)
 })
 
 test('upload modal preserves dialog and control accessibility', () => {
