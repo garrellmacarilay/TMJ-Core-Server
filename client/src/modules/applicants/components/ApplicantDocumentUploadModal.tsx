@@ -53,6 +53,7 @@ export default function ApplicantDocumentUploadModal({
       onClose={onClose}
       title="Upload Required Document"
       className="applicant-upload-modal"
+      overlayClassName="applicant-upload-modal-overlay"
     >
       <div className="applicant-upload-modal__header">
         <h2>Upload Required Document</h2>

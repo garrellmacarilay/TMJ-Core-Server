@@ -16,6 +16,7 @@ test('upload modal implements the supplied empty and single-file Figma states', 
 
 test('upload modal preserves dialog and control accessibility', () => {
   assert.match(source, /title="Upload Required Document"/)
+  assert.match(source, /overlayClassName="applicant-upload-modal-overlay"/)
   assert.match(source, /aria-label="Close upload dialog"/)
   assert.match(source, /htmlFor="applicant-upload-file"/)
   assert.match(source, /aria-label=\{`Remove \$\{fileName\}`\}/)
@@ -24,6 +25,8 @@ test('upload modal preserves dialog and control accessibility', () => {
 
 test('upload modal geometry matches Figma nodes 10:1828 and 10:1960', () => {
   assert.match(styles, /max-width: 560px/)
+  assert.match(styles, /background: rgba\(0, 0, 0, 0\.7\)/)
+  assert.match(styles, /font-family: 'Poppins', 'Inter', sans-serif/)
   assert.match(styles, /padding: 32px/)
   assert.match(styles, /height: 180px/)
   assert.match(styles, /width: 140px/)

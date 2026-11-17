@@ -1,7 +1,13 @@
+.applicant-upload-modal-overlay {
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: none;
+}
+
 .applicant-upload-modal {
   max-width: 560px;
   border-radius: 16px;
   box-shadow: 0 8px 24px -2px rgba(0, 0, 0, 0.15);
+  font-family: 'Poppins', 'Inter', sans-serif;
 }
 
 .applicant-upload-modal > div {
