@@ -25,6 +25,7 @@ test('upload modal preserves dialog and control accessibility', () => {
 
 test('upload modal geometry matches Figma nodes 10:1828 and 10:1960', () => {
   assert.match(styles, /max-width: 560px/)
+  assert.match(styles, /background: #fff/)
   assert.match(styles, /background: rgba\(0, 0, 0, 0\.7\)/)
   assert.match(styles, /font-family: 'Poppins', 'Inter', sans-serif/)
   assert.match(styles, /padding: 32px/)

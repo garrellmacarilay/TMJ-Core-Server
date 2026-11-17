@@ -6,6 +6,7 @@
 .applicant-upload-modal {
   max-width: 560px;
   border-radius: 16px;
+  background: #fff;
   box-shadow: 0 8px 24px -2px rgba(0, 0, 0, 0.15);
   font-family: 'Poppins', 'Inter', sans-serif;
 }
