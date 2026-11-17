@@ -32,6 +32,12 @@ export interface ApplicantProfile {
   applicant_id: string | null
 }
 
+interface ApiResponse<T> {
+  success: boolean
+  data: T
+  error?: string
+}
+
 export async function fetchMyProfile(): Promise<ApplicantProfile | null> {
   const headers = await authHeaders()
   const res = await fetch(`${API_BASE}/applicants/me`, { headers })
@@ -39,7 +45,8 @@ export async function fetchMyProfile(): Promise<ApplicantProfile | null> {
     if (res.status === 401) return null
     throw new Error(`Failed to fetch profile: ${res.status}`)
   }
-  return res.json()
+  const body = await res.json() as ApiResponse<ApplicantProfile | null>
+  return body.data
 }
 
 export interface SubmitApplicationRequest {
@@ -73,11 +80,11 @@ export async function submitApplication(
     headers,
     body: JSON.stringify(payload),
   })
-  const data = await res.json()
+  const body = await res.json() as ApiResponse<SubmitApplicationResponse>
   if (!res.ok) {
-    throw new Error(data.error || data.message || 'Submission failed')
+    throw new Error(body.error || 'Submission failed')
   }
-  return data
+  return body.data
 }
 
 export interface UploadFileResult {
@@ -98,11 +105,11 @@ export async function uploadFile(file: File, documentName: string): Promise<Uplo
     },
     body: formData,
   })
-  const data = await res.json()
+  const body = await res.json() as ApiResponse<UploadFileResult>
   if (!res.ok) {
-    throw new Error(data.error || 'Upload failed')
+    throw new Error(body.error || 'Upload failed')
   }
-  return data
+  return body.data
 }
 
 // --- US-3.4 HR Staff application review -------------------------------------
