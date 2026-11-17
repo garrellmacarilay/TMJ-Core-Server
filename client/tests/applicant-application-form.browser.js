@@ -247,7 +247,10 @@ async page => {
   await page.setViewportSize({ width: 1440, height: 1026 })
 
   await doneButton.click()
-  await page.getByRole('heading', { name: 'Application submitted' }).waitFor()
+  const completionHeading = page.getByRole('heading', { name: 'Application submitted' })
+  await completionHeading.waitFor()
+  const completionSignOut = page.getByRole('button', { name: 'Sign out' })
+  check(await completionSignOut.evaluate(element => document.activeElement === element), 'Completion Sign out action must receive focus after the modal closes')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(200)
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Applicant portal overflows the mobile viewport')

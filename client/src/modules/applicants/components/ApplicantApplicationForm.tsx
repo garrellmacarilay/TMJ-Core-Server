@@ -261,7 +261,7 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
           <div className="applicant-complete-mark" aria-hidden="true">✓</div>
           <h1 id="application-complete-title">Application submitted</h1>
           <p>Your application is already on file and is pending review by TMJ Manpower Services.</p>
-          <button type="button" className="applicant-secondary-button" onClick={onLogout}>Sign out</button>
+          <button type="button" className="applicant-secondary-button" onClick={onLogout} autoFocus>Sign out</button>
         </section>
       </main>
     )

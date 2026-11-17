@@ -76,6 +76,7 @@ test('form fields expose native labels, invalid states, and linked errors', () =
   assert.match(source, /aria-describedby=\{personalErrors\.birth_date \? 'applicant-birth-date-error'/)
   assert.match(source, /role="alert"/)
   assert.match(source, /aria-current=\{index === currentStep \? 'step'/)
+  assert.match(source, /className="applicant-secondary-button" onClick=\{onLogout\} autoFocus>Sign out/)
 })
 
 test('desktop geometry and mobile containment follow the Figma frame', () => {
