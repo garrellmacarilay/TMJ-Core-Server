@@ -1,0 +1,168 @@
+async page => {
+  const check = (condition, message) => {
+    if (!condition) throw new Error(message)
+  }
+  const errors = []
+  let submittedPayload = null
+  const user = {
+    id: 'applicant-fixture',
+    email: 'appli@tmj-demo.com',
+    app_metadata: { role: 'Applicant' },
+    user_metadata: {},
+    aud: 'authenticated',
+    role: 'authenticated',
+  }
+
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+
+  await page.route('https://*.supabase.co/**', route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.includes('/profiles')) {
+      return route.fulfill({ json: { role_id: 'applicant-role', roles: { name: 'Applicant' } } })
+    }
+    if (path.includes('/rest/')) return route.fulfill({ json: [] })
+    return route.fulfill({ json: { user } })
+  })
+
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname
+    if (!path.startsWith('/api/')) return route.continue()
+    if (path.endsWith('/password-change-required')) {
+      return route.fulfill({ json: { needsPasswordChange: false } })
+    }
+    if (path === '/api/applicants/me') {
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            id: user.id,
+            first_name: 'Demo',
+            middle_name: null,
+            last_name: 'Applicant',
+            email: user.email,
+            applicant_id: null,
+          },
+        },
+      })
+    }
+    if (path === '/api/applicants/upload') {
+      return route.fulfill({
+        status: 201,
+        json: { success: true, data: { fileAssetId: 'asset-fixture', signedUrl: 'https://example.test/document' } },
+      })
+    }
+    if (path === '/api/applicants/submit-application') {
+      submittedPayload = route.request().postDataJSON()
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            success: true,
+            message: 'Application submitted successfully.',
+            applicant_id: 'application-fixture',
+            application_no: 'APP-20261117-DEMO01',
+            status: 'Pending',
+            submitted_at: '2026-11-17T03:00:00.000Z',
+          },
+        },
+      })
+    }
+    return route.fulfill({ status: 404, json: { success: false, error: `Unhandled fixture route: ${path}` } })
+  })
+
+  await page.addInitScript(({ user }) => {
+    if (!location.protocol.startsWith('http')) return
+    const token = `${btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${btoa(JSON.stringify({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600 }))}.fixture`
+    localStorage.setItem('sb-uglqkrgqtjmkrmqvzfez-auth-token', JSON.stringify({
+      access_token: token,
+      refresh_token: 'fixture-only',
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user,
+    }))
+  }, { user })
+
+  await page.setViewportSize({ width: 1440, height: 1026 })
+  await page.goto('http://127.0.0.1:5181/')
+  await page.getByRole('heading', { name: 'Step 1: Your Information' }).waitFor()
+
+  check(await page.getByLabel('Full Name').inputValue() === 'Demo Applicant', 'Applicant profile name did not load')
+  check(await page.getByLabel('Email Address').inputValue() === user.email, 'Applicant email did not load')
+  check(Math.round((await page.locator('.applicant-portal__content').boundingBox()).width) === 1152, 'Desktop content does not match the 1152px Figma width')
+  check(Math.round((await page.locator('.applicant-stepper__circle').first().boundingBox()).width) === 40, 'Stepper circle does not match the 40px Figma size')
+  check(Math.round((await page.getByRole('button', { name: 'Next' }).boundingBox()).height) === 62, 'Next button does not match the 62px Figma height')
+  await page.screenshot({ path: '.playwright-cli/applicant-form-step-1.png', fullPage: true })
+
+  await page.getByLabel('Date of Birth', { exact: true }).fill('1999-01-02')
+  await page.getByLabel('Contact Number', { exact: true }).first().fill('09171234567')
+  await page.getByLabel('Civil Status').selectOption('Single')
+  await page.getByLabel('Place of Birth', { exact: true }).fill('Meycauayan, Bulacan')
+  await page.getByLabel('Gender').selectOption('Male')
+  await page.getByLabel('Blood Type').fill('O+')
+  await page.getByLabel('Home Address', { exact: true }).first().fill('57 Bagbaguin, Meycauayan, Bulacan')
+  await page.getByLabel("Father's Name").fill('Ramon Applicant')
+  await page.getByLabel("Mother's Name").fill('Elena Applicant')
+  await page.getByLabel('High School', { exact: true }).fill('Meycauayan National High School')
+  await page.getByLabel('High School Year Graduated').fill('2017')
+  await page.getByLabel('Other Trainings / Certifications').fill('TESDA Housekeeping NC II')
+  await page.getByLabel('Contact Person').fill('Elena Applicant')
+  await page.getByLabel('Contact Number', { exact: true }).last().fill('09181234567')
+  await page.getByLabel('Relationship').fill('Mother')
+  await page.getByLabel('Home Address', { exact: true }).last().fill('57 Bagbaguin, Meycauayan, Bulacan')
+  await page.getByLabel('SSS Number').fill('3412345678')
+  await page.getByRole('button', { name: 'Add employment' }).click()
+  await page.getByLabel('Company Name').fill('Example Manufacturing')
+  await page.getByLabel('Start Date').fill('2024-01-01')
+  await page.getByLabel('End Date').fill('2025-12-31')
+  await page.getByLabel('Reason for Leaving').fill('Contract completed')
+  await page.getByRole('button', { name: 'Next' }).click()
+
+  await page.getByRole('heading', { name: 'Step 2: Upload Documents' }).waitFor()
+  await page.getByLabel('Document Name').fill('Birth Certificate')
+  await page.getByLabel('Category').selectOption('Identity')
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'birth-certificate.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 fixture'),
+  })
+  await page.getByRole('button', { name: 'Upload document' }).click()
+  await page.getByText('Birth Certificate', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Next' }).click()
+
+  await page.getByRole('heading', { name: 'Step 3: Review & Submit' }).waitFor()
+  await page.getByRole('button', { name: 'Submit' }).click()
+  await page.getByRole('dialog').waitFor()
+  check(submittedPayload?.profile?.first_name === 'Demo', 'Submission did not include the loaded profile')
+  check(submittedPayload?.personal_information?.blood_type === 'O+', 'Submission omitted blood type')
+  check(submittedPayload?.personal_information?.other_trainings_certifications === 'TESDA Housekeeping NC II', 'Submission omitted trainings')
+  check(submittedPayload?.legal_information?.sss_number === '3412345678', 'Submission omitted legal information')
+  check(submittedPayload?.educational_background?.some(entry => entry.level === 'Senior High School'), 'Submission omitted High School')
+  check(submittedPayload?.employment_history?.[0]?.company_name === 'Example Manufacturing', 'Submission omitted Employment History')
+  check(submittedPayload?.documents?.[0]?.file_asset_id === 'asset-fixture', 'Submission omitted uploaded document metadata')
+  await page.screenshot({ path: '.playwright-cli/applicant-form-success.png', fullPage: true })
+
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('heading', { name: 'Application submitted' }).waitFor()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(200)
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Applicant portal overflows the mobile viewport')
+  check(errors.length === 0, `Browser errors: ${errors.join('; ')}`)
+
+  console.log(JSON.stringify({
+    passed: [
+      'Applicant role destination',
+      'Figma desktop geometry',
+      'profile prefill',
+      'Step 1 validation',
+      'document upload',
+      'review and submission',
+      'approved profile fields',
+      'mobile containment',
+      'no runtime errors',
+    ],
+  }))
+}

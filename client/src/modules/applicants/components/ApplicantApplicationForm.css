@@ -49,6 +49,7 @@
 .applicant-stepper__circle {
   display: grid;
   place-items: center;
+  box-sizing: border-box;
   width: 40px;
   height: 40px;
   flex: 0 0 40px;

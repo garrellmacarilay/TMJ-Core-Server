@@ -13,6 +13,7 @@ import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
 import DeploymentRecords from '@/modules/analytics/components/DeploymentRecords'
 import ApplicationReview from '@/modules/recruitment/components/ApplicationReview'
+import ApplicantApplicationForm from '@/modules/applicants/components/ApplicantApplicationForm'
 import MasterList from '@/modules/employees/components/MasterList'
 import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardView'
 
@@ -188,6 +189,13 @@ export default function App() {
     }
     if (isHrRole && hrRoleValidated === false) {
       return <AccessDeniedView user={session.user} onLogout={handleLogout} />
+    }
+
+    // Applicants enter their own Online Application Portal. Server ownership
+    // checks and RLS remain authoritative for profile, upload, and submission
+    // mutations; this client branch only selects the role-appropriate view.
+    if (role === 'Applicant') {
+      return <ApplicantApplicationForm user={session.user} onLogout={handleLogout} />
     }
 
     if (view === 'deployment-records') {
