@@ -33,7 +33,7 @@ export class ApplicantController {
    *  endpoint only persists metadata. */
   uploadFile = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!req.userId) {
+      if (!req.userId || !req.accessToken) {
         sendError(res, 'Authentication required.', 401)
         return
       }
@@ -46,6 +46,7 @@ export class ApplicantController {
       const documentName = req.body?.document_name ?? file.originalname
       const result = await this.applicantService.registerUpload({
         userId: req.userId,
+        accessToken: req.accessToken,
         file,
         documentName,
       })

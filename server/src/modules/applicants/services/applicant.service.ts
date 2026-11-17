@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js'
 import { supabase } from '../../../config/supabase'
 import {
   ApplicantProfile,
@@ -11,7 +12,6 @@ import {
 } from '../types'
 import { callSubmitApplication } from '../../../shared/utils/rpc'
 import { writeAuditLog } from '../../../shared/utils/audit'
-import { createSignedUrl, registerFileAsset } from '../../../shared/utils/storage'
 
 export interface ApplicantUploadFile {
   buffer: Buffer
@@ -512,36 +512,56 @@ export class ApplicantService {
    */
   async registerUpload(params: {
     userId: string
+    accessToken: string
     file: ApplicantUploadFile
     documentName: string
   }): Promise<{ fileAssetId: string; signedUrl: string }> {
+    const url = process.env.SUPABASE_URL
+    const key = process.env.SUPABASE_ANON_KEY
+    if (!url || !key) {
+      throw new Error('Missing SUPABASE_URL or SUPABASE_ANON_KEY environment variables')
+    }
+    const callerClient = createClient(url, key, {
+      global: { headers: { Authorization: `Bearer ${params.accessToken}` } },
+    })
     const storagePath = `${params.userId}/${crypto.randomUUID()}`
 
     // Upload the raw file bytes to the private bucket.
-    const { error: uploadError } = await supabase.storage
-      .from('applicant-documents')
-      .upload(storagePath, params.file.buffer, {
-        upsert: false,
-        contentType: params.file.mimetype,
-      })
+    const storage = callerClient.storage.from('applicant-documents')
+    const { error: uploadError } = await storage.upload(storagePath, params.file.buffer, {
+      upsert: false,
+      contentType: params.file.mimetype,
+    })
 
     if (uploadError) {
       throw new Error(uploadError.message)
     }
 
-    const asset = await registerFileAsset({
-      uploadedBy: params.userId,
-      originalFilename: params.file.originalname,
-      fileType: params.file.mimetype,
-      fileSize: params.file.size,
-      bucket: 'applicant-documents',
-      storagePath,
-      resourceType: 'applicant_document',
-    })
+    const { data: signed, error: signedError } = await storage.createSignedUrl(storagePath, 3600)
+    if (signedError) {
+      await storage.remove([storagePath])
+      throw new Error(signedError.message)
+    }
 
-    const signedUrl = await createSignedUrl('applicant-documents', storagePath)
+    const { data: asset, error: assetError } = await callerClient
+      .from('file_assets')
+      .insert({
+        uploaded_by: params.userId,
+        original_filename: params.file.originalname,
+        file_type: params.file.mimetype,
+        file_size: params.file.size,
+        bucket: 'applicant-documents',
+        storage_path: storagePath,
+        resource_type: 'applicant_document',
+      })
+      .select('id')
+      .single()
+    if (assetError) {
+      await storage.remove([storagePath])
+      throw new Error(assetError.message)
+    }
 
-    return { fileAssetId: asset.fileAssetId, signedUrl }
+    return { fileAssetId: asset.id, signedUrl: signed.signedUrl }
   }
 
   /**
