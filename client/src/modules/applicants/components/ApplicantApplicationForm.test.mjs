@@ -60,6 +60,23 @@ test('Step 3 implements the Figma review and certification flow', () => {
   assert.match(source, /groupDocuments\.map\(\(document\) => document\.original_filename\)/)
 })
 
+test('submitted applicants see the Figma application status portal', () => {
+  for (const label of [
+    'TMJ Manpower Services',
+    'Track the status of your application here',
+    'Document Status',
+    'Log Out',
+  ]) assert.match(source, new RegExp(label))
+
+  assert.match(source, /\/images\/applicants-6583\/logo\.png/)
+  assert.match(source, /DOCUMENT_REQUIREMENT_GROUPS\.map/)
+  assert.match(source, /applicant-form-1844\/uploaded\.svg/)
+  assert.doesNotMatch(source, /PhilHealth MDR is unreadable/)
+  assert.match(styles, /\.applicant-status-portal__topbar \{[\s\S]*?height: 85px;/)
+  assert.match(styles, /\.applicant-status-portal__content \{[\s\S]*?padding: 40px 120px;/)
+  assert.match(styles, /\.applicant-status-portal__logout \{[\s\S]*?width: 110px;[\s\S]*?height: 44px;/)
+})
+
 test('approved and required application sections are present', () => {
   for (const label of [
     'Blood Type',
@@ -76,7 +93,7 @@ test('form fields expose native labels, invalid states, and linked errors', () =
   assert.match(source, /aria-describedby=\{personalErrors\.birth_date \? 'applicant-birth-date-error'/)
   assert.match(source, /role="alert"/)
   assert.match(source, /aria-current=\{index === currentStep \? 'step'/)
-  assert.match(source, /className="applicant-secondary-button" onClick=\{onLogout\} autoFocus>Sign out/)
+  assert.match(source, /className="applicant-status-portal__logout" onClick=\{onLogout\} autoFocus>Log Out/)
 })
 
 test('desktop geometry and mobile containment follow the Figma frame', () => {

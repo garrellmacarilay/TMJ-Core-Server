@@ -247,13 +247,27 @@ async page => {
   await page.setViewportSize({ width: 1440, height: 1026 })
 
   await doneButton.click()
-  const completionHeading = page.getByRole('heading', { name: 'Application submitted' })
-  await completionHeading.waitFor()
-  const completionSignOut = page.getByRole('button', { name: 'Sign out' })
-  check(await completionSignOut.evaluate(element => document.activeElement === element), 'Completion Sign out action must receive focus after the modal closes')
+  const portalHeading = page.getByRole('heading', { name: 'Hi, Demo' })
+  await portalHeading.waitFor()
+  const portalLogo = page.getByRole('img', { name: 'TMJ Manpower Services' })
+  const portalLogOut = page.getByRole('button', { name: 'Log Out' })
+  const statusCard = page.locator('.applicant-status-card')
+  check(await page.locator('.applicant-status-portal__brand span').getByText('TMJ Manpower Services', { exact: true }).isVisible(), 'Applicant portal brand is missing')
+  check(await page.getByText('Track the status of your application here', { exact: true }).isVisible(), 'Applicant portal guidance is missing')
+  check(await page.getByRole('heading', { name: 'Document Status' }).isVisible(), 'Document Status card is missing')
+  check(await page.getByText('Uploaded', { exact: true }).count() === 5, 'Submitted document groups must start in the truthful Uploaded state')
+  check(await page.getByText(/Action needed:/).count() === 0, 'New submissions must not fabricate a rejected-document alert')
+  check(Math.round((await page.locator('.applicant-status-portal__topbar').boundingBox()).height) === 85, 'Applicant portal top bar does not match the 85px Figma height')
+  check(Math.round((await portalLogo.boundingBox()).width) === 60, 'Applicant portal logo does not match the 60px Figma size')
+  check(Math.round((await portalLogOut.boundingBox()).width) === 110, 'Applicant portal Log Out action does not match the 110px Figma width')
+  check(Math.round((await portalLogOut.boundingBox()).height) === 44, 'Applicant portal Log Out action does not match the 44px Figma height')
+  check(Math.round((await statusCard.boundingBox()).width) === 1200, 'Document Status card does not match the Figma content width')
+  check(await portalLogOut.evaluate(element => document.activeElement === element), 'Applicant portal Log Out action must receive focus after the modal closes')
+  await page.screenshot({ path: '.playwright-cli/applicant-status-portal.png', fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(200)
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Applicant portal overflows the mobile viewport')
+  await page.screenshot({ path: '.playwright-cli/applicant-status-portal-mobile.png', fullPage: true })
   check(errors.length === 0, `Browser errors: ${errors.join('; ')}`)
 
   console.log(JSON.stringify({
@@ -268,6 +282,7 @@ async page => {
       'Figma Step 3 review layout',
       'certification-gated submission',
       'Figma submission confirmation modal',
+      'Figma applicant status portal',
       'approved profile fields',
       'mobile containment',
       'no runtime errors',

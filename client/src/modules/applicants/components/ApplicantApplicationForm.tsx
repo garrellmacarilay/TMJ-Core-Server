@@ -256,12 +256,33 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
 
   if (applicationComplete) {
     return (
-      <main className="applicant-portal applicant-portal--center">
-        <section className="applicant-complete-card" aria-labelledby="application-complete-title">
-          <div className="applicant-complete-mark" aria-hidden="true">✓</div>
-          <h1 id="application-complete-title">Application submitted</h1>
-          <p>Your application is already on file and is pending review by TMJ Manpower Services.</p>
-          <button type="button" className="applicant-secondary-button" onClick={onLogout} autoFocus>Sign out</button>
+      <main className="applicant-status-portal">
+        <header className="applicant-status-portal__topbar">
+          <div className="applicant-status-portal__brand">
+            <img src="/images/applicants-6583/logo.png" width="60" height="60" alt="TMJ Manpower Services" />
+            <span>TMJ Manpower Services</span>
+          </div>
+          <button type="button" className="applicant-status-portal__logout" onClick={onLogout} autoFocus>Log Out</button>
+        </header>
+        <section className="applicant-status-portal__content" aria-labelledby="applicant-status-title">
+          <header className="applicant-status-portal__greeting">
+            <h1 id="applicant-status-title">Hi, {profile.first_name || 'Applicant'} <span aria-hidden="true">👋</span></h1>
+            <p>Track the status of your application here</p>
+          </header>
+          <section className="applicant-status-card" aria-labelledby="document-status-title">
+            <h2 id="document-status-title">Document Status</h2>
+            <ul>
+              {DOCUMENT_REQUIREMENT_GROUPS.map((group) => (
+                <li key={group.title}>
+                  <span className="applicant-status-card__name">{group.title}</span>
+                  <span className="applicant-upload-status">
+                    <img src="/images/applicant-form-1844/uploaded.svg" width="16" height="16" alt="" />
+                    Uploaded
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         </section>
       </main>
     )
