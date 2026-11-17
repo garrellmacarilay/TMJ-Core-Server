@@ -108,6 +108,8 @@ async page => {
   await page.getByLabel('Home Address', { exact: true }).first().fill('57 Bagbaguin, Meycauayan, Bulacan')
   await page.getByLabel("Father's Name").fill('Ramon Applicant')
   await page.getByLabel("Mother's Name").fill('Elena Applicant')
+  await page.getByLabel('College', { exact: true }).fill('Bulacan State University')
+  await page.getByLabel('Course / Degree').fill('BS Information Technology')
   await page.getByLabel('High School', { exact: true }).fill('Meycauayan National High School')
   await page.getByLabel('High School Year Graduated').fill('2017')
   await page.getByLabel('Other Trainings / Certifications').fill('TESDA Housekeeping NC II')
@@ -183,8 +185,34 @@ async page => {
   check(await page.getByRole('button', { name: 'Next' }).isEnabled(), 'Next must enable after every required document is uploaded')
   await page.getByRole('button', { name: 'Next' }).click()
 
-  await page.getByRole('heading', { name: 'Step 3: Review & Submit' }).waitFor()
-  await page.getByRole('button', { name: 'Submit' }).click()
+  await page.getByRole('heading', { name: 'Review Your Application' }).waitFor()
+  check(await page.getByRole('heading', { name: 'Documents Uploaded' }).isVisible(), 'Documents Uploaded card is missing')
+  check(await page.getByRole('heading', { name: 'Profile Details' }).isVisible(), 'Profile Details card is missing')
+  check(await page.getByRole('button', { name: 'Edit uploaded documents' }).isVisible(), 'Document Edit action is missing')
+  check(await page.getByRole('button', { name: 'Edit profile details' }).isVisible(), 'Profile Edit action is missing')
+  check(await page.getByText('Bulacan State University', { exact: true }).isVisible(), 'College review value is missing')
+  check(await page.getByText('BS Information Technology', { exact: true }).isVisible(), 'Course review value is missing')
+
+  const reviewCard = page.locator('.applicant-review-card').first()
+  const documentEditButton = page.getByRole('button', { name: 'Edit uploaded documents' })
+  const submitApplicationButton = page.getByRole('button', { name: 'Submit Application' })
+  const certificationCheckbox = page.getByRole('checkbox', { name: /I certify that all the information/ })
+  check(Math.round((await reviewCard.boundingBox()).width) === 1152, 'Review card does not match the 1152px Figma width')
+  check(Math.round((await documentEditButton.boundingBox()).width) === 90, 'Review Edit action does not match the 90px Figma width')
+  check(Math.round((await documentEditButton.boundingBox()).height) === 36, 'Review Edit action does not match the 36px Figma height')
+  check(Math.round((await submitApplicationButton.boundingBox()).height) === 62, 'Submit action does not match the 62px Figma height')
+  check(await submitApplicationButton.isDisabled(), 'Submit must remain disabled until the applicant certifies the application')
+  await page.screenshot({ path: '.playwright-cli/applicant-form-step-3.png', fullPage: true })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(200)
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Step 3 overflows the mobile viewport')
+  await page.screenshot({ path: '.playwright-cli/applicant-form-step-3-mobile.png', fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 1026 })
+
+  await certificationCheckbox.check()
+  check(await submitApplicationButton.isEnabled(), 'Submit must enable after the applicant certifies the application')
+  await submitApplicationButton.click()
   await page.getByRole('dialog').waitFor()
   check(submittedPayload?.profile?.first_name === 'Demo', 'Submission did not include the loaded profile')
   check(submittedPayload?.personal_information?.blood_type === 'O+', 'Submission omitted blood type')
@@ -213,7 +241,8 @@ async page => {
       'Figma Step 2 document groups',
       'upload modal states',
       'document upload',
-      'review and submission',
+      'Figma Step 3 review layout',
+      'certification-gated submission',
       'approved profile fields',
       'mobile containment',
       'no runtime errors',
