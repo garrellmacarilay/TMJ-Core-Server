@@ -39,6 +39,27 @@ test('Step 2 implements the grouped Figma requirements and upload modal', () => 
   assert.match(source, /Upload all required documents to continue/)
 })
 
+test('Step 3 implements the Figma review and certification flow', () => {
+  for (const label of [
+    'Review Your Application',
+    'Make sure everything looks right before you submit',
+    'Documents Uploaded',
+    'Profile Details',
+    'Personal Details',
+    'Family Background',
+    'Education History',
+    'Emergency Contact',
+    'Submit Application',
+  ]) assert.match(source, new RegExp(label))
+
+  assert.match(source, /aria-label="Edit uploaded documents"/)
+  assert.match(source, /aria-label="Edit profile details"/)
+  assert.match(source, /I certify that all the information and documents provided are true, accurate, and complete/)
+  assert.match(source, /disabled=\{!hasCertifiedApplication \|\| isSubmitting\}/)
+  assert.match(source, /aria-describedby=\{!hasCertifiedApplication \? 'application-certification-text'/)
+  assert.match(source, /groupDocuments\.map\(\(document\) => document\.original_filename\)/)
+})
+
 test('approved and required application sections are present', () => {
   for (const label of [
     'Blood Type',
@@ -68,4 +89,9 @@ test('desktop geometry and mobile containment follow the Figma frame', () => {
   assert.match(styles, /\.applicant-requirement-card li \{[\s\S]*?min-height: 65px/)
   assert.match(styles, /width: 120px;\s+height: 44px;/)
   assert.match(styles, /\.applicant-upload-step__actions \.applicant-primary-button \{\s+width: 300px;/)
+  assert.match(styles, /\.applicant-review-card \{[\s\S]*?padding: 24px;[\s\S]*?border-radius: 10px;/)
+  assert.match(styles, /\.applicant-review-edit \{[\s\S]*?width: 90px;[\s\S]*?height: 36px;/)
+  assert.match(styles, /\.applicant-review-back \{[\s\S]*?width: 160px;[\s\S]*?height: 62px;/)
+  assert.match(styles, /\.applicant-review-submit \{[\s\S]*?height: 62px;[\s\S]*?font-size: 24px;/)
+  assert.match(styles, /\.applicant-review-submit:disabled \{[\s\S]*?background: #e5e8ec;/)
 })

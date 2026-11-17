@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import AlertBanner from '@/shared/components/AlertBanner'
-import { ReviewRow, ReviewSection } from '@/shared/components/ReviewStep'
 import SuccessModal from '@/shared/components/SuccessModal'
 import { fetchMyProfile, submitApplication, uploadFile } from '../api/applicant.api'
 import { useApplicationForm } from '../hooks/useApplicationForm'
@@ -106,6 +105,7 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
   const [isUploading, setIsUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
   const [applicationComplete, setApplicationComplete] = useState(false)
+  const [hasCertifiedApplication, setHasCertifiedApplication] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -147,6 +147,11 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
     .filter((requirement) => !requirement.optional)
     .filter((requirement) => !documents.some((document) => document.document_name === requirement.name))
   const requiredDocumentsComplete = missingRequiredDocuments.length === 0
+  const reviewDetails = personalForm.getValues()
+  const collegeEducation = educationEntries.find((entry) => entry.level === 'College')
+  const formattedBirthDate = reviewDetails.birth_date
+    ? new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${reviewDetails.birth_date}T00:00:00Z`))
+    : '—'
 
   const continueFromInformation = personalForm.handleSubmit(() => {
     setStepError('')
@@ -673,46 +678,123 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
         )}
 
         {currentStep === 2 && (
-          <section aria-labelledby="review-submit-heading">
+          <section className="applicant-review-step" aria-labelledby="review-submit-heading">
             <header className="applicant-page-header">
-              <h1 id="review-submit-heading">Step 3: Review &amp; Submit</h1>
-              <p>Confirm your details before submitting your application</p>
+              <h1 id="review-submit-heading">Review Your Application</h1>
+              <p>Make sure everything looks right before you submit</p>
             </header>
-            <div className="applicant-form-card applicant-review-card">
-              <ReviewSection title="Profile">
-                <ReviewRow label="Full Name" value={fullName} />
-                <ReviewRow label="Email" value={user.email} />
-                <ReviewRow label="Contact Number" value={personalForm.getValues('contact_number')} />
-                <ReviewRow label="Home Address" value={personalForm.getValues('address')} />
-                <ReviewRow label="Blood Type" value={personalForm.getValues('blood_type')} />
-              </ReviewSection>
-              <ReviewSection title="Education">
-                {educationEntries.filter((entry) => entry.school?.trim()).map((entry) => (
-                  <ReviewRow key={`${entry.level}-${entry.school}`} label={entry.level} value={`${entry.school}${entry.course ? ` — ${entry.course}` : ''}`} />
-                ))}
-                <ReviewRow label="Other Trainings / Certifications" value={personalForm.getValues('other_trainings_certifications')} />
-              </ReviewSection>
-              <ReviewSection title="Legal Information">
-                <ReviewRow label="SSS Number" value={legalForm.getValues('sss_number')} />
-                <ReviewRow label="Pag-IBIG Number" value={legalForm.getValues('pagibig_number')} />
-                <ReviewRow label="PhilHealth Number" value={legalForm.getValues('philhealth_number')} />
-                <ReviewRow label="TIN Number" value={legalForm.getValues('tin_number')} />
-              </ReviewSection>
-              <ReviewSection title="Employment History">
-                {employmentEntries.length === 0 ? (
-                  <ReviewRow label="Previous Employment" value="None added" />
-                ) : employmentEntries.map((entry, index) => (
-                  <ReviewRow key={`${entry.company_name}-${index}`} label={`Employment ${index + 1}`} value={`${entry.company_name}${entry.start_date ? ` · ${entry.start_date}` : ''}${entry.end_date ? ` to ${entry.end_date}` : ''}`} />
-                ))}
-              </ReviewSection>
-              <ReviewSection title="Documents">
-                {documents.map((document) => <ReviewRow key={document.file_asset_id} label={document.category} value={document.document_name} />)}
-              </ReviewSection>
-            </div>
+            <section className="applicant-review-card" aria-labelledby="review-documents-heading">
+              <div className="applicant-review-card__heading">
+                <h2 id="review-documents-heading">Documents Uploaded</h2>
+                <button
+                  type="button"
+                  className="applicant-review-edit"
+                  aria-label="Edit uploaded documents"
+                  onClick={() => {
+                    setHasCertifiedApplication(false)
+                    setCurrentStep(1)
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                >
+                  Edit
+                </button>
+              </div>
+              <div className="applicant-review-documents">
+                {DOCUMENT_REQUIREMENT_GROUPS.map((group) => {
+                  const groupDocuments = documents.filter((document) => group.requirements.some((requirement) => requirement.name === document.document_name))
+                  return (
+                    <div className="applicant-review-document" key={group.title}>
+                      <div>
+                        <h3>{group.title}</h3>
+                        <p>{groupDocuments.map((document) => document.original_filename).join(', ') || 'No document uploaded'}</p>
+                      </div>
+                      <span className="applicant-upload-status">
+                        <img src="/images/applicant-form-1844/uploaded.svg" width="16" height="16" alt="" />
+                        Uploaded
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+
+            <section className="applicant-review-card applicant-review-profile" aria-labelledby="review-profile-heading">
+              <div className="applicant-review-card__heading">
+                <h2 id="review-profile-heading">Profile Details</h2>
+                <button
+                  type="button"
+                  className="applicant-review-edit"
+                  aria-label="Edit profile details"
+                  onClick={() => {
+                    setHasCertifiedApplication(false)
+                    setCurrentStep(0)
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                >
+                  Edit
+                </button>
+              </div>
+              <section className="applicant-review-profile__section" aria-labelledby="review-personal-details">
+                <h3 id="review-personal-details">Personal Details</h3>
+                <dl className="applicant-review-detail-grid">
+                  <div><dt>Full Name</dt><dd>{fullName || '—'}</dd></div>
+                  <div><dt>Date of Birth</dt><dd>{formattedBirthDate}</dd></div>
+                </dl>
+              </section>
+              <section className="applicant-review-profile__section" aria-labelledby="review-family-background">
+                <h3 id="review-family-background">Family Background</h3>
+                <dl className="applicant-review-detail-grid">
+                  <div><dt>Father&apos;s Name</dt><dd>{reviewDetails.father_name || '—'}</dd></div>
+                  <div><dt>Mother&apos;s Name</dt><dd>{reviewDetails.mother_name || '—'}</dd></div>
+                </dl>
+              </section>
+              <section className="applicant-review-profile__section" aria-labelledby="review-education-history">
+                <h3 id="review-education-history">Education History</h3>
+                <dl className="applicant-review-detail-grid">
+                  <div><dt>College</dt><dd>{collegeEducation?.school || '—'}</dd></div>
+                  <div><dt>Course / Degree</dt><dd>{collegeEducation?.course || '—'}</dd></div>
+                </dl>
+              </section>
+              <section className="applicant-review-profile__section" aria-labelledby="review-emergency-contact">
+                <h3 id="review-emergency-contact">Emergency Contact</h3>
+                <dl className="applicant-review-detail-grid">
+                  <div><dt>Contact Person</dt><dd>{reviewDetails.emergency_contact || '—'}</dd></div>
+                  <div><dt>Relationship</dt><dd>{reviewDetails.emergency_contact_relationship || '—'}</dd></div>
+                </dl>
+              </section>
+            </section>
+
+            <label className="applicant-review-certification">
+              <input
+                type="checkbox"
+                checked={hasCertifiedApplication}
+                onChange={(event) => setHasCertifiedApplication(event.target.checked)}
+              />
+              <span id="application-certification-text">I certify that all the information and documents provided are true, accurate, and complete to the best of my knowledge.</span>
+            </label>
             {submitResult && !submitResult.success && <p className="applicant-form-error" role="alert">{submitResult.message}</p>}
-            <div className="applicant-form-actions">
-              <button type="button" className="applicant-secondary-button" onClick={() => setCurrentStep(1)} disabled={isSubmitting}>Back</button>
-              <button type="button" className="applicant-primary-button" onClick={handleApplicationSubmit} disabled={isSubmitting}>{isSubmitting ? 'Submitting…' : 'Submit'}</button>
+            <div className="applicant-review-actions">
+              <button
+                type="button"
+                className="applicant-review-back"
+                onClick={() => {
+                  setHasCertifiedApplication(false)
+                  setCurrentStep(1)
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+                disabled={isSubmitting}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                className="applicant-primary-button applicant-review-submit"
+                onClick={handleApplicationSubmit}
+                disabled={!hasCertifiedApplication || isSubmitting}
+                aria-describedby={!hasCertifiedApplication ? 'application-certification-text' : undefined}
+              >
+                {isSubmitting ? 'Submitting…' : 'Submit Application'}
+              </button>
             </div>
           </section>
         )}

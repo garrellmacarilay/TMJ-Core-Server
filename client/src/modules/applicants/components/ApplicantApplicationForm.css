@@ -488,8 +488,194 @@
   font-weight: 700;
 }
 
+.applicant-portal--step-3 .applicant-portal__topbar {
+  margin-bottom: 24px;
+}
+
+.applicant-review-step .applicant-page-header {
+  margin-bottom: 24px;
+}
+
 .applicant-review-card {
-  margin-top: 0;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.applicant-review-card + .applicant-review-card {
+  margin-top: 24px;
+}
+
+.applicant-review-card__heading {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.applicant-review-card__heading h2 {
+  margin: 0;
+  color: #171717;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.applicant-review-edit {
+  display: grid;
+  width: 90px;
+  height: 36px;
+  flex: 0 0 90px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #f54a00;
+  border-radius: 10px;
+  background: #fff;
+  color: #f54a00;
+  cursor: pointer;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.applicant-review-documents {
+  margin-top: 12px;
+}
+
+.applicant-review-document {
+  display: flex;
+  min-height: 53px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 6px 0;
+}
+
+.applicant-review-document h3,
+.applicant-review-profile__section h3 {
+  margin: 0;
+  color: #212124;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.applicant-review-document p {
+  margin: 2px 0 0;
+  color: #525252;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.applicant-review-document .applicant-upload-status {
+  flex: 0 0 auto;
+}
+
+.applicant-review-profile__section {
+  padding: 20px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.applicant-review-profile__section:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.applicant-review-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 40px;
+  row-gap: 12px;
+  margin: 12px 0 0;
+}
+
+.applicant-review-detail-grid div,
+.applicant-review-detail-grid dt,
+.applicant-review-detail-grid dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.applicant-review-detail-grid dt {
+  color: #737373;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.applicant-review-detail-grid dd {
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+  color: #212124;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.applicant-review-certification {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 24px;
+  color: #212124;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.applicant-review-certification input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 1px 0 0;
+  accent-color: #f54a00;
+}
+
+.applicant-review-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.applicant-review-back {
+  width: 160px;
+  height: 62px;
+  flex: 0 0 160px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #171717;
+  cursor: pointer;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.applicant-review-submit {
+  width: 100%;
+  min-width: 0;
+  height: 62px;
+  font-size: 24px;
+}
+
+.applicant-review-submit:disabled {
+  border-color: #e5e8ec;
+  background: #e5e8ec;
+  box-shadow: none;
+  color: #adb2b8;
+  opacity: 1;
+}
+
+.applicant-review-edit:focus-visible,
+.applicant-review-back:focus-visible,
+.applicant-review-certification input:focus-visible {
+  outline: 3px solid rgba(245, 74, 0, 0.24);
+  outline-offset: 2px;
 }
 
 .applicant-complete-card {
@@ -650,6 +836,34 @@
   .applicant-upload-step__back {
     width: 100%;
     min-width: 0;
+  }
+
+  .applicant-review-card {
+    padding: 20px 16px;
+  }
+
+  .applicant-review-document {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 0;
+  }
+
+  .applicant-review-detail-grid {
+    grid-template-columns: 1fr;
+    row-gap: 14px;
+  }
+
+  .applicant-review-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .applicant-review-back,
+  .applicant-review-submit {
+    width: 100%;
+    min-width: 0;
+    flex-basis: auto;
   }
 }
 
