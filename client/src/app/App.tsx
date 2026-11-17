@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/shared/config/supabase'
 import { useSession } from '@/modules/auth/hooks/useSession'
-import { useRole } from '@/employees/hooks/useRole'
+import { useRole } from '@/modules/auth/hooks/useRole'
 import { useSessionTimeout } from '@/modules/auth/hooks/useSessionTimeout'
 import { validateHrRole } from '@/modules/auth/api/auth.api'
 import LoginForm from '@/modules/auth/components/LoginForm'
@@ -49,7 +49,10 @@ export default function App() {
   const { session, loading: loadingSession, setSession } = useSession()
   const [view, setView] = useState<View>('landing')
   const [needsPasswordChange, setNeedsPasswordChange] = useState(false)
-  const { data: userRole } = useRole()
+  const userId = session?.user?.id ?? null
+  const { data: userRole, isLoading: loadingRole } = useRole(userId)
+  const metadataRole = session?.user?.app_metadata?.role as string | undefined
+  const resolvedRole = userRole || metadataRole
   // US-4.0 AC2: server-confirmed admin privilege. null = validation pending,
   // true = the server verified the session holds an HR operational role,
   // false = the server rejected it (role revoked, profile missing, or a
@@ -58,7 +61,7 @@ export default function App() {
 
   // Idle-timeout for the HR admin portal (US-3.0: "Session timeout and security validations").
   // Only active once the user is confirmed to hold an HR operational role.
-  const isHrRole = userRole ? HR_ROLES.includes(userRole) : false
+  const isHrRole = resolvedRole ? HR_ROLES.includes(resolvedRole) : false
   const { showWarning, warningRemainingMs, staySignedIn } = useSessionTimeout(
     Boolean(session && isHrRole),
     () => setView('landing')
@@ -117,7 +120,6 @@ export default function App() {
   // refresh (hourly), so the guard below keys on user identity and the
   // auditedUserRef prevents re-auditing the same login.
   const auditedUserRef = useRef<string | null>(null)
-  const userId = session?.user?.id ?? null
   useEffect(() => {
     if (!session || loadingSession || !userRole) {
       auditedUserRef.current = null
@@ -170,7 +172,15 @@ export default function App() {
 
   // If user is authenticated, direct them to role-appropriate dashboard
   if (session) {
-    const role = userRole || (session?.user?.app_metadata?.role as string | undefined) as string
+    if (loadingRole && !resolvedRole) {
+      return (
+        <div className="flex min-h-screen items-center justify-center font-sans bg-white dark:bg-zinc-950">
+          <p className="text-zinc-500 dark:text-zinc-400 text-lg font-medium">Loading account access…</p>
+        </div>
+      )
+    }
+
+    const role = resolvedRole
     const isEmployee = role === 'Employee'
 
     // US-4.0: hold every management view behind the server-confirmed
