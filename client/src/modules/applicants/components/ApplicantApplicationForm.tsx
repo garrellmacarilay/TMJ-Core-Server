@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import AlertBanner from '@/shared/components/AlertBanner'
-import DocumentUpload from '@/shared/components/DocumentUpload'
 import { ReviewRow, ReviewSection } from '@/shared/components/ReviewStep'
 import SuccessModal from '@/shared/components/SuccessModal'
 import { fetchMyProfile, submitApplication, uploadFile } from '../api/applicant.api'
 import { useApplicationForm } from '../hooks/useApplicationForm'
 import type { DocumentEntry } from '../types'
+import ApplicantDocumentUploadModal from './ApplicantDocumentUploadModal'
 import './ApplicantApplicationForm.css'
 
 interface ApplicantApplicationFormProps {
@@ -16,7 +16,64 @@ interface ApplicantApplicationFormProps {
 
 type DocumentCategory = DocumentEntry['category']
 
+interface DocumentRequirement {
+  name: string
+  category: DocumentCategory
+}
+
+interface DocumentRequirementGroup {
+  title: string
+  requirements: DocumentRequirement[]
+}
+
 const STEP_LABELS = ['Your Information', 'Upload Documents', 'Review & Submit']
+const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024
+const ALLOWED_DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
+const DOCUMENT_REQUIREMENT_GROUPS: DocumentRequirementGroup[] = [
+  {
+    title: 'Personal Information',
+    requirements: [
+      { name: 'Resume', category: 'Identity' },
+      { name: '2x2 ID Picture', category: 'Identity' },
+      { name: 'Valid Government IDs', category: 'Identity' },
+    ],
+  },
+  {
+    title: 'Educational Requirements',
+    requirements: [
+      { name: 'Diploma', category: 'Education' },
+      { name: 'Transcript of Records', category: 'Education' },
+      { name: 'TESDA Certificate (if applicable)', category: 'Education' },
+    ],
+  },
+  {
+    title: 'Government Requirements',
+    requirements: [
+      { name: 'SSS E-1 Form', category: 'Government' },
+      { name: 'PhilHealth MDR', category: 'Government' },
+      { name: 'Pag-IBIG MDF', category: 'Government' },
+      { name: 'TIN ID (if available)', category: 'Government' },
+    ],
+  },
+  {
+    title: 'Legal Requirements',
+    requirements: [
+      { name: 'NBI Clearance', category: 'Clearance' },
+      { name: 'Police Clearance', category: 'Clearance' },
+      { name: 'Barangay Clearance', category: 'Clearance' },
+      { name: 'Cedula', category: 'Government' },
+    ],
+  },
+  {
+    title: 'Other Requirements',
+    requirements: [
+      { name: 'Medical Certificate', category: 'Clearance' },
+      { name: 'Drug Test Result', category: 'Clearance' },
+      { name: 'Birth Certificate (PSA)', category: 'Identity' },
+      { name: 'Marriage Certificate (if applicable)', category: 'Identity' },
+    ],
+  },
+]
 
 export default function ApplicantApplicationForm({ user, onLogout }: ApplicantApplicationFormProps) {
   const {
@@ -38,14 +95,14 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
     updateEducation,
     updateEmployment,
     addDocument,
+    removeDocument,
     getFormData,
   } = useApplicationForm()
   const [profileLoading, setProfileLoading] = useState(true)
   const [profileError, setProfileError] = useState('')
   const [stepError, setStepError] = useState('')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [documentName, setDocumentName] = useState('')
-  const [documentCategory, setDocumentCategory] = useState<DocumentCategory>('Identity')
+  const [activeRequirement, setActiveRequirement] = useState<DocumentRequirement | null>(null)
   const [isUploading, setIsUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
   const [applicationComplete, setApplicationComplete] = useState(false)
@@ -82,6 +139,10 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
     .filter(Boolean)
     .join(' ')
   const personalErrors = personalForm.formState.errors
+  const activeDocumentIndex = activeRequirement
+    ? documents.findIndex((document) => document.document_name === activeRequirement.name)
+    : -1
+  const activeDocument = activeDocumentIndex >= 0 ? documents[activeDocumentIndex] : null
 
   const continueFromInformation = personalForm.handleSubmit(() => {
     setStepError('')
@@ -98,30 +159,65 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
   })
 
   const handleDocumentUpload = async () => {
-    if (!selectedFile) {
+    if (!selectedFile || !activeRequirement) {
       setUploadError('Choose a document to upload.')
       return
     }
-    const normalizedName = documentName.trim() || selectedFile.name
     setIsUploading(true)
     setUploadError('')
     try {
-      const uploaded = await uploadFile(selectedFile, normalizedName)
+      const uploaded = await uploadFile(selectedFile, activeRequirement.name)
       addDocument({
-        category: documentCategory,
-        document_name: normalizedName,
+        category: activeRequirement.category,
+        document_name: activeRequirement.name,
         original_filename: selectedFile.name,
         file_type: selectedFile.type || null,
         file_size: selectedFile.size,
         file_asset_id: uploaded.fileAssetId,
       })
       setSelectedFile(null)
-      setDocumentName('')
+      setActiveRequirement(null)
     } catch (error) {
       setUploadError(error instanceof Error ? error.message : 'Document upload failed.')
     } finally {
       setIsUploading(false)
     }
+  }
+
+  const openDocumentUpload = (requirement: DocumentRequirement) => {
+    setActiveRequirement(requirement)
+    setSelectedFile(null)
+    setUploadError('')
+  }
+
+  const closeDocumentUpload = () => {
+    if (isUploading) return
+    setActiveRequirement(null)
+    setSelectedFile(null)
+    setUploadError('')
+  }
+
+  const selectDocumentFile = (file: File) => {
+    const hasAllowedExtension = /\.(pdf|jpe?g|png)$/i.test(file.name)
+    if (!ALLOWED_DOCUMENT_TYPES.includes(file.type) && !hasAllowedExtension) {
+      setUploadError('Choose a PDF, JPG, or PNG file.')
+      return
+    }
+    if (file.size > MAX_DOCUMENT_SIZE) {
+      setUploadError('The file must be 10MB or smaller.')
+      return
+    }
+    setUploadError('')
+    setSelectedFile(file)
+  }
+
+  const removeActiveDocument = () => {
+    if (activeDocumentIndex >= 0) {
+      // shortcut: the pending row is removed here; storage cleanup needs an approved delete endpoint.
+      removeDocument(activeDocumentIndex)
+    }
+    setSelectedFile(null)
+    setUploadError('')
   }
 
   const handleApplicationSubmit = async () => {
@@ -166,7 +262,7 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
   }
 
   return (
-    <main className="applicant-portal">
+    <main className={`applicant-portal applicant-portal--step-${currentStep + 1}`}>
       <div className="applicant-portal__content">
         <div className="applicant-portal__topbar">
           <ol className="applicant-stepper" aria-label="Application progress">
@@ -176,7 +272,11 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
                 className={`applicant-stepper__item${index === currentStep ? ' is-current' : ''}${index < currentStep ? ' is-complete' : ''}`}
                 aria-current={index === currentStep ? 'step' : undefined}
               >
-                <span className="applicant-stepper__circle">{index + 1}</span>
+                <span className="applicant-stepper__circle">
+                  {index < currentStep
+                    ? <img src="/images/applicant-form-1844/step-complete.svg" width="16" height="16" alt="" />
+                    : index + 1}
+                </span>
                 <span className="applicant-stepper__label">{label}</span>
                 {index < STEP_LABELS.length - 1 && <span className="applicant-stepper__connector" aria-hidden="true" />}
               </li>
@@ -525,67 +625,44 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
         )}
 
         {currentStep === 1 && (
-          <section aria-labelledby="upload-documents-heading">
+          <section className="applicant-upload-step" aria-labelledby="upload-documents-heading">
             <header className="applicant-page-header">
               <h1 id="upload-documents-heading">Step 2: Upload Documents</h1>
-              <p>Add at least one supporting application document</p>
+              <p>Upload the required documents to complete your application</p>
             </header>
-            <div className="applicant-form-section">
-              <div className="applicant-form-card">
-                <h2>Application Documents</h2>
-                <div className="applicant-field-grid">
-                  <div className="applicant-field">
-                    <label htmlFor="applicant-document-name">Document Name</label>
-                    <input id="applicant-document-name" value={documentName} onChange={(event) => setDocumentName(event.target.value)} placeholder="e.g. Birth Certificate" />
-                  </div>
-                  <div className="applicant-field">
-                    <label htmlFor="applicant-document-category">Category</label>
-                    <select id="applicant-document-category" value={documentCategory} onChange={(event) => setDocumentCategory(event.target.value as DocumentCategory)}>
-                      <option value="Identity">Identity</option>
-                      <option value="Education">Education</option>
-                      <option value="Government">Government</option>
-                      <option value="Clearance">Clearance</option>
-                    </select>
-                  </div>
-                </div>
-                <DocumentUpload
-                  label="Choose a document"
-                  description="Upload a PDF, JPG, or PNG file."
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  uploadedFile={selectedFile}
-                  onFileSelect={setSelectedFile}
-                  onFileRemove={() => setSelectedFile(null)}
-                  disabled={isUploading}
-                  className="applicant-document-upload"
-                />
-                {uploadError && <p className="applicant-form-error" role="alert">{uploadError}</p>}
-                <button type="button" className="applicant-secondary-button" onClick={handleDocumentUpload} disabled={isUploading}>
-                  {isUploading ? 'Uploading…' : 'Upload document'}
-                </button>
-              </div>
-
-              <div className="applicant-form-card">
-                <h2>Uploaded Documents</h2>
-                {documents.length === 0 ? (
-                  <p className="applicant-empty-state">No documents uploaded yet.</p>
-                ) : (
-                  <ul className="applicant-document-list">
-                    {documents.map((document, index) => (
-                      <li key={`${document.file_asset_id}-${index}`}>
-                        <span>
-                          <strong>{document.document_name}</strong>
-                          <small>{document.category} · {document.original_filename}</small>
-                        </span>
-                        <span className="applicant-uploaded-mark" aria-label="Uploaded">✓</span>
-                      </li>
-                    ))}
+            <div className="applicant-upload-step__section">
+              <h2>Upload Required Documents</h2>
+              {DOCUMENT_REQUIREMENT_GROUPS.map((group) => (
+                <section className="applicant-requirement-card" key={group.title} aria-labelledby={`requirement-${group.title.replace(/\s+/g, '-').toLowerCase()}`}>
+                  <h3 id={`requirement-${group.title.replace(/\s+/g, '-').toLowerCase()}`}>{group.title}</h3>
+                  <ul>
+                    {group.requirements.map((requirement) => {
+                      const uploaded = documents.some((document) => document.document_name === requirement.name)
+                      return (
+                        <li key={requirement.name}>
+                          <span className="applicant-requirement-card__name">{requirement.name}</span>
+                          <span className="applicant-requirement-card__actions">
+                            {uploaded && (
+                              <span className="applicant-upload-status">
+                                <img src="/images/applicant-form-1844/uploaded.svg" width="16" height="16" alt="" />
+                                Uploaded
+                              </span>
+                            )}
+                            <button type="button" onClick={() => openDocumentUpload(requirement)} aria-label={`Upload ${requirement.name}`}>
+                              <img src="/images/applicant-form-1844/upload-row.svg" width="16" height="16" alt="" />
+                              Upload
+                            </button>
+                          </span>
+                        </li>
+                      )
+                    })}
                   </ul>
-                )}
-                {documents.length === 0 && <p className="applicant-field-help" id="documents-required-help">At least one uploaded document is required to continue.</p>}
-              </div>
+                </section>
+              ))}
+              {documents.length === 0 && <p className="applicant-field-help" id="documents-required-help">At least one uploaded document is required to continue.</p>}
             </div>
-            <div className="applicant-form-actions">
-              <button type="button" className="applicant-secondary-button" onClick={() => setCurrentStep(0)}>Back</button>
+            <div className="applicant-form-actions applicant-upload-step__actions">
+              <button type="button" className="applicant-upload-step__back" onClick={() => setCurrentStep(0)}>Back</button>
               <button type="button" className="applicant-primary-button" disabled={documents.length === 0 || isUploading} aria-describedby={documents.length === 0 ? 'documents-required-help' : undefined} onClick={() => { setCurrentStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Next</button>
             </div>
           </section>
@@ -636,6 +713,19 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
           </section>
         )}
       </div>
+
+      <ApplicantDocumentUploadModal
+        open={Boolean(activeRequirement)}
+        requirementName={activeRequirement?.name ?? ''}
+        uploadedDocument={activeDocument}
+        selectedFile={selectedFile}
+        isUploading={isUploading}
+        error={uploadError}
+        onClose={closeDocumentUpload}
+        onFileSelect={selectDocumentFile}
+        onFileRemove={removeActiveDocument}
+        onUpload={handleDocumentUpload}
+      />
 
       <SuccessModal
         open={Boolean(submitResult?.success)}

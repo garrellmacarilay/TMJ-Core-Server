@@ -8,9 +8,29 @@ const styles = readFileSync(new URL('./ApplicantApplicationForm.css', import.met
 test('Applicant wizard implements the three Figma steps and real mutations', () => {
   assert.match(source, /Your Information.*Upload Documents.*Review & Submit/s)
   assert.match(source, /fetchMyProfile\(\)/)
-  assert.match(source, /await uploadFile\(selectedFile, normalizedName\)/)
+  assert.match(source, /await uploadFile\(selectedFile, activeRequirement\.name\)/)
   assert.match(source, /await submitApplication\(getFormData\(\)\)/)
   assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
+})
+
+test('Step 2 implements the grouped Figma requirements and upload modal', () => {
+  for (const label of [
+    'Personal Information',
+    'Educational Requirements',
+    'Government Requirements',
+    'Legal Requirements',
+    'Other Requirements',
+    'Resume',
+    'TESDA Certificate (if applicable)',
+    'NBI Clearance',
+    'Birth Certificate (PSA)',
+  ]) assert.match(source, new RegExp(label.replace(/[()]/g, '\\$&')))
+
+  assert.match(source, /<ApplicantDocumentUploadModal/)
+  assert.match(source, /aria-label=\{`Upload \$\{requirement\.name\}`\}/)
+  assert.match(source, /MAX_DOCUMENT_SIZE = 10 \* 1024 \* 1024/)
+  assert.match(source, /Choose a PDF, JPG, or PNG file/)
+  assert.match(source, /step-complete\.svg/)
 })
 
 test('approved and required application sections are present', () => {
@@ -39,4 +59,7 @@ test('desktop geometry and mobile containment follow the Figma frame', () => {
   assert.match(styles, /min-height: 62px/)
   assert.match(styles, /@media \(max-width: 680px\)/)
   assert.match(styles, /grid-template-columns: 1fr/)
+  assert.match(styles, /\.applicant-requirement-card li \{[\s\S]*?min-height: 65px/)
+  assert.match(styles, /width: 120px;\s+height: 44px;/)
+  assert.match(styles, /\.applicant-upload-step__actions \.applicant-primary-button \{\s+width: 300px;/)
 })
