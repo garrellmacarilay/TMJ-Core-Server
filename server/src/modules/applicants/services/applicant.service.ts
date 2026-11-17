@@ -13,6 +13,13 @@ import { callSubmitApplication } from '../../../shared/utils/rpc'
 import { writeAuditLog } from '../../../shared/utils/audit'
 import { createSignedUrl, registerFileAsset } from '../../../shared/utils/storage'
 
+export interface ApplicantUploadFile {
+  buffer: Buffer
+  originalname: string
+  mimetype: string
+  size: number
+}
+
 export class ApplicantService {
   // ---------------------------------------------------------------------------
   // US-3.4: HR Staff Review Online Application
@@ -505,7 +512,7 @@ export class ApplicantService {
    */
   async registerUpload(params: {
     userId: string
-    file: File
+    file: ApplicantUploadFile
     documentName: string
   }): Promise<{ fileAssetId: string; signedUrl: string }> {
     const storagePath = `${params.userId}/${crypto.randomUUID()}`
@@ -513,9 +520,9 @@ export class ApplicantService {
     // Upload the raw file bytes to the private bucket.
     const { error: uploadError } = await supabase.storage
       .from('applicant-documents')
-      .upload(storagePath, params.file, {
+      .upload(storagePath, params.file.buffer, {
         upsert: false,
-        contentType: params.file.type,
+        contentType: params.file.mimetype,
       })
 
     if (uploadError) {
@@ -524,8 +531,8 @@ export class ApplicantService {
 
     const asset = await registerFileAsset({
       uploadedBy: params.userId,
-      originalFilename: params.file.name,
-      fileType: params.file.type,
+      originalFilename: params.file.originalname,
+      fileType: params.file.mimetype,
       fileSize: params.file.size,
       bucket: 'applicant-documents',
       storagePath,

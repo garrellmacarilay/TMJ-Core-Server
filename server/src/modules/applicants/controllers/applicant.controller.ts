@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express'
-import { ApplicantService } from '../services/applicant.service'
+import { ApplicantService, ApplicantUploadFile } from '../services/applicant.service'
 import {
   submitApplicationSchema,
   updateApplicationSchema,
@@ -38,12 +38,12 @@ export class ApplicantController {
         return
       }
       // Multer or a raw body parser must be configured to populate req.file.
-      const file = (req as any).file as File | undefined
+      const file = (req as AuthenticatedRequest & { file?: ApplicantUploadFile }).file
       if (!file) {
         sendError(res, 'No file provided.', 400)
         return
       }
-      const documentName = req.body?.document_name ?? file.name
+      const documentName = req.body?.document_name ?? file.originalname
       const result = await this.applicantService.registerUpload({
         userId: req.userId,
         file,

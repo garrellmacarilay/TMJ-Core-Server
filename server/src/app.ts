@@ -6,23 +6,20 @@ import { workerRouter } from './modules/employees/routes/worker.routes'
 import { errorMiddleware } from './shared/middleware/error.middleware'
 import { marketingRouter } from './modules/marketing/routes/marketing.routes'
 
+// Multer has no project-level TypeScript declarations, so keep its small
+// CommonJS boundary here while the typed upload shape lives in the applicant
+// service.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const multer = require('multer')
+const applicantUpload = multer({ storage: multer.memoryStorage() })
+
 export const app = express()
 
 app.use(cors())
 app.use(express.json())
 
-// Multer is mounted at the top level so the applicant upload route can
-// accept multipart/form-data without a route-scoped parser.
-try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const multer = require('multer')
-  const upload = multer({ storage: multer.memoryStorage() })
-  app.use(upload.single('file'))
-} catch {
-  // Multer is optional — if it is not installed, the upload route will
-  // return 400 when called, but the rest of the app still boots.
-  console.warn('[app] multer not installed; file upload route will be unavailable.')
-}
+// Parse multipart bodies only for the Applicant document-upload endpoint.
+app.use('/api/applicants/upload', applicantUpload.single('file'))
 
 // Hello Endpoint
 app.get('/api/hello', (_req: Request, res: Response) => {
