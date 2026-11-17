@@ -216,7 +216,18 @@ async page => {
   await certificationCheckbox.check()
   check(await submitApplicationButton.isEnabled(), 'Submit must enable after the applicant certifies the application')
   await submitApplicationButton.click()
-  await page.getByRole('dialog').waitFor()
+  const successDialog = page.getByRole('dialog', { name: 'Application Submitted!' })
+  await successDialog.waitFor()
+  await page.waitForTimeout(850)
+  const successIcon = successDialog.locator('img[src="/images/applicant-form-1986/submitted.svg"]')
+  const doneButton = successDialog.getByRole('button', { name: 'Done' })
+  check(await successDialog.getByText(/Thank you for applying\. Our HR team will review your documents/).isVisible(), 'Submission confirmation message is missing')
+  check(Math.round((await successDialog.boundingBox()).width) === 560, 'Submission dialog does not match the 560px Figma width')
+  check(Math.round((await successIcon.boundingBox()).width) === 80, 'Submission icon does not match the 80px Figma size')
+  check(Math.round((await successIcon.boundingBox()).height) === 80, 'Submission icon does not match the 80px Figma size')
+  check(Math.round((await doneButton.boundingBox()).height) === 56, 'Done action does not match the 56px Figma height')
+  check(await doneButton.evaluate(element => document.activeElement === element), 'Done action must receive initial dialog focus')
+  check(await successDialog.getByText('APP-20261117-DEMO01', { exact: true }).count() === 0, 'Figma confirmation must not expose the application number')
   check(submittedPayload?.profile?.first_name === 'Demo', 'Submission did not include the loaded profile')
   check(submittedPayload?.personal_information?.blood_type === 'O+', 'Submission omitted blood type')
   check(submittedPayload?.personal_information?.other_trainings_certifications === 'TESDA Housekeeping NC II', 'Submission omitted trainings')
@@ -228,7 +239,14 @@ async page => {
   check(submittedPayload?.documents?.length === 14, 'Submission omitted required documents')
   await page.screenshot({ path: '.playwright-cli/applicant-form-success.png', fullPage: true })
 
-  await page.getByRole('button', { name: 'Done' }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(200)
+  check(Math.round((await successDialog.boundingBox()).width) === 358, 'Submission dialog does not fit the mobile viewport')
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Submission dialog overflows the mobile viewport')
+  await page.screenshot({ path: '.playwright-cli/applicant-form-success-mobile.png', fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 1026 })
+
+  await doneButton.click()
   await page.getByRole('heading', { name: 'Application submitted' }).waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(200)
@@ -246,6 +264,7 @@ async page => {
       'document upload',
       'Figma Step 3 review layout',
       'certification-gated submission',
+      'Figma submission confirmation modal',
       'approved profile fields',
       'mobile containment',
       'no runtime errors',

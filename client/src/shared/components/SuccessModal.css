@@ -4,6 +4,7 @@
 }
 
 .applicant-success-modal {
+  box-sizing: border-box;
   width: min(560px, calc(100% - 32px));
   max-width: 560px;
   border: 1px solid #e2e8f0;
@@ -102,6 +103,10 @@
 }
 
 @media (max-width: 520px) {
+  .applicant-success-modal {
+    max-width: calc(100% - 32px);
+  }
+
   .applicant-success-modal__content {
     gap: 24px;
     padding: 36px 24px;

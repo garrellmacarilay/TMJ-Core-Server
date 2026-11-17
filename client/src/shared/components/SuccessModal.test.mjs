@@ -11,10 +11,12 @@ test('submission modal matches Figma node 10:1986', () => {
   assert.match(source, /Thank you for applying\. Our HR team will review your documents/)
   assert.match(source, /className="applicant-success-modal__done"/)
   assert.match(styles, /max-width: 560px/)
+  assert.match(styles, /box-sizing: border-box/)
   assert.match(styles, /padding: 48px 40px/)
   assert.match(styles, /border-radius: 16px/)
   assert.match(styles, /width: 80px;\s+height: 80px/)
   assert.match(styles, /height: 56px/)
+  assert.match(styles, /@media \(max-width: 520px\)[\s\S]*?max-width: calc\(100% - 32px\)/)
 })
 
 test('submission modal keeps accessible dialog behavior and visible focus', () => {
