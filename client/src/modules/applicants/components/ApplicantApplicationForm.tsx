@@ -149,8 +149,9 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
   const requiredDocumentsComplete = missingRequiredDocuments.length === 0
   const reviewDetails = personalForm.getValues()
   const collegeEducation = educationEntries.find((entry) => entry.level === 'College')
-  const formattedBirthDate = reviewDetails.birth_date
-    ? new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${reviewDetails.birth_date}T00:00:00Z`))
+  const birthDateParts = reviewDetails.birth_date?.split('-')
+  const formattedBirthDate = birthDateParts?.length === 3
+    ? `${birthDateParts[1]} / ${birthDateParts[2]} / ${birthDateParts[0]}`
     : '—'
 
   const continueFromInformation = personalForm.handleSubmit(() => {

@@ -534,8 +534,8 @@
   padding: 0;
   border: 1px solid #f54a00;
   border-radius: 10px;
-  background: #fff;
-  color: #f54a00;
+  background: #f54a00;
+  color: #fff;
   cursor: pointer;
   font: inherit;
   font-size: 16px;
@@ -601,6 +601,12 @@
   margin: 0;
 }
 
+.applicant-review-detail-grid div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
 .applicant-review-detail-grid dt {
   color: #737373;
   font-size: 13px;
@@ -608,7 +614,6 @@
 }
 
 .applicant-review-detail-grid dd {
-  margin-top: 3px;
   overflow-wrap: anywhere;
   color: #212124;
   font-size: 13px;
@@ -652,7 +657,7 @@
   color: #171717;
   cursor: pointer;
   font: inherit;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 500;
 }
 
@@ -852,6 +857,12 @@
   .applicant-review-detail-grid {
     grid-template-columns: 1fr;
     row-gap: 14px;
+  }
+
+  .applicant-review-detail-grid div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
   }
 
   .applicant-review-actions {
