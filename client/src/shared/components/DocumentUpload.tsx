@@ -74,9 +74,11 @@ export default function DocumentUpload({
         {uploadedFile ? (
           <div className="mt-2 text-sm">
             <span className="font-medium text-zinc-800 dark:text-zinc-100">{uploadedFile.name}</span>
-            <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">
-              ({(uploadedFile.size / 1024).toFixed(0)} KB)
-            </span>
+            {'size' in uploadedFile && (
+              <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">
+                ({(uploadedFile.size / 1024).toFixed(0)} KB)
+              </span>
+            )}
           </div>
         ) : (
           <div className="mt-2 text-sm">

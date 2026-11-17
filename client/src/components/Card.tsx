@@ -1,6 +1,5 @@
 import { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { useTheme } from '@/context/ThemeContext'
 
 interface CardProps {
   children: ReactNode
@@ -9,8 +8,6 @@ interface CardProps {
 }
 
 export default function Card({ children, variant = 'default', className }: CardProps) {
-  const { theme } = useTheme() // Required by rule 8 to import/use if component needs colors
-
   return (
     <div
       className={cn(
