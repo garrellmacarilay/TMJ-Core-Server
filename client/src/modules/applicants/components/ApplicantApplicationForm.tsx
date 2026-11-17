@@ -43,7 +43,7 @@ const DOCUMENT_REQUIREMENT_GROUPS: DocumentRequirementGroup[] = [
     title: 'Educational Requirements',
     requirements: [
       { name: 'Diploma', category: 'Education' },
-      { name: 'Transcript of Records', category: 'Education' },
+      { name: 'Transcript of Records', category: 'Education', optional: true },
       { name: 'TESDA Certificate (if applicable)', category: 'Education', optional: true },
     ],
   },

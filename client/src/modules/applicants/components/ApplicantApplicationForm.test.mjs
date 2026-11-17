@@ -32,6 +32,7 @@ test('Step 2 implements the grouped Figma requirements and upload modal', () => 
   assert.match(source, /Choose a PDF, JPG, or PNG file/)
   assert.match(source, /step-complete\.svg/)
   assert.match(source, /TESDA Certificate \(if applicable\)', category: 'Education', optional: true/)
+  assert.match(source, /Transcript of Records', category: 'Education', optional: true/)
   assert.match(source, /TIN ID \(if available\)', category: 'Government', optional: true/)
   assert.match(source, /Marriage Certificate \(if applicable\)', category: 'Identity', optional: true/)
   assert.match(source, /disabled=\{!requiredDocumentsComplete \|\| isUploading\}/)
