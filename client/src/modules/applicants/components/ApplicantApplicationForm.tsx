@@ -816,7 +816,6 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
 
       <SuccessModal
         open={Boolean(submitResult?.success)}
-        applicationNo={submitResult?.application_no ?? ''}
         onClose={() => {
           setSubmitResult(null)
           setApplicationComplete(true)
