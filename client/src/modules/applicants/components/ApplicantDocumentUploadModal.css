@@ -1,0 +1,227 @@
+.applicant-upload-modal {
+  max-width: 560px;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px -2px rgba(0, 0, 0, 0.15);
+}
+
+.applicant-upload-modal > div {
+  padding: 32px;
+}
+
+.applicant-upload-modal > div > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.applicant-upload-modal > div > div {
+  margin-top: 0;
+}
+
+.applicant-upload-modal__header {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.applicant-upload-modal__header h2 {
+  margin: 0;
+  color: #000;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.applicant-upload-modal__header button,
+.applicant-upload-file-row button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.applicant-upload-modal__requirement {
+  margin: 20px 0;
+  color: #525252;
+  font-size: 14px;
+}
+
+.applicant-upload-dropzone {
+  display: flex;
+  height: 180px;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px 24px;
+  border: 1.5px dashed #e2e8f0;
+  border-radius: 10px;
+  background: #fcfcfc;
+}
+
+.applicant-upload-dropzone p {
+  margin: 0;
+  color: #525252;
+  font-size: 14px;
+}
+
+.applicant-upload-dropzone.is-disabled p {
+  color: #b8babf;
+}
+
+.applicant-upload-browse {
+  display: flex;
+  width: 140px;
+  height: 40px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #f54a00;
+  color: #fafafa;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.applicant-upload-browse input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.applicant-upload-browse.is-disabled {
+  background: #e5e8ec;
+  color: #adb2b8;
+  cursor: not-allowed;
+}
+
+.applicant-upload-modal__help {
+  margin: 20px 0;
+  color: #d4d4d4;
+  font-size: 12px;
+}
+
+.applicant-upload-file-row {
+  display: flex;
+  min-height: 50px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  margin-bottom: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.applicant-upload-file-row__info {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.applicant-upload-file-row__info > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.applicant-upload-file-row strong,
+.applicant-upload-file-row small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.applicant-upload-file-row strong {
+  color: #000;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.applicant-upload-file-row small {
+  color: #525252;
+  font-size: 12px;
+}
+
+.applicant-upload-modal__error {
+  margin: -8px 0 20px;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.applicant-upload-modal__footer {
+  display: flex;
+  min-height: 64px;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.applicant-upload-modal__cancel,
+.applicant-upload-modal__submit {
+  height: 62px;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.applicant-upload-modal__cancel {
+  width: 150px;
+  background: transparent;
+  color: #000;
+}
+
+.applicant-upload-modal__submit {
+  flex: 1;
+  background: #f54a00;
+  color: #fafafa;
+}
+
+.applicant-upload-modal__submit:disabled {
+  background: #e5e8ec;
+  color: #adb2b8;
+  cursor: not-allowed;
+}
+
+.applicant-upload-modal button:focus-visible,
+.applicant-upload-browse:focus-within {
+  outline: 3px solid rgba(245, 74, 0, 0.24);
+  outline-offset: 2px;
+}
+
+@media (max-width: 620px) {
+  .applicant-upload-modal > div {
+    padding: 24px 20px;
+  }
+
+  .applicant-upload-modal__header h2 {
+    font-size: 19px;
+  }
+
+  .applicant-upload-modal__footer {
+    flex-direction: column-reverse;
+  }
+
+  .applicant-upload-modal__cancel,
+  .applicant-upload-modal__submit {
+    width: 100%;
+    flex: none;
+  }
+}
