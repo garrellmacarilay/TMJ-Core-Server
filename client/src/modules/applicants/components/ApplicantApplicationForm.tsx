@@ -260,8 +260,8 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
       <main className="applicant-status-portal">
         <header className="applicant-status-portal__topbar">
           <div className="applicant-status-portal__brand">
-            <img src="/images/applicants-6583/logo.png" width="60" height="60" alt="" />
-            <span>TMJ Manpower Services</span>
+            <img src="/images/applicant-portal-7794/logo.png" width="60" height="60" alt="" />
+            <span>TMJ Manpower<span className="applicant-status-portal__brand-suffix"> Services</span></span>
           </div>
           <button type="button" className="applicant-status-portal__logout" onClick={onLogout} autoFocus>Log Out</button>
         </header>

@@ -348,6 +348,22 @@ async page => {
   await page.screenshot({ path: '.playwright-cli/applicant-status-portal.png', fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(200)
+  const mobilePortalTopbar = page.locator('.applicant-status-portal__topbar')
+  const mobilePortalContent = page.locator('.applicant-status-portal__content')
+  const mobileStatusRow = statusCard.locator('li').first()
+  check(Math.round((await mobilePortalTopbar.boundingBox()).height) === 85, 'Mobile Applicant Portal top bar does not match the 85px Figma height')
+  check(await mobilePortalTopbar.evaluate(element => getComputedStyle(element).padding) === '20px', 'Mobile Applicant Portal top bar does not match the Figma padding')
+  check(Math.round((await portalLogo.boundingBox()).width) === 60, 'Mobile Applicant Portal logo does not match the 60px Figma size')
+  check(await page.locator('.applicant-status-portal__brand > span').evaluate(element => element.innerText) === 'TMJ Manpower', 'Mobile Applicant Portal brand does not match Figma')
+  check(await page.locator('.applicant-status-portal__brand').evaluate(element => getComputedStyle(element).gap) === '20px', 'Mobile Applicant Portal brand gap does not match Figma')
+  check(Math.round((await portalLogOut.boundingBox()).width) === 110, 'Mobile Applicant Portal Log Out action does not match the 110px Figma width')
+  check(Math.round((await portalLogOut.boundingBox()).height) === 44, 'Mobile Applicant Portal Log Out action does not match the 44px Figma height')
+  check(await mobilePortalContent.evaluate(element => getComputedStyle(element).padding) === '24px 20px', 'Mobile Applicant Portal content does not match the Figma padding')
+  check(await portalHeading.evaluate(element => getComputedStyle(element).fontSize) === '26px', 'Mobile Applicant Portal greeting does not match the 26px Figma type')
+  check(Math.round((await statusCard.boundingBox()).width) === 350, 'Mobile Document Status card does not match the 350px Figma width')
+  check(await statusCard.evaluate(element => getComputedStyle(element).padding) === '22px 28px 8px', 'Mobile Document Status card does not match the Figma insets')
+  check(await mobileStatusRow.evaluate(element => getComputedStyle(element).flexDirection) === 'row', 'Mobile document statuses must remain on one row')
+  check(Math.round((await mobileStatusRow.boundingBox()).height) === 68, 'Mobile document status row does not match the 68px Figma height')
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Applicant portal overflows the mobile viewport')
   await page.screenshot({ path: '.playwright-cli/applicant-status-portal-mobile.png', fullPage: true })
   check(errors.length === 0, `Browser errors: ${errors.join('; ')}`)
@@ -369,6 +385,7 @@ async page => {
       'certification-gated submission',
       'Figma submission confirmation modal',
       'Figma applicant status portal',
+      'Figma Applicant Portal mobile layout',
       'approved profile fields',
       'mobile containment',
       'no runtime errors',

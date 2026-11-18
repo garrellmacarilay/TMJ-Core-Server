@@ -62,20 +62,30 @@ test('Step 3 implements the Figma review and certification flow', () => {
 
 test('submitted applicants see the Figma application status portal', () => {
   for (const label of [
-    'TMJ Manpower Services',
+    'TMJ Manpower',
     'Track the status of your application here',
     'Document Status',
     'Log Out',
   ]) assert.match(source, new RegExp(label))
 
-  assert.match(source, /\/images\/applicants-6583\/logo\.png/)
-  assert.match(source, /\/images\/applicants-6583\/logo\.png" width="60" height="60" alt=""/)
+  assert.match(source, /\/images\/applicant-portal-7794\/logo\.png/)
+  assert.match(source, /\/images\/applicant-portal-7794\/logo\.png" width="60" height="60" alt=""/)
   assert.match(source, /DOCUMENT_REQUIREMENT_GROUPS\.map/)
   assert.match(source, /applicant-form-1844\/uploaded\.svg/)
   assert.doesNotMatch(source, /PhilHealth MDR is unreadable/)
   assert.match(styles, /\.applicant-status-portal__topbar \{[\s\S]*?height: 85px;/)
   assert.match(styles, /\.applicant-status-portal__content \{[\s\S]*?padding: 40px 120px;/)
   assert.match(styles, /\.applicant-status-portal__logout \{[\s\S]*?width: 110px;[\s\S]*?height: 44px;/)
+})
+
+test('Applicant Portal mobile layout matches Figma node 10:7794', () => {
+  assert.match(source, /TMJ Manpower<span className="applicant-status-portal__brand-suffix"> Services<\/span>/)
+  assert.match(styles, /\.applicant-status-portal__topbar \{\s+height: 85px;[\s\S]*?padding: 20px;/)
+  assert.match(styles, /\.applicant-status-portal__brand \{[\s\S]*?gap: 20px;[\s\S]*?font-size: 16px;/)
+  assert.match(styles, /\.applicant-status-portal__brand-suffix \{\s+display: none;/)
+  assert.match(styles, /\.applicant-status-portal__content \{\s+gap: 20px;\s+padding: 24px 20px;/)
+  assert.match(styles, /\.applicant-status-card \{\s+padding: 22px 28px 8px;/)
+  assert.match(styles, /\.applicant-status-card li \{[\s\S]*?flex-direction: row;[\s\S]*?padding: 14px 0;/)
 })
 
 test('approved and required application sections are present', () => {
