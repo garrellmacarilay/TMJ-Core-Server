@@ -282,9 +282,20 @@ async page => {
   check(await mobileSubmitButton.isDisabled(), 'Mobile Submit must remain disabled until certification')
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Step 3 overflows the mobile viewport')
   await page.screenshot({ path: '.playwright-cli/applicant-form-step-3-mobile.png', fullPage: true })
-  await page.setViewportSize({ width: 1440, height: 1026 })
 
   await certificationCheckbox.check()
+  check(await mobileSubmitButton.isEnabled(), 'Figma mobile Submit must enable after certification')
+  check(Math.round((await certificationCheckbox.boundingBox()).width) === 18, 'Certified checkbox does not match the 18px Figma width')
+  check(Math.round((await certificationCheckbox.boundingBox()).height) === 18, 'Certified checkbox does not match the 18px Figma height')
+  check(await certificationCheckbox.evaluate(element => getComputedStyle(element).backgroundColor) === 'rgb(245, 74, 0)', 'Certified checkbox does not use the Figma orange fill')
+  check(await certificationCheckbox.evaluate(element => getComputedStyle(element).backgroundImage.includes('certification-check.svg')), 'Certified checkbox does not use the Figma checkmark asset')
+  check(await certificationCheckbox.evaluate(element => getComputedStyle(element).backgroundSize) === '12px 12px', 'Certified checkbox checkmark does not match the 12px Figma asset slot')
+  check(await certificationCheckbox.evaluate(element => getComputedStyle(element).borderRadius) === '4px', 'Certified checkbox does not match the Figma radius')
+  check(await mobileSubmitButton.evaluate(element => getComputedStyle(element).backgroundColor) === 'rgb(245, 74, 0)', 'Enabled mobile Submit does not use the Figma orange fill')
+  check(await mobileSubmitButton.evaluate(element => getComputedStyle(element).color) === 'rgb(250, 250, 250)', 'Enabled mobile Submit does not use the Figma neutral-50 text')
+  await page.screenshot({ path: '.playwright-cli/applicant-form-step-3-mobile-submit-enabled.png', fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 1026 })
+
   check(await submitApplicationButton.isEnabled(), 'Submit must enable after the applicant certifies the application')
   await submitApplicationButton.click()
   const successDialog = page.getByRole('dialog', { name: 'Application Submitted!' })
@@ -354,6 +365,7 @@ async page => {
       'document upload',
       'Figma Step 3 review layout',
       'Figma Step 3 mobile layout',
+      'Figma Step 3 mobile submit-enabled state',
       'certification-gated submission',
       'Figma submission confirmation modal',
       'Figma applicant status portal',

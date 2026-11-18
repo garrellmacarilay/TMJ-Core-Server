@@ -158,3 +158,11 @@ test('Step 3 mobile layout matches Figma node 10:7480', () => {
   assert.match(styles, /\.applicant-portal--step-3 \.applicant-review-actions \{[\s\S]*?flex-direction: row;[\s\S]*?gap: 10px;/)
   assert.match(styles, /\.applicant-portal--step-3 \.applicant-review-back,[\s\S]*?height: 62px;[\s\S]*?flex: 1 1 0;[\s\S]*?font-size: 16px;/)
 })
+
+test('Step 3 enabled mobile state matches Figma node 10:7637', () => {
+  assert.match(source, /type="checkbox"[\s\S]*?checked=\{hasCertifiedApplication\}/)
+  assert.match(source, /disabled=\{!hasCertifiedApplication \|\| isSubmitting\}/)
+  assert.match(styles, /\.applicant-review-certification input \{[\s\S]*?width: 18px;[\s\S]*?appearance: none;[\s\S]*?border-radius: 4px;/)
+  assert.match(styles, /\.applicant-review-certification input:checked \{[\s\S]*?border-color: #f54a00;[\s\S]*?certification-check\.svg/)
+  assert.match(styles, /\.applicant-portal--step-3 \.applicant-review-submit \{\s+padding: 10px;/)
+})
