@@ -34,6 +34,10 @@
   padding: 0;
 }
 
+.applicant-mobile-stepper {
+  display: none;
+}
+
 .applicant-stepper__item {
   display: flex;
   align-items: center;
@@ -921,6 +925,158 @@
 
   .applicant-form-actions {
     flex-direction: column-reverse;
+  }
+
+  .applicant-portal--step-1,
+  .applicant-portal--step-2 {
+    padding: 24px 0 56px;
+  }
+
+  .applicant-portal--step-1 .applicant-portal__content,
+  .applicant-portal--step-2 .applicant-portal__content {
+    width: calc(100% - 40px);
+  }
+
+  .applicant-portal--step-1 .applicant-portal__topbar,
+  .applicant-portal--step-2 .applicant-portal__topbar {
+    margin-bottom: 20px;
+  }
+
+  .applicant-portal--step-1 .applicant-stepper,
+  .applicant-portal--step-1 .applicant-signout,
+  .applicant-portal--step-2 .applicant-stepper,
+  .applicant-portal--step-2 .applicant-signout {
+    display: none;
+  }
+
+  .applicant-portal--step-1 .applicant-mobile-stepper,
+  .applicant-portal--step-2 .applicant-mobile-stepper {
+    display: flex;
+    width: 100%;
+    height: 40px;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .applicant-mobile-stepper__top {
+    display: flex;
+    min-height: 20px;
+    align-items: center;
+    justify-content: space-between;
+    color: #525252;
+    font-size: 12px;
+  }
+
+  .applicant-mobile-stepper__top span:first-child {
+    color: #f54a00;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .applicant-mobile-stepper__track {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #e2e8f0;
+  }
+
+  .applicant-mobile-stepper__fill {
+    display: block;
+    width: 33.333%;
+    height: 100%;
+    border-radius: 3px;
+    background: #f54a00;
+  }
+
+  .applicant-mobile-stepper--step-2 .applicant-mobile-stepper__fill {
+    width: 66.667%;
+  }
+
+  .applicant-portal--step-1 .applicant-page-header {
+    margin-bottom: 20px;
+  }
+
+  .applicant-portal--step-1 .applicant-page-header h1 {
+    font-size: 20px;
+    line-height: 1.5;
+  }
+
+  .applicant-portal--step-1 .applicant-page-header p {
+    font-size: 13px;
+  }
+
+  .applicant-portal--step-1 .applicant-form-section > h2 {
+    font-size: 24px;
+    line-height: 1.5;
+  }
+
+  .applicant-portal--step-1 .applicant-form-section__description {
+    margin: 20px 0 0;
+    line-height: 1.5;
+  }
+
+  .applicant-portal--step-1 .applicant-form-card {
+    margin-top: 20px;
+    padding: 24px 20px;
+  }
+
+  .applicant-portal--step-1 .applicant-field-grid {
+    gap: 16px;
+  }
+
+  .applicant-portal--step-1 .applicant-form-actions {
+    margin-top: 20px;
+  }
+
+  .applicant-portal--step-2 .applicant-page-header {
+    margin-bottom: 20px;
+  }
+
+  .applicant-portal--step-2 .applicant-page-header h1 {
+    font-size: 20px;
+    line-height: 1.5;
+  }
+
+  .applicant-portal--step-2 .applicant-page-header p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .applicant-portal--step-2 .applicant-upload-step__section > h2 {
+    font-size: 24px;
+    line-height: 1.5;
+  }
+
+  .applicant-portal--step-2 .applicant-requirement-card {
+    padding: 20px 18px 8px;
+  }
+
+  .applicant-portal--step-2 .applicant-requirement-card li {
+    gap: 4px;
+    padding: 14px 0;
+  }
+
+  .applicant-portal--step-2 .applicant-requirement-card__actions {
+    justify-content: flex-end;
+  }
+
+  .applicant-portal--step-2 .applicant-requirement-card__actions .applicant-upload-status {
+    margin-right: auto;
+  }
+
+  .applicant-portal--step-2 .applicant-upload-step__actions {
+    flex-direction: row;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .applicant-portal--step-2 .applicant-upload-step__back,
+  .applicant-portal--step-2 .applicant-upload-step__actions .applicant-primary-button {
+    width: auto;
+    min-width: 0;
+    height: 62px;
+    flex: 1;
+    font-size: 16px;
   }
 
   .applicant-requirement-card {

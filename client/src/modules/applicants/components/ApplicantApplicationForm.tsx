@@ -292,6 +292,25 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
     <main className={`applicant-portal applicant-portal--step-${currentStep + 1}`}>
       <div className="applicant-portal__content">
         <div className="applicant-portal__topbar">
+          {currentStep < 2 && (
+            <div className={`applicant-mobile-stepper applicant-mobile-stepper--step-${currentStep + 1}`}>
+              <div className="applicant-mobile-stepper__top" aria-hidden="true">
+                <span>Step {currentStep + 1} of {STEP_LABELS.length}</span>
+                <span>{STEP_LABELS[currentStep]}</span>
+              </div>
+              <div
+                className="applicant-mobile-stepper__track"
+                role="progressbar"
+                aria-label="Application progress"
+                aria-valuemin={1}
+                aria-valuemax={3}
+                aria-valuenow={currentStep + 1}
+                aria-valuetext={`Step ${currentStep + 1} of ${STEP_LABELS.length}: ${STEP_LABELS[currentStep]}`}
+              >
+                <span className="applicant-mobile-stepper__fill" />
+              </div>
+            </div>
+          )}
           <ol className="applicant-stepper" aria-label="Application progress">
             {STEP_LABELS.map((label, index) => (
               <li

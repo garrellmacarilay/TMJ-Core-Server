@@ -99,6 +99,27 @@ async page => {
   check(Math.round((await page.getByRole('button', { name: 'Next' }).boundingBox()).height) === 62, 'Next button does not match the 62px Figma height')
   await page.screenshot({ path: '.playwright-cli/applicant-form-step-1.png', fullPage: true })
 
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(200)
+  const mobileStepper = page.locator('.applicant-mobile-stepper')
+  const mobileCard = page.locator('.applicant-form-card').first()
+  const mobileInput = page.getByLabel('Full Name')
+  check(await mobileStepper.isVisible(), 'Figma mobile progress stepper is missing')
+  check(await mobileStepper.getByText('Step 1 of 3', { exact: true }).isVisible(), 'Mobile step count is missing')
+  check(await mobileStepper.getByText('Your Information', { exact: true }).isVisible(), 'Mobile step label is missing')
+  check(Math.round((await page.locator('.applicant-portal__content').boundingBox()).width) === 350, 'Mobile content does not match the 20px Figma gutters')
+  check(Math.round((await mobileStepper.boundingBox()).height) === 40, 'Mobile stepper does not match the 40px Figma height')
+  check(Math.round((await page.locator('.applicant-mobile-stepper__track').boundingBox()).height) === 6, 'Mobile progress track does not match the 6px Figma height')
+  check(await page.getByRole('heading', { name: 'Step 1: Your Information' }).evaluate(element => getComputedStyle(element).fontSize) === '20px', 'Mobile Step 1 heading does not match the 20px Figma type')
+  check(await page.getByRole('heading', { name: 'Complete Your Profile' }).evaluate(element => getComputedStyle(element).fontSize) === '24px', 'Mobile profile heading does not match the 24px Figma type')
+  check(Math.round((await mobileCard.boundingBox()).width) === 350, 'Mobile form card does not match the 350px Figma width')
+  check(Math.round((await mobileInput.boundingBox()).width) === 308, 'Mobile input does not match the bordered card inner width')
+  check(Math.round((await mobileInput.boundingBox()).height) === 48, 'Mobile input does not match the 48px Figma height')
+  check(Math.round((await page.getByRole('button', { name: 'Next' }).boundingBox()).width) === 350, 'Mobile Next action does not match the Figma content width')
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Step 1 overflows the mobile viewport')
+  await page.screenshot({ path: '.playwright-cli/applicant-form-step-1-mobile.png', fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 1026 })
+
   await page.getByLabel('Date of Birth', { exact: true }).fill('1999-01-02')
   await page.getByLabel('Contact Number', { exact: true }).first().fill('09171234567')
   await page.getByLabel('Civil Status').selectOption('Single')
@@ -157,6 +178,25 @@ async page => {
   await uploadDialog.getByRole('button', { name: 'Close upload dialog' }).click()
   check(await page.getByRole('button', { name: 'Next' }).isDisabled(), 'Next must remain disabled until every required document is uploaded')
 
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(200)
+  const mobileUploadStepper = page.locator('.applicant-mobile-stepper')
+  const mobileRequirementCard = page.locator('.applicant-requirement-card').first()
+  const mobileResumeRow = mobileRequirementCard.locator('li').first()
+  check(await mobileUploadStepper.getByText('Step 2 of 3', { exact: true }).isVisible(), 'Mobile Step 2 count is missing')
+  check(await mobileUploadStepper.getByText('Upload Documents', { exact: true }).isVisible(), 'Mobile Step 2 label is missing')
+  check(Math.round((await page.locator('.applicant-portal__content').boundingBox()).width) === 350, 'Mobile Step 2 content does not match the 20px Figma gutters')
+  check(Math.round((await page.locator('.applicant-mobile-stepper__fill').boundingBox()).width) === 233, 'Mobile Step 2 progress does not fill two thirds of the track')
+  check(await page.getByRole('heading', { name: 'Step 2: Upload Documents' }).evaluate(element => getComputedStyle(element).fontSize) === '20px', 'Mobile Step 2 heading does not match the 20px Figma type')
+  check(await page.getByRole('heading', { name: 'Upload Required Documents' }).evaluate(element => getComputedStyle(element).fontSize) === '24px', 'Mobile requirement heading does not match the 24px Figma type')
+  check(Math.round((await mobileRequirementCard.boundingBox()).width) === 350, 'Mobile requirement card does not match the 350px Figma width')
+  check(await mobileRequirementCard.evaluate(element => getComputedStyle(element).padding) === '20px 18px 8px', 'Mobile requirement card does not match the Figma insets')
+  check(await mobileResumeRow.getByText('Uploaded', { exact: true }).isVisible(), 'Uploaded status is missing from the mobile Resume row')
+  check(Math.round((await mobileResumeRow.getByRole('button', { name: 'Upload Resume' }).boundingBox()).width) === 120, 'Mobile upload action does not match the 120px Figma width')
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Step 2 overflows the mobile viewport')
+  await page.screenshot({ path: '.playwright-cli/applicant-form-step-2-mobile.png', fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 1026 })
+
   for (const requirementName of [
     '2x2 ID Picture',
     'Valid Government IDs',
@@ -183,6 +223,13 @@ async page => {
   }
 
   check(await page.getByRole('button', { name: 'Next' }).isEnabled(), 'Next must enable after every required document is uploaded')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(200)
+  const mobileUploadActions = page.locator('.applicant-upload-step__actions')
+  check(Math.round((await mobileUploadActions.boundingBox()).width) === 350, 'Mobile Step 2 actions do not match the Figma content width')
+  check(Math.round((await mobileUploadActions.getByRole('button', { name: 'Back' }).boundingBox()).height) === 62, 'Mobile Back action does not match the 62px Figma height')
+  check(Math.round((await mobileUploadActions.getByRole('button', { name: 'Next' }).boundingBox()).height) === 62, 'Mobile Next action does not match the 62px Figma height')
+  await page.setViewportSize({ width: 1440, height: 1026 })
   await page.getByRole('button', { name: 'Next' }).click()
 
   await page.getByRole('heading', { name: 'Review Your Application' }).waitFor()
@@ -274,9 +321,11 @@ async page => {
     passed: [
       'Applicant role destination',
       'Figma desktop geometry',
+      'Figma Step 1 mobile layout',
       'profile prefill',
       'Step 1 validation',
       'Figma Step 2 document groups',
+      'Figma Step 2 mobile layout',
       'upload modal states',
       'document upload',
       'Figma Step 3 review layout',
