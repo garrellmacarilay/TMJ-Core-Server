@@ -237,8 +237,8 @@ async page => {
   check(await page.getByRole('heading', { name: 'Profile Details' }).isVisible(), 'Profile Details card is missing')
   check(await page.getByRole('button', { name: 'Edit uploaded documents' }).isVisible(), 'Document Edit action is missing')
   check(await page.getByRole('button', { name: 'Edit profile details' }).isVisible(), 'Profile Edit action is missing')
-  check(await page.getByText('Bulacan State University', { exact: true }).isVisible(), 'College review value is missing')
-  check(await page.getByText('BS Information Technology', { exact: true }).isVisible(), 'Course review value is missing')
+  check(await page.locator('.applicant-review-detail-grid--desktop').getByText('Bulacan State University', { exact: true }).isVisible(), 'College review value is missing')
+  check(await page.locator('.applicant-review-detail-grid--desktop').getByText('BS Information Technology', { exact: true }).isVisible(), 'Course review value is missing')
 
   const reviewCard = page.locator('.applicant-review-card').first()
   const documentEditButton = page.getByRole('button', { name: 'Edit uploaded documents' })
@@ -256,6 +256,30 @@ async page => {
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(200)
+  const mobileReviewStepper = page.locator('.applicant-mobile-stepper')
+  const mobileDocumentsCard = page.locator('.applicant-review-card').first()
+  const mobileProfileCard = page.locator('.applicant-review-profile')
+  const mobileCertification = page.locator('.applicant-review-certification')
+  const mobileReviewActions = page.locator('.applicant-review-actions')
+  const mobileSubmitButton = page.getByRole('button', { name: 'Submit', exact: true })
+  check(await mobileReviewStepper.getByText('Step 3 of 3', { exact: true }).isVisible(), 'Mobile Step 3 count is missing')
+  check(await mobileReviewStepper.getByText('Review & Submit', { exact: true }).isVisible(), 'Mobile Step 3 label is missing')
+  check(Math.round((await page.locator('.applicant-mobile-stepper__fill').boundingBox()).width) === 350, 'Mobile Step 3 progress does not fill the track')
+  check(Math.round((await page.locator('.applicant-portal__content').boundingBox()).width) === 350, 'Mobile Step 3 content does not match the 20px Figma gutters')
+  check(await page.getByRole('heading', { name: 'Review Your Application' }).evaluate(element => getComputedStyle(element).fontSize) === '20px', 'Mobile Step 3 heading does not match the 20px Figma type')
+  check(Math.round((await mobileDocumentsCard.boundingBox()).width) === 350, 'Mobile documents card does not match the 350px Figma width')
+  check(await mobileDocumentsCard.evaluate(element => getComputedStyle(element).padding) === '24px 18px', 'Mobile review card does not match the Figma insets')
+  check(Math.round((await page.getByRole('heading', { name: 'Documents Uploaded' }).boundingBox()).height) === 28, 'Mobile Documents Uploaded heading must remain on one line')
+  check(await mobileDocumentsCard.locator('.applicant-review-document').first().evaluate(element => getComputedStyle(element).flexDirection) === 'column', 'Mobile document status row must stack vertically')
+  check(await mobileProfileCard.locator('.applicant-review-detail-list').first().getByText('Email Address:', { exact: true }).isVisible(), 'Expanded mobile profile details are missing')
+  check(await mobileCertification.evaluate(element => getComputedStyle(element).fontSize) === '13px', 'Mobile certification does not match the 13px Figma type')
+  check(await mobileCertification.evaluate(element => getComputedStyle(element).padding) === '16px', 'Mobile certification does not match the Figma padding')
+  check(Math.round((await mobileReviewActions.boundingBox()).width) === 350, 'Mobile Step 3 actions do not match the Figma content width')
+  check(Math.round((await mobileReviewActions.getByRole('button', { name: 'Back' }).boundingBox()).height) === 62, 'Mobile review Back action does not match the 62px Figma height')
+  check(Math.round((await mobileSubmitButton.boundingBox()).height) === 62, 'Mobile Submit action does not match the 62px Figma height')
+  check(Math.round((await mobileReviewActions.getByRole('button', { name: 'Back' }).boundingBox()).width) === 170, 'Mobile review Back action must occupy half of the action row')
+  check(Math.round((await mobileSubmitButton.boundingBox()).width) === 170, 'Mobile Submit action must occupy half of the action row')
+  check(await mobileSubmitButton.isDisabled(), 'Mobile Submit must remain disabled until certification')
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Step 3 overflows the mobile viewport')
   await page.screenshot({ path: '.playwright-cli/applicant-form-step-3-mobile.png', fullPage: true })
   await page.setViewportSize({ width: 1440, height: 1026 })
@@ -329,6 +353,7 @@ async page => {
       'upload modal states',
       'document upload',
       'Figma Step 3 review layout',
+      'Figma Step 3 mobile layout',
       'certification-gated submission',
       'Figma submission confirmation modal',
       'Figma applicant status portal',

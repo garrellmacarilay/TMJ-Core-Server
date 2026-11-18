@@ -149,6 +149,7 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
   const requiredDocumentsComplete = missingRequiredDocuments.length === 0
   const reviewDetails = personalForm.getValues()
   const collegeEducation = educationEntries.find((entry) => entry.level === 'College')
+  const highSchoolEducation = educationEntries.find((entry) => entry.level === 'Senior High School')
   const birthDateParts = reviewDetails.birth_date?.split('-')
   const formattedBirthDate = birthDateParts?.length === 3
     ? `${birthDateParts[1]} / ${birthDateParts[2]} / ${birthDateParts[0]}`
@@ -292,7 +293,7 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
     <main className={`applicant-portal applicant-portal--step-${currentStep + 1}`}>
       <div className="applicant-portal__content">
         <div className="applicant-portal__topbar">
-          {currentStep < 2 && (
+          {currentStep < 3 && (
             <div className={`applicant-mobile-stepper applicant-mobile-stepper--step-${currentStep + 1}`}>
               <div className="applicant-mobile-stepper__top" aria-hidden="true">
                 <span>Step {currentStep + 1} of {STEP_LABELS.length}</span>
@@ -777,30 +778,68 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
               </div>
               <section className="applicant-review-profile__section" aria-labelledby="review-personal-details">
                 <h3 id="review-personal-details">Personal Details</h3>
-                <dl className="applicant-review-detail-grid">
+                <dl className="applicant-review-detail-grid applicant-review-detail-grid--desktop">
                   <div><dt>Full Name</dt><dd>{fullName || '—'}</dd></div>
                   <div><dt>Date of Birth</dt><dd>{formattedBirthDate}</dd></div>
+                </dl>
+                <dl className="applicant-review-detail-list">
+                  <div><dt>Full Name:</dt><dd>{fullName || '—'}</dd></div>
+                  <div><dt>Date of Birth:</dt><dd>{formattedBirthDate}</dd></div>
+                  <div><dt>Contact Number:</dt><dd>{reviewDetails.contact_number || '—'}</dd></div>
+                  <div><dt>Civil Status:</dt><dd>{reviewDetails.civil_status || '—'}</dd></div>
+                  <div><dt>Email Address:</dt><dd>{user.email || '—'}</dd></div>
+                  <div><dt>Place of Birth:</dt><dd>{reviewDetails.birth_place || '—'}</dd></div>
+                  <div><dt>Gender:</dt><dd>{reviewDetails.gender || '—'}</dd></div>
+                  <div><dt>Nationality:</dt><dd>{reviewDetails.citizenship || '—'}</dd></div>
+                  <div><dt>Religion:</dt><dd>{reviewDetails.religion || '—'}</dd></div>
+                  <div><dt>Blood Type:</dt><dd>{reviewDetails.blood_type || '—'}</dd></div>
+                  <div><dt>Height:</dt><dd>{Number(reviewDetails.height) > 0 ? `${reviewDetails.height} cm` : '—'}</dd></div>
+                  <div><dt>Weight:</dt><dd>{Number(reviewDetails.weight) > 0 ? `${reviewDetails.weight} kg` : '—'}</dd></div>
+                  <div><dt>Home Address:</dt><dd>{reviewDetails.address || '—'}</dd></div>
+                  <div><dt>Languages Spoken:</dt><dd>{reviewDetails.language || '—'}</dd></div>
                 </dl>
               </section>
               <section className="applicant-review-profile__section" aria-labelledby="review-family-background">
                 <h3 id="review-family-background">Family Background</h3>
-                <dl className="applicant-review-detail-grid">
+                <dl className="applicant-review-detail-grid applicant-review-detail-grid--desktop">
                   <div><dt>Father&apos;s Name</dt><dd>{reviewDetails.father_name || '—'}</dd></div>
                   <div><dt>Mother&apos;s Name</dt><dd>{reviewDetails.mother_name || '—'}</dd></div>
+                </dl>
+                <dl className="applicant-review-detail-list">
+                  <div><dt>Father&apos;s Name:</dt><dd>{reviewDetails.father_name || '—'}</dd></div>
+                  <div><dt>Mother&apos;s Name:</dt><dd>{reviewDetails.mother_name || '—'}</dd></div>
+                  <div><dt>Father&apos;s Occupation:</dt><dd>{reviewDetails.father_occupation || '—'}</dd></div>
+                  <div><dt>Mother&apos;s Occupation:</dt><dd>{reviewDetails.mother_occupation || '—'}</dd></div>
+                  <div><dt>Spouse&apos;s Name:</dt><dd>{reviewDetails.spouse_name || '—'}</dd></div>
+                  <div><dt>Number of Children:</dt><dd>{reviewDetails.number_of_children ?? '—'}</dd></div>
                 </dl>
               </section>
               <section className="applicant-review-profile__section" aria-labelledby="review-education-history">
                 <h3 id="review-education-history">Education History</h3>
-                <dl className="applicant-review-detail-grid">
+                <dl className="applicant-review-detail-grid applicant-review-detail-grid--desktop">
                   <div><dt>College</dt><dd>{collegeEducation?.school || '—'}</dd></div>
                   <div><dt>Course / Degree</dt><dd>{collegeEducation?.course || '—'}</dd></div>
+                </dl>
+                <dl className="applicant-review-detail-list">
+                  <div><dt>College:</dt><dd>{collegeEducation?.school || '—'}</dd></div>
+                  <div><dt>Course / Degree:</dt><dd>{collegeEducation?.course || '—'}</dd></div>
+                  <div><dt>Year Graduated:</dt><dd>{collegeEducation?.to_year ?? '—'}</dd></div>
+                  <div><dt>Did You Graduate:</dt><dd>{collegeEducation ? (collegeEducation.graduated ? 'Yes' : 'No') : '—'}</dd></div>
+                  <div><dt>High School:</dt><dd>{highSchoolEducation?.school || '—'}</dd></div>
+                  <div><dt>High School Year:</dt><dd>{highSchoolEducation?.to_year ?? '—'}</dd></div>
                 </dl>
               </section>
               <section className="applicant-review-profile__section" aria-labelledby="review-emergency-contact">
                 <h3 id="review-emergency-contact">Emergency Contact</h3>
-                <dl className="applicant-review-detail-grid">
+                <dl className="applicant-review-detail-grid applicant-review-detail-grid--desktop">
                   <div><dt>Contact Person</dt><dd>{reviewDetails.emergency_contact || '—'}</dd></div>
                   <div><dt>Relationship</dt><dd>{reviewDetails.emergency_contact_relationship || '—'}</dd></div>
+                </dl>
+                <dl className="applicant-review-detail-list">
+                  <div><dt>Contact Person:</dt><dd>{reviewDetails.emergency_contact || '—'}</dd></div>
+                  <div><dt>Relationship:</dt><dd>{reviewDetails.emergency_contact_relationship || '—'}</dd></div>
+                  <div><dt>Contact Number:</dt><dd>{reviewDetails.emergency_contact_number || '—'}</dd></div>
+                  <div><dt>Address:</dt><dd>{reviewDetails.emergency_contact_address || '—'}</dd></div>
                 </dl>
               </section>
             </section>
@@ -834,7 +873,12 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
                 disabled={!hasCertifiedApplication || isSubmitting}
                 aria-describedby={!hasCertifiedApplication ? 'application-certification-text' : undefined}
               >
-                {isSubmitting ? 'Submitting…' : 'Submit Application'}
+                {isSubmitting ? 'Submitting…' : (
+                  <>
+                    <span className="applicant-review-submit__desktop">Submit Application</span>
+                    <span className="applicant-review-submit__mobile">Submit</span>
+                  </>
+                )}
               </button>
             </div>
           </section>

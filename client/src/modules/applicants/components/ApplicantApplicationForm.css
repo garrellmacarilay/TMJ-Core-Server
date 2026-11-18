@@ -617,6 +617,11 @@
   line-height: 1.5;
 }
 
+.applicant-review-detail-list,
+.applicant-review-submit__mobile {
+  display: none;
+}
+
 .applicant-review-detail-grid dd {
   overflow-wrap: anywhere;
   color: #212124;
@@ -928,29 +933,35 @@
   }
 
   .applicant-portal--step-1,
-  .applicant-portal--step-2 {
+  .applicant-portal--step-2,
+  .applicant-portal--step-3 {
     padding: 24px 0 56px;
   }
 
   .applicant-portal--step-1 .applicant-portal__content,
-  .applicant-portal--step-2 .applicant-portal__content {
+  .applicant-portal--step-2 .applicant-portal__content,
+  .applicant-portal--step-3 .applicant-portal__content {
     width: calc(100% - 40px);
   }
 
   .applicant-portal--step-1 .applicant-portal__topbar,
-  .applicant-portal--step-2 .applicant-portal__topbar {
+  .applicant-portal--step-2 .applicant-portal__topbar,
+  .applicant-portal--step-3 .applicant-portal__topbar {
     margin-bottom: 20px;
   }
 
   .applicant-portal--step-1 .applicant-stepper,
   .applicant-portal--step-1 .applicant-signout,
   .applicant-portal--step-2 .applicant-stepper,
-  .applicant-portal--step-2 .applicant-signout {
+  .applicant-portal--step-2 .applicant-signout,
+  .applicant-portal--step-3 .applicant-stepper,
+  .applicant-portal--step-3 .applicant-signout {
     display: none;
   }
 
   .applicant-portal--step-1 .applicant-mobile-stepper,
-  .applicant-portal--step-2 .applicant-mobile-stepper {
+  .applicant-portal--step-2 .applicant-mobile-stepper,
+  .applicant-portal--step-3 .applicant-mobile-stepper {
     display: flex;
     width: 100%;
     height: 40px;
@@ -990,6 +1001,10 @@
 
   .applicant-mobile-stepper--step-2 .applicant-mobile-stepper__fill {
     width: 66.667%;
+  }
+
+  .applicant-mobile-stepper--step-3 .applicant-mobile-stepper__fill {
+    width: 100%;
   }
 
   .applicant-portal--step-1 .applicant-page-header {
@@ -1077,6 +1092,126 @@
     height: 62px;
     flex: 1;
     font-size: 16px;
+  }
+
+  .applicant-portal--step-3 .applicant-page-header {
+    margin-bottom: 20px;
+  }
+
+  .applicant-portal--step-3 .applicant-page-header h1 {
+    font-size: 20px;
+    line-height: 1.5;
+  }
+
+  .applicant-portal--step-3 .applicant-page-header p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .applicant-portal--step-3 .applicant-review-card {
+    padding: 24px 18px;
+  }
+
+  .applicant-portal--step-3 .applicant-review-card + .applicant-review-card {
+    margin-top: 20px;
+  }
+
+  .applicant-portal--step-3 .applicant-review-card__heading {
+    gap: 10px;
+  }
+
+  .applicant-portal--step-3 .applicant-review-card__heading h2 {
+    white-space: nowrap;
+  }
+
+  .applicant-portal--step-3 .applicant-review-documents {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .applicant-portal--step-3 .applicant-review-document {
+    min-height: 0;
+    gap: 8px;
+    padding: 0;
+  }
+
+  .applicant-portal--step-3 .applicant-review-detail-grid--desktop,
+  .applicant-portal--step-3 .applicant-review-submit__desktop {
+    display: none;
+  }
+
+  .applicant-portal--step-3 .applicant-review-detail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0 0;
+  }
+
+  .applicant-review-detail-list div {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .applicant-review-detail-list dt,
+  .applicant-review-detail-list dd {
+    min-width: 0;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .applicant-review-detail-list dt {
+    flex: 0 0 auto;
+    color: #525252;
+  }
+
+  .applicant-review-detail-list dd {
+    overflow-wrap: anywhere;
+    color: #212124;
+    font-weight: 500;
+  }
+
+  .applicant-portal--step-3 .applicant-review-submit__mobile {
+    display: inline;
+  }
+
+  .applicant-portal--step-3 .applicant-review-certification {
+    box-sizing: border-box;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+
+  .applicant-portal--step-3 .applicant-review-actions {
+    align-items: stretch;
+    flex-direction: row;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .applicant-portal--step-3 .applicant-review-back,
+  .applicant-portal--step-3 .applicant-review-submit {
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    height: 62px;
+    flex: 1 1 0;
+    font-size: 16px;
+  }
+
+  .applicant-portal--step-3 .applicant-review-back {
+    padding: 10px;
+    border: 1px solid transparent;
+  }
+
+  .applicant-portal--step-3 .applicant-review-submit {
+    padding: 10px;
   }
 
   .applicant-requirement-card {
