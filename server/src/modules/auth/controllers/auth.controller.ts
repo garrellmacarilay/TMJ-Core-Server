@@ -33,7 +33,7 @@ export class AuthController {
         return
       }
 
-      const needsChange = await this.authService.needsPasswordChange(userId)
+      const needsChange = await this.authService.needsPasswordChange(userId, req.accessToken!)
       res.json({ needsPasswordChange: needsChange })
     } catch (err) {
       next(err)

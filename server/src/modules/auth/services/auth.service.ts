@@ -318,8 +318,18 @@ export class AuthService {
    * Check if user needs to change password on first login
    * Returns true if password_changed_at is null (first login)
    */
-  async needsPasswordChange(userId: string): Promise<boolean> {
-    const { data, error } = await supabase
+  async needsPasswordChange(userId: string, accessToken: string): Promise<boolean> {
+    const url = process.env.SUPABASE_URL
+    const anonKey = process.env.SUPABASE_ANON_KEY
+    if (!url || !anonKey) {
+      throw new Error('Missing SUPABASE_URL or SUPABASE_ANON_KEY environment variables')
+    }
+
+    const { createClient } = require('@supabase/supabase-js')
+    const callerClient = createClient(url, anonKey, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    })
+    const { data, error } = await callerClient
       .from('profiles')
       .select('password_changed_at')
       .eq('id', userId)

@@ -63,6 +63,8 @@ assert.ok(authApi.includes('validate-hr-role'), 'client auth.api does not target
 // after the server confirms the privilege (null = pending, false = rejected).
 assert.ok(/hrRoleValidated === null/.test(appTsx), 'admin portal is not gated on pending validation')
 assert.ok(/hrRoleValidated === false[\s\S]{0,200}AccessDeniedView/.test(appTsx), 'a failed server-side validation does not fall through to AccessDeniedView')
+assert.ok(/needsPasswordChange\(userId, req\.accessToken!\)/.test(authController), 'password-change lookup does not receive the authenticated caller token')
+assert.ok(/Authorization: `Bearer \$\{accessToken\}`/.test(authService), 'password-change lookup does not query under the authenticated caller token')
 console.log('2. server-side privilege validation gates management views OK')
 
 // --- 3. AC3: login sessions are audited --------------------------------------
