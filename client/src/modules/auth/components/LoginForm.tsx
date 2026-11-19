@@ -78,7 +78,7 @@ export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginForm
             <div className="login-field">
               <label htmlFor="email">Email</label>
               <input id="email" name="email" type="email" autoComplete="username" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-describedby="email-help" required />
-              <p id="email-help" className="login-help">We'll send a verification link to this address</p>
+              <p id="email-help" className="login-help">Use the email assigned to your account</p>
             </div>
             <div className="login-field">
               <label htmlFor="password">Password</label>

@@ -24,7 +24,7 @@ export async function validateHrRole(): Promise<HrRoleValidation> {
   }
 
   try {
-    const res = await fetch(`${API_BASE}/auth/validate-hr-role`, {
+    const res = await fetch(`${API_BASE}/validate-hr-role`, {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
