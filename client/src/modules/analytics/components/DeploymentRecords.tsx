@@ -23,7 +23,7 @@ const deploymentIcon = 'https://www.figma.com/api/mcp/asset/eedb7f10-d618-41d5-b
 const accountsIcon = 'https://www.figma.com/api/mcp/asset/cfe97775-f1e9-4570-a748-7d16af38ff8b.svg'
 const reportsIcon = 'https://www.figma.com/api/mcp/asset/689f7175-0dc8-4c7f-8bed-2744c8e77ba6.svg'
 const collapseIcon = 'https://www.figma.com/api/mcp/asset/ae845bb5-c59a-4b83-a412-fbf057bf3754.svg'
-const archiveIcon = 'https://www.figma.com/api/mcp/asset/4ac143ef-b8b7-46b6-926e-d767203fbd9c.svg'
+const archiveIcon = '/images/archived-workers-4041/archive.svg'
 const searchIcon = 'https://www.figma.com/api/mcp/asset/631e9b41-ec7d-462e-bccb-97909efe001e.svg'
 const filterIcon = 'https://www.figma.com/api/mcp/asset/e7ac4037-a56f-4d83-92d6-1a196a02d1e8.svg'
 const regularIcon = 'https://www.figma.com/api/mcp/asset/bb1c8097-3036-45e6-a251-dfa5ccf167c2.svg'
@@ -204,9 +204,16 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
               <p className="mt-1 text-sm text-[#525252]">Track worker requirements, compliance, and contract status</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <button type="button" className="flex h-11 items-center gap-2 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium">
-                <img src={archiveIcon} alt="" className="h-[18px] w-[18px]" />View Archived Workers
-              </button>
+              {userRole === 'HR Manager' && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('Archived Workers')}
+                  className="flex h-11 items-center gap-2 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium hover:bg-[#f9f9f9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
+                >
+                  <img src={archiveIcon} alt="" className="h-[18px] w-[18px]" />
+                  View Archived Workers
+                </button>
+              )}
               <button type="button" onClick={handleCreate} className="h-12 rounded-[10px] bg-[#f54a00] px-4 text-[15px] font-medium text-white">+ Add Record</button>
             </div>
           </header>

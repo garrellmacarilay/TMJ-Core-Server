@@ -1,0 +1,39 @@
+.archived-workers-sidebar {
+  box-sizing: border-box;
+  width: 80px;
+}
+
+.archived-workers-sidebar-label,
+.archived-workers-profile-label,
+.archived-workers-collapse {
+  display: none;
+}
+
+.archived-workers-main {
+  padding: 32px 16px 0;
+}
+
+@media (min-width: 640px) {
+  .archived-workers-sidebar {
+    width: 240px;
+  }
+
+  .archived-workers-sidebar-label {
+    display: inline;
+  }
+
+  .archived-workers-profile-label,
+  .archived-workers-collapse {
+    display: flex;
+  }
+
+  .archived-workers-main {
+    padding: 40px 32px 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .archived-workers-main {
+    padding-inline: 40px;
+  }
+}

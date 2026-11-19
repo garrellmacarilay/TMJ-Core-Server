@@ -15,3 +15,11 @@ test('authenticated Applicants land on the Online Application Portal', () => {
   const managementView = source.indexOf("if (view === 'deployment-records')")
   assert.ok(applicantGate > -1 && applicantGate < managementView)
 })
+
+test('HR Managers can open the archived workers view', () => {
+  assert.match(source, /import ArchivedWorkers from '@\/modules\/analytics\/components\/ArchivedWorkers'/)
+  assert.match(source, /case 'Archived Workers':\s+return 'archived-workers'/)
+  assert.match(source, /view === 'archived-workers'/)
+  assert.match(source, /role === 'HR Manager'/)
+  assert.match(source, /<ArchivedWorkers user=\{session\.user\}/)
+})

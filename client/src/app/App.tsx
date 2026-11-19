@@ -12,12 +12,13 @@ import UserAccounts from '@/modules/auth/components/UserAccounts'
 import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
 import DeploymentRecords from '@/modules/analytics/components/DeploymentRecords'
+import ArchivedWorkers from '@/modules/analytics/components/ArchivedWorkers'
 import ApplicationReview from '@/modules/recruitment/components/ApplicationReview'
 import ApplicantApplicationForm from '@/modules/applicants/components/ApplicantApplicationForm'
 import MasterList from '@/modules/employees/components/MasterList'
 import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardView'
 
-type View = 'landing' | 'login' | 'deployment-records' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
+type View = 'landing' | 'login' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
 
 /** Map a sidebar page label to the corresponding app view (US-3.9 adds
  *  'Master Lists', US-4.6 adds 'User Accounts'; unknown labels fall back to
@@ -26,6 +27,8 @@ function pageToView(page: string): View {
   switch (page) {
     case 'Deployment Records':
       return 'deployment-records'
+    case 'Archived Workers':
+      return 'archived-workers'
     case 'Application Review':
       return 'application-review'
     case 'Master Lists':
@@ -210,6 +213,12 @@ export default function App() {
 
     if (view === 'deployment-records') {
       return <DeploymentRecords user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
+    }
+
+    if (view === 'archived-workers') {
+      return role === 'HR Manager'
+        ? <ArchivedWorkers user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
+        : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
     // US-3.4: HR Staff application review (approve / reject submitted applications)

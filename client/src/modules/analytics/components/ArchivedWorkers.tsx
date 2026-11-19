@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useHrRecords } from '@/modules/employees/hooks/useHrRecords'
 import AlertBanner from '@/shared/components/AlertBanner'
+import './ArchivedWorkers.css'
 
 const assets = '/images/archived-workers-4041'
 const navigation = [
@@ -33,10 +34,13 @@ export default function ArchivedWorkers({ user, onLogout, onNavigate }: Archived
 
   return (
     <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-black">
-      <aside className={`${collapsed ? 'w-20' : 'w-20 sm:w-[240px]'} relative flex shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-4 py-6 transition-[width] duration-200`}>
+      <aside
+        style={collapsed ? { width: 80 } : undefined}
+        className="archived-workers-sidebar relative flex shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-4 py-6 transition-[width] duration-200"
+      >
         <div className="flex h-12 w-full items-center gap-2.5 overflow-hidden pb-3 pl-3">
           <img src={`${assets}/logo.png`} alt="TMJ Manpower" className="h-9 w-9 shrink-0 object-contain" />
-          {!collapsed && <span className="hidden whitespace-nowrap text-sm font-medium sm:inline">TMJ Manpower</span>}
+          {!collapsed && <span className="archived-workers-sidebar-label whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
         </div>
 
         <nav className="flex flex-col gap-1" aria-label="HR Manager navigation">
@@ -49,7 +53,7 @@ export default function ArchivedWorkers({ user, onLogout, onNavigate }: Archived
               className="flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left text-black hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
             >
               <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
-              {!collapsed && <span className="hidden whitespace-nowrap text-sm font-normal sm:inline">{label}</span>}
+              {!collapsed && <span className="archived-workers-sidebar-label whitespace-nowrap text-sm font-normal">{label}</span>}
             </button>
           ))}
         </nav>
@@ -62,7 +66,7 @@ export default function ArchivedWorkers({ user, onLogout, onNavigate }: Archived
         >
           <img src={`${assets}/profile.png`} alt="" className="h-8 w-8 shrink-0 object-contain" />
           {!collapsed && (
-            <span className="hidden flex-col whitespace-nowrap sm:flex">
+            <span className="archived-workers-profile-label flex-col whitespace-nowrap">
               <strong className="text-[13px] font-medium">{displayName}</strong>
               <span className="text-[11px] text-[#525252]">HR Manager</span>
             </span>
@@ -72,13 +76,13 @@ export default function ArchivedWorkers({ user, onLogout, onNavigate }: Archived
           type="button"
           onClick={() => setCollapsed((current) => !current)}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="absolute right-[-22px] top-8 hidden h-11 w-11 items-center justify-center rounded-[22px] border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00] sm:flex"
+          className="archived-workers-collapse absolute right-[-22px] top-8 h-11 w-11 items-center justify-center rounded-[22px] border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
         >
           <img src={`${assets}/collapse.svg`} alt="" className={`h-3.5 w-3.5 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
         </button>
       </aside>
 
-      <main className="min-w-0 flex-1 overflow-x-hidden px-4 pb-8 pt-8 sm:px-8 sm:pt-10 lg:px-10">
+      <main className="archived-workers-main min-w-0 flex-1 overflow-x-hidden pb-8">
         <div className="mx-auto max-w-[1200px]">
           <header className="mb-6 flex items-center gap-3">
             <button
