@@ -98,7 +98,9 @@ interface DashboardProps {
 export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps) {
   const [activePage, setActivePage] = useState('Dashboard')
   const [collapsed, setCollapsed] = useState(false)
-  const displayName = user.user_metadata?.full_name || 'Carlo Ramirez'
+  const displayName = user.email?.endsWith('@tmj-demo.com')
+    ? user.email.split('@')[0]
+    : (user.user_metadata?.full_name || 'Carlo Ramirez')
   const firstName = displayName.split(' ')[0]
 
   // US-4.2: live compliance data replaces the hardcoded placeholder arrays.

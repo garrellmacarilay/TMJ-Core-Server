@@ -138,6 +138,9 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
   const fullName = [profile.first_name, profile.middle_name, profile.last_name]
     .filter(Boolean)
     .join(' ')
+  const portalFirstName = user.email?.endsWith('@tmj-demo.com')
+    ? user.email.split('@')[0]
+    : (profile.first_name || 'Applicant')
   const personalErrors = personalForm.formState.errors
   const activeDocument = activeRequirement
     ? documents.find((document) => document.document_name === activeRequirement.name) ?? null
@@ -267,7 +270,7 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
         </header>
         <section className="applicant-status-portal__content" aria-labelledby="applicant-status-title">
           <header className="applicant-status-portal__greeting">
-            <h1 id="applicant-status-title">Hi, {profile.first_name || 'Applicant'} <span aria-hidden="true">👋</span></h1>
+            <h1 id="applicant-status-title">Hi, {portalFirstName} <span aria-hidden="true">👋</span></h1>
             <p>Track the status of your application here</p>
           </header>
           <section className="applicant-status-card" aria-labelledby="document-status-title">

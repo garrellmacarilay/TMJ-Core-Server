@@ -35,7 +35,9 @@ export default function WorkerDashboardView({ user, onLogout }: WorkerDashboardV
   const markRead = useMarkNotificationRead()
   const [activeTab, setActiveTab] = useState<'compliance' | 'profile' | 'notifications'>('compliance')
 
-  const displayName = data?.profile ? `${data.profile.first_name} ${data.profile.last_name}` : (user.user_metadata?.full_name || 'Deployed Worker')
+  const displayName = user.email?.endsWith('@tmj-demo.com')
+    ? user.email.split('@')[0]
+    : (data?.profile ? `${data.profile.first_name} ${data.profile.last_name}` : (user.user_metadata?.full_name || 'Deployed Worker'))
   const firstName = displayName.split(' ')[0]
 
   if (isLoading) {
