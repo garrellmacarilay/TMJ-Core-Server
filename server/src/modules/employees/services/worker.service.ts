@@ -139,10 +139,10 @@ export class WorkerService {
       global: { headers: { Authorization: `Bearer ${accessToken}` } },
     })
 
-    // 1. Fetch profile (name, email, role)
+    // 1. Fetch profile name and role. Email is already available from the session.
     const { data: profile, error: profileError } = await userClient
       .from('profiles')
-      .select('id, first_name, middle_name, last_name, email, role_id, roles(name)')
+      .select('id, first_name, middle_name, last_name, role_id, roles(name)')
       .eq('id', userId)
       .single()
 
@@ -169,7 +169,7 @@ export class WorkerService {
           first_name: profile.first_name,
           middle_name: profile.middle_name,
           last_name: profile.last_name,
-          email: profile.email,
+          email: null,
         },
         employee: null,
         personal_information: null,
@@ -263,7 +263,7 @@ export class WorkerService {
         first_name: profile.first_name,
         middle_name: profile.middle_name,
         last_name: profile.last_name,
-        email: profile.email,
+        email: null,
       },
       employee: employee as EmployeeRecord,
       personal_information: personalInfo.data as PersonalInformation | null,

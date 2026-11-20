@@ -117,7 +117,7 @@ export interface WorkerDashboardData {
     first_name: string
     middle_name: string | null
     last_name: string
-    email: string
+    email: string | null
   } | null
   employee: EmployeeRecord | null
   personal_information: PersonalInformation | null
