@@ -697,7 +697,7 @@ export class WorkerService {
 
     const companyNames = new Map<string, string>((companyRows || []).map((company: any): [string, string] => [
       String(company.id),
-      typeof company.company_name === 'string' && company.company_name.trim() ? company.company_name : 'Unassigned',
+      typeof company.company_name === 'string' && company.company_name.trim() ? company.company_name : 'Client unavailable',
     ]))
 
     const recent_history: AnalyticsAuditEntry[] = (logsRows || []).map((log: any) => ({
@@ -831,7 +831,7 @@ export class WorkerService {
       .slice(0, 8)
 
     const client_drilldown: AnalyticsDrilldownBucket[] = [...companyCounts.entries()]
-      .map(([company_id, worker_count]) => ({ name: companyNames.get(company_id) || 'Unassigned', worker_count }))
+      .map(([company_id, worker_count]) => ({ name: companyNames.get(company_id) || 'Client unavailable', worker_count }))
       .sort((a, b) => b.worker_count - a.worker_count || a.name.localeCompare(b.name))
       .slice(0, 8)
 
