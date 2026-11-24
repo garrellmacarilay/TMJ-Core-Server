@@ -12,6 +12,8 @@ import UserAccounts from '@/modules/auth/components/UserAccounts'
 import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
 import ContractRenewals from '@/modules/analytics/components/ContractRenewals'
+import OwnerDashboard from '@/modules/analytics/components/OwnerDashboard'
+import OwnerReports from '@/modules/analytics/components/OwnerReports'
 import DeploymentRecords from '@/modules/analytics/components/DeploymentRecords'
 import ArchivedWorkers from '@/modules/analytics/components/ArchivedWorkers'
 import ApplicationReview from '@/modules/recruitment/components/ApplicationReview'
@@ -19,7 +21,7 @@ import ApplicantApplicationForm from '@/modules/applicants/components/ApplicantA
 import MasterList from '@/modules/employees/components/MasterList'
 import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardView'
 
-type View = 'landing' | 'login' | 'contract-renewals' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
+type View = 'landing' | 'login' | 'contract-renewals' | 'owner-reports' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
 
 /** Map a sidebar page label to the corresponding app view (US-3.9 adds
  *  'Master Lists', US-4.6 adds 'User Accounts'; unknown labels fall back to
@@ -222,7 +224,16 @@ export default function App() {
     // the Agency Owner. The endpoint repeats this boundary server-side.
     if (view === 'contract-renewals') {
       return role === 'Owner'
-        ? <ContractRenewals user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
+        ? <ContractRenewals user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Reports' ? 'owner-reports' : pageToView(page))} />
+        : <AccessDeniedView user={session.user} onLogout={handleLogout} />
+    }
+
+    // The Owner Reports screen is an Owner-only presentation. This repeats
+    // the navigation boundary so a stale client-side view cannot render it
+    // for HR Staff or HR Manager accounts.
+    if (view === 'owner-reports') {
+      return role === 'Owner'
+        ? <OwnerReports user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Reports' ? 'owner-reports' : pageToView(page))} />
         : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
@@ -257,12 +268,20 @@ export default function App() {
     if (isHrRole) {
       return (
         <>
-          <Dashboard
-            user={session.user}
-            role={role!}
-            onLogout={handleLogout}
-            onNavigate={(page) => setView(pageToView(page))}
-          />
+          {role === 'Owner' ? (
+            <OwnerDashboard
+              user={session.user}
+              onLogout={handleLogout}
+              onNavigate={(page) => setView(page === 'Reports' ? 'owner-reports' : pageToView(page))}
+            />
+          ) : (
+            <Dashboard
+              user={session.user}
+              role={role!}
+              onLogout={handleLogout}
+              onNavigate={(page) => setView(pageToView(page))}
+            />
+          )}
           <SessionTimeoutWarning
             open={showWarning}
             remainingMs={warningRemainingMs}
