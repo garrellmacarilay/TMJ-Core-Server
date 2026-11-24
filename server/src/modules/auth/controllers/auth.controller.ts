@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express'
+import { createClient } from '@supabase/supabase-js'
 import { AuthService, createUserSchema, updateUserSchema } from '../services/auth.service'
 import { authenticate, AuthenticatedRequest } from '../../../shared/middleware/auth.middleware'
 import { supabase } from '../../../config/supabase'
@@ -53,12 +54,17 @@ export class AuthController {
   validateHrRole = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       const userId = req.userId
-      if (!userId) {
+      const accessToken = req.accessToken
+      if (!userId || !accessToken) {
         res.status(401).json({ success: false, error: 'Not authenticated' })
         return
       }
 
-      const { data: profile, error } = await supabase
+      const callerClient = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, {
+        global: { headers: { Authorization: `Bearer ${accessToken}` } },
+      })
+
+      const { data: profile, error } = await callerClient
         .from('profiles')
         .select('roles(name)')
         .eq('id', userId)

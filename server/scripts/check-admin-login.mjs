@@ -52,6 +52,15 @@ assert.ok(/authRouter\.use\(authenticate\)[\s\S]*validate-hr-role/.test(authRout
 // The controller verifies the role against the live profiles table — not from
 // any client-supplied value.
 assert.ok(/from\('profiles'\)[\s\S]{0,200}select\('roles\(name\)'\)/.test(authController), 'validateHrRole does not read the role from profiles')
+const validateRoleBlock = authController.split('validateHrRole =')[1]?.split('changePassword =')[0] ?? ''
+assert.ok(
+  /Authorization:\s*`Bearer \$\{accessToken\}`/.test(validateRoleBlock),
+  'validateHrRole does not query profiles under the authenticated caller token'
+)
+assert.ok(
+  /Authorization:\s*`Bearer \$\{accessToken\}`/.test(roleMiddleware),
+  'requireRole does not query profiles under the authenticated caller token'
+)
 // The role allow-list is the HR operational set.
 for (const role of ['HR Staff', 'HR Manager', 'Owner']) {
   assert.ok(roleMiddleware.includes(`'${role}'`), `role allow-list missing '${role}'`)

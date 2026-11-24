@@ -1,6 +1,6 @@
 import { Response, NextFunction } from 'express'
+import { createClient } from '@supabase/supabase-js'
 import { AuthenticatedRequest } from './auth.middleware'
-import { supabase } from '../../config/supabase'
 
 /**
  * Roles that are permitted to operate the HR / admin portal.
@@ -28,11 +28,16 @@ export function requireRole(allowedRoles: string | string[]) {
 
   return async (req: AuthenticatedRequest, _res: Response, next: NextFunction): Promise<void> => {
     const userId = req.userId
-    if (!userId) {
+    const accessToken = req.accessToken
+    if (!userId || !accessToken) {
       return next(Object.assign(new Error('Authentication required.'), { status: 401 }))
     }
 
-    const { data: profile, error } = await supabase
+    const callerClient = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    })
+
+    const { data: profile, error } = await callerClient
       .from('profiles')
       .select('roles(name)')
       .eq('id', userId)
