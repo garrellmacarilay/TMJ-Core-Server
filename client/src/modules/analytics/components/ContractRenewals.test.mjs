@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const source = readFileSync(new URL('./ContractRenewals.tsx', import.meta.url), 'utf8')
+const dashboardSource = readFileSync(new URL('./Dashboard.tsx', import.meta.url), 'utf8')
+const appSource = readFileSync(new URL('../../../app/App.tsx', import.meta.url), 'utf8')
 
 test('contract renewals uses the owner-only read endpoint', () => {
   assert.match(source, /fetchOwnerContractRenewals/)
@@ -27,4 +29,13 @@ test('contract renewals matches the owner navigation and local asset boundary', 
   assert.match(source, /aria-label="Back to dashboard"/)
   assert.match(source, /\/images\/archived-workers-4041/)
   assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
+})
+
+test('only Agency Owner can navigate to and render the dedicated view', () => {
+  assert.match(dashboardSource, /role === 'Owner'/)
+  assert.match(dashboardSource, /onNavigate\('Contract Renewals'\)/)
+  assert.match(appSource, /case 'Contract Renewals':\s+return 'contract-renewals'/)
+  assert.match(appSource, /view === 'contract-renewals'/)
+  assert.match(appSource, /role === 'Owner'[\s\S]*?<ContractRenewals/)
+  assert.match(appSource, /<AccessDeniedView/)
 })

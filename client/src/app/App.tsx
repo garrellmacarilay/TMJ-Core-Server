@@ -11,6 +11,7 @@ import SessionTimeoutWarning from '@/modules/auth/components/SessionTimeoutWarni
 import UserAccounts from '@/modules/auth/components/UserAccounts'
 import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
+import ContractRenewals from '@/modules/analytics/components/ContractRenewals'
 import DeploymentRecords from '@/modules/analytics/components/DeploymentRecords'
 import ArchivedWorkers from '@/modules/analytics/components/ArchivedWorkers'
 import ApplicationReview from '@/modules/recruitment/components/ApplicationReview'
@@ -18,7 +19,7 @@ import ApplicantApplicationForm from '@/modules/applicants/components/ApplicantA
 import MasterList from '@/modules/employees/components/MasterList'
 import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardView'
 
-type View = 'landing' | 'login' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
+type View = 'landing' | 'login' | 'contract-renewals' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
 
 /** Map a sidebar page label to the corresponding app view (US-3.9 adds
  *  'Master Lists', US-4.6 adds 'User Accounts'; unknown labels fall back to
@@ -27,6 +28,8 @@ function pageToView(page: string): View {
   switch (page) {
     case 'Deployment Records':
       return 'deployment-records'
+    case 'Contract Renewals':
+      return 'contract-renewals'
     case 'Archived Workers':
       return 'archived-workers'
     case 'Application Review':
@@ -215,6 +218,14 @@ export default function App() {
       return <DeploymentRecords user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
     }
 
+    // TMJ-119: the dedicated Contract Renewals drill-down is exclusive to
+    // the Agency Owner. The endpoint repeats this boundary server-side.
+    if (view === 'contract-renewals') {
+      return role === 'Owner'
+        ? <ContractRenewals user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
+        : <AccessDeniedView user={session.user} onLogout={handleLogout} />
+    }
+
     if (view === 'archived-workers') {
       return role === 'HR Manager'
         ? <ArchivedWorkers user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
@@ -248,6 +259,7 @@ export default function App() {
         <>
           <Dashboard
             user={session.user}
+            role={role!}
             onLogout={handleLogout}
             onNavigate={(page) => setView(pageToView(page))}
           />

@@ -91,11 +91,12 @@ function shortenLabel(value: string, max = 12): string {
 
 interface DashboardProps {
   user: User
+  role: string
   onLogout: () => void
   onNavigate?: (page: string) => void
 }
 
-export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps) {
+export default function Dashboard({ user, role, onLogout, onNavigate }: DashboardProps) {
   const [activePage, setActivePage] = useState('Dashboard')
   const [collapsed, setCollapsed] = useState(false)
   const displayName = user.email?.endsWith('@tmj-demo.com')
@@ -414,7 +415,21 @@ export default function Dashboard({ user, onLogout, onNavigate }: DashboardProps
               {/* US-4.5 AC3: contracts ending in the 30–60 day renewal window,
                   sorted by soonest first, from the analytics endpoint. */}
               <section className="rounded-xl border border-[#e2e8f0] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
-                <div className="flex items-center justify-between"><h2 className="text-base font-medium">Upcoming Renewals</h2><span className="text-[11px] text-[#525252]">30–60 days</span></div>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-base font-medium">Upcoming Renewals</h2>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[11px] text-[#525252]">30–60 days</span>
+                    {role === 'Owner' && onNavigate && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('Contract Renewals')}
+                        className="text-[12px] font-medium text-[#f54a00] underline-offset-4 hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f54a00] focus-visible:ring-offset-2"
+                      >
+                        View all
+                      </button>
+                    )}
+                  </div>
+                </div>
                 <div className="mt-2 divide-y divide-transparent">
                   {renewals.map((r) => (
                     <div key={`${r.employee_id}-${r.contract_end}`} className="flex h-10 items-center justify-between py-2">
