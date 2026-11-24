@@ -1,21 +1,12 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
 import { fetchOwnerContractRenewals } from '@/modules/employees/api/hr.api'
-
-const assetRoot = '/images/archived-workers-4041'
+import OwnerSidebar from './OwnerSidebar'
 const contractDateFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
   year: 'numeric',
 })
-
-const navigation = [
-  ['Dashboard', `${assetRoot}/dashboard.svg`],
-  ['Deployment Records', `${assetRoot}/deployment.svg`],
-  ['User Accounts', `${assetRoot}/accounts.svg`],
-  ['Reports', `${assetRoot}/reports.svg`],
-]
 
 interface ContractRenewalsProps {
   user: User
@@ -25,11 +16,6 @@ interface ContractRenewalsProps {
 
 /** Read-only Agency Owner drill-down for contracts ending in 30–60 days. */
 export default function ContractRenewals({ user, onLogout, onNavigate }: ContractRenewalsProps) {
-  const [collapsed, setCollapsed] = useState(false)
-  const displayName = user.email?.endsWith('@tmj-demo.com')
-    ? user.email.split('@')[0]
-    : (user.user_metadata?.full_name || 'Agency Owner')
-
   const {
     data: renewals = [],
     isLoading,
@@ -50,48 +36,7 @@ export default function ContractRenewals({ user, onLogout, onNavigate }: Contrac
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#f5f5f5] font-sans text-[#0d0d0d] md:flex-row">
-      <aside
-        className={`${collapsed ? 'md:w-[80px]' : 'md:w-[240px]'} relative flex w-full shrink-0 flex-col gap-3 border-b border-[#e2e8f0] bg-white px-4 py-3 transition-[width] duration-200 md:min-h-dvh md:gap-2 md:border-b-0 md:border-r md:py-6`}
-      >
-        <div className="flex h-12 w-full items-center gap-2.5 overflow-hidden pb-2 pl-1 md:pb-3 md:pl-3">
-          <img src={`${assetRoot}/logo.png`} alt="TMJ Manpower" className="h-9 w-9 shrink-0 object-contain" />
-          {!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
-        </div>
-
-        <nav className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0" aria-label="Main navigation">
-          {navigation.map(([label, icon]) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => onNavigate(label)}
-              className={`flex h-11 shrink-0 items-center gap-3 overflow-hidden rounded-lg p-3 text-left transition-colors md:w-full ${label === 'Dashboard' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
-              aria-current={label === 'Dashboard' ? 'page' : undefined}
-            >
-              <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
-              {!collapsed && <span className="whitespace-nowrap text-sm font-medium">{label}</span>}
-            </button>
-          ))}
-        </nav>
-
-        <div className="hidden flex-1 md:block" />
-        <button type="button" onClick={onLogout} className="hidden h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8] md:flex">
-          <img src={`${assetRoot}/profile.png`} alt="" className="h-8 w-8 shrink-0 object-contain" />
-          {!collapsed && (
-            <span className="flex min-w-0 flex-col whitespace-nowrap">
-              <strong className="truncate text-[13px] font-medium">{displayName}</strong>
-              <span className="text-[11px] text-[#525252]">Agency Owner</span>
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setCollapsed((value) => !value)}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="absolute right-[-16px] top-8 hidden h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)] md:flex"
-        >
-          <img src={`${assetRoot}/collapse.svg`} alt="" className={`h-3.5 w-3.5 object-contain transition-transform ${collapsed ? 'rotate-180' : ''}`} />
-        </button>
-      </aside>
+      <OwnerSidebar activePage="Dashboard" onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
       <main className="min-w-0 flex-1 px-4 pb-12 pt-7 sm:px-8 md:px-10 md:pt-10">
         <div className="mx-auto max-w-[1120px]">
@@ -102,7 +47,7 @@ export default function ContractRenewals({ user, onLogout, onNavigate }: Contrac
               aria-label="Back to dashboard"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e2e8f0] bg-white transition-colors hover:bg-[#fafafa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f54a00] focus-visible:ring-offset-2 active:scale-[0.97]"
             >
-              <img src={`${assetRoot}/back.svg`} alt="" className="h-[18px] w-[18px]" />
+              <span aria-hidden="true" className="text-lg leading-none">←</span>
             </button>
             <div className="min-w-0">
               <h1 id="contract-renewals-heading" className="text-[24px] font-medium leading-tight sm:text-[26px]">Contract Renewals</h1>
