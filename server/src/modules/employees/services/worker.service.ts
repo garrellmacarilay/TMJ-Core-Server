@@ -684,6 +684,22 @@ export class WorkerService {
       throw new Error(`Failed to load recent history: ${logsError.message}`)
     }
 
+    // The roster's embedded company relation can be absent under an Owner's
+    // row-level read context even when the deployment carries a company ID.
+    // Resolve those IDs through the existing authorized client-company read so
+    // analytics presents the same meaningful client labels as other HR views.
+    const { data: companyRows, error: companiesError } = await client
+      .from('client_companies')
+      .select('id, company_name')
+      .range(0, 4999)
+
+    if (companiesError) throw new Error(`Failed to load client companies: ${companiesError.message}`)
+
+    const companyNames = new Map<string, string>((companyRows || []).map((company: any): [string, string] => [
+      String(company.id),
+      typeof company.company_name === 'string' && company.company_name.trim() ? company.company_name : 'Unassigned',
+    ]))
+
     const recent_history: AnalyticsAuditEntry[] = (logsRows || []).map((log: any) => ({
       id: log.id,
       profile_id: log.profile_id,
@@ -714,7 +730,6 @@ export class WorkerService {
     const activeCompanyIds = new Set<string>()
     const departmentCounts = new Map<string, number>()
     const companyCounts = new Map<string, number>()
-    const companyNames = new Map<string, string>()
 
     // Churn trend window: the last 3 calendar months ending at the current
     // month (US-4.5 AC5). contracts_ended = deployments whose contract ended
@@ -770,7 +785,6 @@ export class WorkerService {
       for (const d of deployments) {
         if (d.status !== 'Ended' && d.company_id) {
           companies.add(d.company_id)
-          companyNames.set(d.company_id, d.company?.company_name || 'Unassigned')
           departments.add(d.department || 'Unassigned')
         }
       }
