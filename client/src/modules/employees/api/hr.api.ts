@@ -358,6 +358,17 @@ export async function fetchAnalyticsDashboard(): Promise<{ success: boolean; dat
   return { success: true, data: data.data }
 }
 
+/** Fetch the Agency Owner-only Contract Renewals drill-down. */
+export async function fetchOwnerContractRenewals(): Promise<{ success: boolean; data?: AnalyticsUpcomingRenewal[]; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/contract-renewals`, { headers })
+  const data = await res.json()
+  if (!res.ok) {
+    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
+  }
+  return { success: true, data: data.data }
+}
+
 /** Fetch a single employee's full deployment record (detail view). */
 export async function fetchHrRecord(id: string): Promise<{ success: boolean; data?: HrDeploymentDetail; error?: string }> {
   const headers = await authHeaders()
