@@ -714,6 +714,7 @@ export class WorkerService {
     const activeCompanyIds = new Set<string>()
     const departmentCounts = new Map<string, number>()
     const companyCounts = new Map<string, number>()
+    const companyNames = new Map<string, string>()
 
     // Churn trend window: the last 3 calendar months ending at the current
     // month (US-4.5 AC5). contracts_ended = deployments whose contract ended
@@ -769,6 +770,7 @@ export class WorkerService {
       for (const d of deployments) {
         if (d.status !== 'Ended' && d.company_id) {
           companies.add(d.company_id)
+          companyNames.set(d.company_id, d.company?.company_name || 'Unassigned')
           departments.add(d.department || 'Unassigned')
         }
       }
@@ -815,7 +817,7 @@ export class WorkerService {
       .slice(0, 8)
 
     const client_drilldown: AnalyticsDrilldownBucket[] = [...companyCounts.entries()]
-      .map(([name, worker_count]) => ({ name, worker_count }))
+      .map(([company_id, worker_count]) => ({ name: companyNames.get(company_id) || 'Unassigned', worker_count }))
       .sort((a, b) => b.worker_count - a.worker_count || a.name.localeCompare(b.name))
       .slice(0, 8)
 
