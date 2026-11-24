@@ -30,6 +30,9 @@ workerRouter.get('/employees/compliance/overview', requireRole(hrRoles), hrContr
 workerRouter.get('/employees/compliance/alerts', requireRole(hrRoles), hrController.complianceAlerts)
 // US-4.5: analytics dashboard (literal segment — precedes '/employees/:id').
 workerRouter.get('/employees/analytics', requireRole(hrRoles), hrController.analytics)
+// TMJ-119: the Contract Renewals drill-down is exclusive to the Agency Owner.
+// Managers keep the shared analytics KPI, but cannot open this dedicated view.
+workerRouter.get('/employees/contract-renewals', requireRole('Owner'), hrController.contractRenewals)
 workerRouter.get('/employees/reference', requireRole(hrRoles), hrController.reference)
 // US-3.9: Master Lists (literal segments — must precede '/employees/:id').
 workerRouter.get('/employees/master/employees', requireRole(hrRoles), hrController.employeeMasterList)
