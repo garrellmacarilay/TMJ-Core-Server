@@ -1,0 +1,243 @@
+# TMJ Core — Product Requirements Document
+
+**Web-Based Deployment and Compliance Tracking System (DCTS)**
+Prepared for TMJ Manpower Services
+La Verdad Christian College — BSIS Capstone Project, Group 11
+
+**Document Owner:** Garrell Macarilay
+**Contributors:** Jamela Fernandez, Romar Samson, Aaron Matthew Tulalian
+
+## 1. Problem Statement
+
+TMJ Manpower Services currently manages applicant intake, deployed-worker records, and government compliance documentation (SSS, PhilHealth, Pag-IBIG, and related DMW/POEA-adjacent requirements) through manual encoding and fragmented paper/spreadsheet records. HR Staff spend a disproportionate share of their time re-keying applicant data, manually drafting IDs, Certificates of Employment, and dispatch documents, and cross-checking compliance status by hand across individual worker files.
+
+This manual approach creates three compounding problems: (1) slow and error-prone applicant-to-deployment processing, (2) compliance risk that surfaces only after a document has already lapsed rather than before, and (3) no real-time visibility for HR Manager/Admin or the Agency Owner into headcount, factory distribution, or contract-renewal exposure across the agency. Without a centralized, role-aware system, growth in applicant volume or client-factory count directly increases HR administrative overhead and the likelihood of a missed compliance deadline.
+
+TMJ Core is the web-based platform that addresses this by centralizing applicant, worker, and compliance data behind role-based access for five stakeholder groups — Applicant, Deployed Worker, HR Staff, HR Manager/Admin, and Agency Owner — and by automating the document-generation and compliance-monitoring work currently done by hand.
+
+## 2. Goals
+
+- **Centralize records:** Establish a single system of record for applicant profiles, worker deployment records, and compliance documents, replacing spreadsheet- and paper-based tracking.
+- **Automate document generation:** Auto-populate Trainee ID, Regular ID, Certificate of Employment, Dispatch Form, and Dispatch Slip from validated record data, with a preview step before printing or saving, cutting manual drafting time per document.
+- **Surface compliance proactively:** Give Deployed Workers, HR Staff, and HR Manager/Admin an always-current view of completed vs. missing requirements and expiring/expired documents, so gaps are caught before a contract or clearance lapses.
+- **Provide real-time analytics:** Give HR Manager/Admin and the Agency Owner a live dashboard (headcount, active factories, urgent alerts, churn/retention trends, upcoming renewals) in place of manually compiled reports.
+- **Enforce role-based access control:** Ensure each of the five roles can see and act on only the data and functions defined for it, protecting sensitive personal and government-ID data and satisfying RA 10173 (Data Privacy Act) expectations for access control and auditability.
+
+## 3. Non-Goals (Out of Scope for TMJ Core v1)
+
+- **OCR-based document data extraction:** Removed. Applicant data capture uses direct entry through the multi-step Online Application Portal with document uploads, as recorded in `AGENTS.md` and `rules/TASKS.md` (TMJ-035).
+- **External notification delivery (email/SMS):** v1 notifications are in-dashboard only. An external notification channel is listed as a Recommended Addition (B3) and is a candidate for a later phase, not core.
+- **Direct integration with government agency portals:** Automated submission to SSS, PhilHealth, Pag-IBIG, or DMW/POEA online systems is out of scope; TMJ Core tracks and displays compliance status internally. Listed as a future API/integration layer (B6).
+- **Payroll processing:** TMJ Core tracks deployment and compliance, not compensation. Payroll remains a separate, unintegrated process for this version.
+- **Two-factor authentication and forced password resets:** Not required by the source User Stories' login acceptance criteria; listed as a Recommended Addition (B1) for a hardened future release given the sensitivity of the data involved.
+
+## 4. Scope Summary
+
+TMJ Core follows a three-tier architecture: a React + Vite + TypeScript presentation layer, a Node.js + Express application layer exposing RESTful APIs, and a Supabase-backed data layer (Auth, PostgreSQL, Realtime) with Backblaze B2 for document storage. The system is organized into five functional modules, each tracing directly to a set of User Stories.
+
+| Module | Covers | Traced User Stories |
+|---|---|---|
+| Application Intake & Validation | Applicant signup, online application form, document upload and validation, HR Staff review/approve/reject | 1.0, 1.1, 1.4, 3.4 |
+| Deployment Records Management | HR Staff / HR Manager CRUD on worker records, search, multi-criteria filtering, Master Lists | 3.1, 3.2, 3.9, 4.1, 4.3 |
+| Document Generation | Trainee/Regular ID templates, Certificate of Employment, Dispatch Form, Dispatch Slip | 3.5, 3.6, 3.7, 3.8 |
+| Compliance & Notification | Compliance checklist, in-dashboard alerts for missing/expiring documents, auto status updates | 2.2, 2.3, 3.3, 4.2, 4.4 |
+| Analytics Dashboard | Headcount, active factories, urgent alerts, factory drill-down, history logs, churn/retention, renewals | 4.5, 5.1 |
+
+### Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React + Vite + TypeScript |
+| Backend | Node.js + Express |
+| Database | Supabase PostgreSQL |
+| Authentication | Supabase Auth (email/password for all roles; Facebook OAuth for Applicant and Deployed Worker only) |
+| Realtime | Supabase Realtime |
+| Document/File Storage | Backblaze B2 Cloud Storage |
+| Forms & Validation | React Hook Form + Zod |
+| Tables | TanStack Table |
+| Charts | Recharts |
+| PDF Generation | pdf-lib, @react-pdf/renderer |
+| Printing | QZ Tray (thermal/receipt printer support for dispatch slips) |
+| Deployment | Vercel (target platform per `AGENTS.md`; deployment configuration requires separate approval) |
+
+## 5. User Roles
+
+| Role | Login Method | Interface | Key Capabilities |
+|---|---|---|---|
+| Applicant | Email/password or Facebook | Mobile-first | Submit online application, profile, and required documents; track own application status |
+| Deployed Worker | Email/password or Facebook | Mobile-first | Worker Dashboard; own contract, compliance and document views; notifications; My Account |
+| HR Staff | Email/password (issued) | Web (desktop) | Dashboard; Worker Records; Applicants; worker details; ID/COE/Dispatch document generation; client and position master lists |
+| HR Manager / Admin | Email/password (issued) | Web (desktop) | Analytics Dashboard; Deployment Records and archive management; advanced filtering; User Accounts; Reports |
+| Agency Owner | Email/password (issued) | Web (desktop) and mobile-first | Read-only Dashboard and Reports; Owner-only Contract Renewals drill-down |
+
+### 5.1 Role-Owned View Catalog
+
+Approved on 2026-11-25. `P` means a full page and `M` means a modal or popover. This catalog supersedes the earlier TMJ-110/TMJ-111 navigation decision. TMJ-119 remains in force: **Contract Renewals is an Agency Owner-only page and endpoint.**
+
+Global authenticated views, excluding Applicant:
+
+| View | Type | Roles |
+|---|---|---|
+| Notifications | M | Deployed Worker, HR Staff, HR Manager/Admin, Agency Owner |
+| Profile Menu | M | Deployed Worker, HR Staff, HR Manager/Admin, Agency Owner |
+| My Account | P | Deployed Worker, HR Staff, HR Manager/Admin, Agency Owner |
+
+| Role | Owned pages and child views |
+|---|---|
+| Agency Owner | Dashboard (P) → Contract Renewals (P); Reports (P) |
+| HR Manager/Admin | Dashboard (P); Deployment Records (P) → Archived Workers (P), Restore Worker (M), Filter Records (M), Delete Confirmation (M), Extend Contract (M), Row Action (M), Add Record (M), Edit Record (M), Client Factory (M), Position Dropdown Menu (M); User Accounts (P) → Add User (M), Edit User (M); Reports (P) |
+| Deployed Worker | Dashboard (P) → Contract History (M), View Document (M), Re-upload Document (M) |
+| HR Staff | Dashboard (P); Records / Worker Records (P) → Add Record (P), Client Factories (P) → Client Workers (P), Import Excel (M), Worker Details / Worker Profile (P) → Generate Certificate of Employment (M), Generate Dispatch Slip (M), Generate ID Template (M), Dispatch Form (P), Master List of Positions (P); Applicants (P) → Approve Applicant (M), Reject Applicant (M), Applicant Review (P) → View All Documents (M), View Document (M), Reject Document (M) |
+| Applicant | Application Form Step 1 (P); Application Form Step 2 (P) → Upload Document (M), disabled Upload Document state (M); Review & Submit disabled/enabled states (P) → Applicant confirmation (M), Submission Confirmation (M); Applicant Portal (P) |
+
+Ownership rules:
+- HR Manager/Admin does not own Applicant Review; the applicant-review API is HR Staff-only.
+- Agency Owner does not own Deployment Records or User Accounts; Owner access is read-only Dashboard, Reports, Contract Renewals, and the global non-Applicant account surfaces.
+- Worker-record “Delete Confirmation” means archive/soft deletion. Historical worker records must not be hard-deleted.
+- A listed view does not authorize an unapproved mutation contract. Restore Worker, Extend Contract, Worker Re-upload, and Dispatch Form remain unavailable or non-persistent until their server/audit contracts and the standing Dispatch Form story conflict are approved.
+
+## 6. User Stories by Persona
+
+The stories below are representative of each persona's core needs. Full acceptance criteria for all 30+ stories are maintained in the User Stories reference document and are traceable to the modules in Section 4.
+
+### 6.1 Applicant
+- As an applicant, I want to sign up using my email or Facebook account so that I can manage my application and access the system. (1.0)
+- As an applicant, I want to submit my online application, required documents, and personal profile so that I can complete my application without a physical office visit. (1.1)
+- As an applicant, I want to use my phone as my primary access so that I can manage my application via a mobile-first interface. (1.4)
+
+### 6.2 Deployed Worker
+- As a deployed worker, I want to log in with the email and password provided to me so that I can access my own records securely. (2.0)
+- As a deployed worker, I want to view my records and current deployment status (trainee/regular) so that I know where I stand. (2.1)
+- As a deployed worker, I want to check my compliance requirements so that I can complete missing documents before they become a problem. (2.2)
+- As a deployed worker, I want to receive notifications about missing or expiring documents so that I can stay updated and act in time. (2.3)
+- As a deployed worker, I want to view my assigned factory so that I am informed of my current work location. (2.5)
+
+### 6.3 HR Staff
+- As an HR Staff member, I want to create, read, update, and delete deployment records so that worker requirement progress can be monitored efficiently, with every action logged. (3.1)
+- As an HR Staff member, I want to search employee records by name, ID, or status so that I can reduce the time spent finding information. (3.2)
+- As an HR Staff member, I want to review a submitted application and approve or reject it so that employee data is accurately recorded before deployment. (3.4)
+- As an HR Staff member, I want to auto-generate Trainee/Regular ID templates, Certificates of Employment, Dispatch Forms, and Dispatch Slips from validated data, with a preview step, so that documents are prepared faster and with fewer manual errors. (3.5–3.8)
+- As an HR Staff member, I want a centralized Master List of Employees and of Clients/Factories so that I can organize deployment records efficiently. (3.9)
+- As an HR Staff member, I want to update rather than delete historical records, and move inactive records to an archive view, so that data integrity is preserved for audit purposes. (3.11, 3.12)
+
+### 6.4 HR Manager / Admin
+- As an HR Manager/Admin, I want to manage deployment records and filter them by multiple simultaneous criteria (deployment status, compliance status, company/factory) with a reset option. (4.1, 4.3)
+- As an HR Manager/Admin, I want to monitor compliance across all workers, with automatic status updates and expired-document highlighting, so that incomplete documents are identified immediately. (4.2)
+- As an HR Manager/Admin, I want to receive and retain alerts for documents nearing expiration until the issue is resolved, so that compliance risks are not missed. (4.4)
+- As an HR Manager/Admin, I want an analytics dashboard (headcount, active factories, urgent alerts, factory drill-down, recent history logs, churn/retention trends, upcoming renewals) so that I can manage the agency proactively rather than reactively. (4.5)
+- As an HR Manager/Admin, I want to create, edit, deactivate, and delete user accounts with role-based permissions, with every action logged, so that system access stays properly controlled. (4.6, 4.10)
+- As an HR Manager/Admin, I want a dedicated activity-logs page and an HR Staff performance dashboard so that I can maintain oversight of staff actions. (4.7, 4.9)
+
+### 6.5 Agency Owner
+- As the Agency Owner, I want a read-only executive analytics dashboard with the same KPI set as HR Manager/Admin so that I can monitor deployment activity and compliance status at a glance, from desktop or mobile. (5.1)
+- As the Agency Owner, I want to see client-factory relationships and worker distribution so that I can assess the health of each client account. (5.2)
+- As the Agency Owner, I want read-only Reports and an Owner-only Contract Renewals drill-down while operational records and user administration remain unavailable to my role.
+
+## 7. Requirements
+
+### 7.1 Must-Have (P0) — Core v1 Scope
+
+These requirements map to the Priority Features (Part A of the Feature List) and are the minimum viable version of TMJ Core; the system does not solve the core problem without them.
+
+**Authentication & Access**
+- Email/password login for all five roles; Facebook authentication additionally available to Applicant and Deployed Worker only.
+- Role-based dashboards so each role sees only the screens and actions defined for it.
+- Duplicate-account prevention and email/password-strength validation at signup.
+- Clear error messaging on invalid login credentials.
+
+**Applicant & Deployed Worker Experience**
+- Online Application Portal covering Personal, Legal, Educational, and Employment History information, plus document upload across Educational, Government, Legal, and Other Requirements categories.
+- Mobile-first, fully functional interface for Applicant and Deployed Worker roles.
+- Deployed Worker self-service view of records, deployment status, and compliance checklist, scoped to the worker's own data only.
+- In-dashboard notifications for missing and expiring/expired documents.
+
+**HR Staff Tools**
+- Create, read, update, and archive deployment records, with every mutation attributed to the acting HR Staff user in an audit trail.
+- Worker search by name, ID, or status with instant results and an explicit "no records found" state.
+- Application review workflow with Approve/Reject actions and a recorded validation outcome.
+- Auto-generation, with preview, of: Trainee ID, Regular ID, Certificate of Employment, Dispatch Form, and Dispatch Slip from validated record data; each generation event logged.
+- Master List views for Employees and for Clients/Factories, with filter, sort, and search.
+- Update-only record editing (no hard delete) plus a separate, read-only archive view for inactive records.
+
+**HR Manager / Admin Tools**
+- Deployment Records management and archive access, plus multi-criteria filtering with a reset option.
+- Compliance monitoring with automatic status recalculation and expired-document highlighting.
+- Persistent compliance alerts that remain active until the underlying issue is resolved.
+- User account management (create, edit, deactivate, delete) with role assignment and a logged audit trail.
+- Activity Logs page capturing account name, records changed, before/after values, time, and date.
+- Reports page using authorized analytics. Applicant Review and HR Staff document-generation/master-list pages are not HR Manager-owned views.
+
+**Analytics Dashboard (HR Manager/Admin and Agency Owner)**
+- Total Active Headcount and Total Active Factory count.
+- Urgent Alerts counter for critical compliance expirations within the next month.
+- Client/Factory distribution view (pie chart or drill-down).
+- Recent History Logs (filtered view of recent HR Staff CRUD actions).
+- Churn/Retention Trends (multi-month line graph).
+- Upcoming Renewals list (contracts expiring within 30–60 days).
+- Agency Owner Dashboard and Reports are read-only and reuse authorized analytics.
+- The full Contract Renewals drill-down remains Agency Owner-only; HR Staff and HR Manager/Admin may see aggregate renewal information on their dashboards but cannot open the Owner page or endpoint.
+
+### 7.2 Nice-to-Have (P1) — Fast Follows
+
+These significantly improve the experience but the core workflow functions without them; drawn from the Feature List's Recommended Additions (Part B).
+
+- Password reset / "forgot password" flow.
+- Document versioning — retain prior versions when a document is re-uploaded or renewed.
+- File type/size validation on document upload (PDF/JPG/PNG, size limits).
+- Data validation rules for government ID number formats (SSS/PhilHealth/Pag-IBIG) and duplicate-worker detection.
+- Escalation rules — auto-escalate an unresolved compliance alert to HR Manager after a configurable number of days.
+- Export to Excel/PDF for worker lists, compliance reports, and analytics views.
+- Printable compliance checklist per worker for physical filing alongside government submissions.
+- System configuration panel for managing dropdown values (departments, positions, client/factory names) without code changes.
+
+### 7.3 Future Considerations (P2) — Explicitly Deferred
+
+Out of scope for TMJ Core v1 but documented so early architectural decisions do not foreclose them later.
+
+- Two-factor authentication for HR Manager/Admin accounts, given their access to sensitive personal and government-ID data.
+- Encryption at rest for government ID numbers and scanned IDs, and formal data-retention/consent tracking under RA 10173.
+- API/integration layer to SSS, PhilHealth, Pag-IBIG, or DMW/POEA online portals, and to a payroll system.
+- Configurable notification channels (in-app + email) and per-role notification preferences.
+- Custom or scheduled reports (e.g., an auto-generated weekly compliance summary).
+- Multi-language (English/Filipino) support for the worker-facing portal.
+- Backup and disaster-recovery plan and a system-administrator error log separate from the business audit trail.
+
+## 8. Success Metrics
+
+As a capstone deliverable, TMJ Core's success is measured first through system evaluation and defense criteria, and second through indicators that would matter if the agency adopted it operationally.
+
+**Leading Indicators (evaluated at demo / defense and pilot testing)**
+- Overall system usability/evaluation rating from testers, targeting a benchmark comparable to the 4.28/5 overall and 4.37/5 usability scores reported for comparable web-based manpower systems in the Related Literature review.
+- Average time to generate an ID, COE, or dispatch document through the system versus the manual baseline (target: under one minute per document, down from several minutes of manual drafting).
+- Percentage of test applications submitted through the Online Application Portal without requiring HR Staff manual correction.
+- Search and filter response time for worker records (target: near-instant, per User Story 3.2's acceptance criteria).
+
+**Lagging Indicators (if piloted operationally by TMJ)**
+- Reduction in compliance documents that lapse before detection, compared to the prior manual-tracking baseline.
+- Reduction in HR Staff hours spent per week on manual encoding and document drafting.
+- Adoption rate of the Deployed Worker self-service portal, measured by the share of workers who check their compliance checklist within 7 days of receiving a missing-document alert.
+
+## 9. Open Questions
+
+The following are unresolved as of this draft and should be closed out before the corresponding module is finalized.
+
+| Question | Owner |
+|---|---|
+| Should `compliance_status` be recalculated via a database trigger function whenever a document record changes, or computed on read? This affects the Compliance & Notification module's implementation. | Engineering (database schema) |
+| Facebook/social login appears in the User Stories for Applicant and Deployed Worker but is not listed in the Feature List's Authentication & Access section — should social login be confirmed as in-scope for TMJ Core v1? | Product / Group 11 |
+| User Stories 3.7 (Dispatch Form) and 3.8 (Dispatch Slip) share nearly identical narrative text but describe two distinct documents with different fields — do both need separate generation flows, or is one a mislabeled duplicate of the other? | Group 11 (requirements clarification with adviser/TMJ) |
+| A duplicate DOI was flagged in the RRL references (Chapter 2) — which citation is the correct, published source, and does the reference list need correction before the defense? | Group 11 (academic paper) |
+
+Resolved requirement: User Story 3.4 describes review of applicant-entered information and uploaded documents from the Online Application Portal. OCR is removed; see `rules/TASKS.md` TMJ-035. The other open questions above remain unresolved.
+
+## 10. Timeline Considerations
+
+The system build is scoped across roughly 13 phases and an estimated 774 hours, spanning environment setup through deployment, with the Document Generation Module (Trainee ID, Regular ID, Dispatch Slip, Dispatch Form, and Certificate of Employment as PDFs) as one of the more detailed sub-phases given its five distinct output formats.
+
+- **Hard deadline:** the capstone defense date drives the overall schedule; the database schema, architecture document, and Chapter 2 (RRL and Related Systems) are already complete inputs to this PRD.
+- **Dependency:** Document Generation (Section 7.1) depends on the Application Intake & Validation module and the finalized schema, since ID/COE/dispatch templates are populated from validated applicant and worker records.
+- **Dependency:** the Analytics Dashboard depends on Deployment Records Management and Compliance & Notification being functional first, since its KPIs (headcount, churn, renewals) are derived from those records.
+- **Suggested phasing:** ship the P0 (Must-Have) scope in Section 7.1 as TMJ Core v1 for the defense; treat Section 7.2 (Nice-to-Have) items as a fast-follow backlog if development time remains, and hold Section 7.3 (Future Considerations) for a post-graduation, operational version of the system.
+
+---
+*TMJ Manpower Services · Deployment and Compliance Tracking System · Group 11*

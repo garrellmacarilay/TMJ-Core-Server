@@ -66,6 +66,7 @@ If any referenced file is missing, report that fact. Do not invent its contents.
 5. **Report honestly.** Never claim tests, builds, migrations, deployments, or manual checks passed unless they were actually run and passed.
 6. **Respect repository conventions.** Follow established naming, folder structure, error handling, and coding patterns unless a change is explicitly required.
 7. **Do not expose secrets.** Never print, commit, or place credentials, access tokens, private keys, or production secrets in source code, logs, documentation, or commits.
+8. **Keep the PRD synchronized.** Every approved product change must update `docs/TMJ_Core_PRD.md` in the same task so the documented role boundaries, behavior, and scope remain authoritative.
 
 ## 4. Governed Changes and Approval
 
