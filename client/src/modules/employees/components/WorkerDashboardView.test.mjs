@@ -28,10 +28,12 @@ test('worker portal derives every status from the authenticated worker response'
   assert.doesNotMatch(source, /9\/10|45 days|Juan Dela Cruz/)
 })
 
-test('worker-only routing and unsupported document actions stay explicit', () => {
+test('worker-only routing and document actions stay explicit', () => {
   assert.match(app, /if \(isEmployee\)[\s\S]*?<WorkerDashboardView/)
-  assert.match(source, /Document preview is not available from the current worker API/)
+  assert.match(source, /open=\{selectedRequirement !== null\}/)
+  assert.match(source, /title="Re-upload Document"/)
   assert.match(source, /Document-category preview is not available from the current worker API/)
+  assert.match(source, /<ProfileMenu[\s\S]*?onNavigate=\{onNavigate\}/)
   assert.match(source, /aria-label="Worker navigation"/)
   assert.match(source, /aria-busy="true"/)
 })
