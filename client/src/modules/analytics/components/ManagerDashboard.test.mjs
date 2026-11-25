@@ -21,6 +21,7 @@ test('manager dashboard uses live authorized analytics without fabricating reten
   assert.match(source, /analytics\.total_active_factories/)
   assert.match(source, /analytics\.urgent_alerts/)
   assert.match(source, /analytics\?\.client_drilldown/)
+  assert.match(source, /key=\{`\$\{item\.name\}-\$\{index\}`\}/)
   assert.match(source, /Retention percentage unavailable/)
   assert.doesNotMatch(source, /94%|92%|95%|91%|93%|96%/)
 })

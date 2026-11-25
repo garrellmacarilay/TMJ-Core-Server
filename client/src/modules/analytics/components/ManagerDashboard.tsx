@@ -161,7 +161,7 @@ export default function ManagerDashboard({ onLogout, onNavigate, user }: Manager
                       <caption>Workers per active client factory</caption>
                       <thead><tr><th scope="col">Client factory</th><th scope="col">Workers</th></tr></thead>
                       <tbody>
-                        {distribution.map((item) => <tr key={item.name}><th scope="row">{item.name}</th><td>{item.worker_count}</td></tr>)}
+                        {distribution.map((item, index) => <tr key={`${item.name}-${index}`}><th scope="row">{item.name}</th><td>{item.worker_count}</td></tr>)}
                       </tbody>
                     </table>
                   </>
