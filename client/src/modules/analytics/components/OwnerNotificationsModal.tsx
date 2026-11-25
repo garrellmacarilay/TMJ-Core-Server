@@ -142,8 +142,12 @@ export default function OwnerNotificationsModal({ onClose }: OwnerNotificationsM
           <h2 id="owner-notifications-title">Your Notifications</h2>
           <button
             type="button"
-            disabled={allRead}
-            onClick={() => setReadIds(new Set(notifications.filter((notification) => notification.unread).map((notification) => notification.id)))}
+            aria-disabled={allRead}
+            onClick={() => {
+              if (!allRead) {
+                setReadIds(new Set(notifications.filter((notification) => notification.unread).map((notification) => notification.id)))
+              }
+            }}
             className="owner-notifications__mark-read"
           >
             <img src={`${assetRoot}/mark-read.svg`} alt="" />

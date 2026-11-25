@@ -602,7 +602,7 @@
   height: 14px;
 }
 
-.owner-notifications__mark-read:disabled {
+.owner-notifications__mark-read[aria-disabled='true'] {
   cursor: default;
   opacity: 0.58;
 }

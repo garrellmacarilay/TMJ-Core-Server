@@ -23,6 +23,7 @@ test('notification modal implements Figma filters and local read state', () => {
   }
   assert.match(source, /setActiveCategory\(tab\.category\)/)
   assert.match(source, /setReadIds\(new Set/)
+  assert.match(source, /aria-disabled=\{allRead\}/)
   assert.match(source, /aria-live="polite"/)
 })
 
