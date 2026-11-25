@@ -28,6 +28,7 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
   const [collapsed, setCollapsed] = useState(false)
   const [activePanel, setActivePanel] = useState<'dashboard' | 'contract' | 'profile' | 'notifications'>('dashboard')
   const [selectedRequirement, setSelectedRequirement] = useState<EmployeeRequirement | null>(null)
+  const [reuploadRequirement, setReuploadRequirement] = useState<EmployeeRequirement | null>(null)
 
   const displayName = user.email?.endsWith('@tmj-demo.com')
     ? user.email.split('@')[0]
@@ -284,8 +285,24 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
                 <div><dt>Expiration date</dt><dd>{selectedRequirement.expiration_date ? new Date(selectedRequirement.expiration_date).toLocaleDateString() : 'Not provided'}</dd></div>
                 <div><dt>Remarks</dt><dd>{selectedRequirement.remarks || 'No remarks'}</dd></div>
               </dl>
+              {(selectedRequirement.status === 'Rejected' || selectedRequirement.status === 'Expired') && (
+                <button type="button" className="worker-portal__view-button" onClick={() => { setReuploadRequirement(selectedRequirement); setSelectedRequirement(null) }}>
+                  Re-upload Document
+                </button>
+              )}
             </section>
           )}
+        </Modal>
+
+        <Modal open={reuploadRequirement !== null} onClose={() => setReuploadRequirement(null)} title="Re-upload Document" description={reuploadRequirement?.requirement_name} className="max-w-[560px] rounded-[16px]">
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-[#525252]">Document re-upload is not available yet because the Worker API does not currently provide an approved upload endpoint.</p>
+            <label className="flex flex-col gap-2 text-sm font-medium text-[#0d0d0d]">
+              Select replacement file
+              <input type="file" disabled accept=".pdf,.jpg,.jpeg,.png" className="rounded-lg border border-[#e2e8f0] p-3 text-sm disabled:cursor-not-allowed disabled:bg-[#f8f8f8]" />
+            </label>
+            <button type="button" onClick={() => setReuploadRequirement(null)} className="worker-portal__view-button self-end">Close</button>
+          </div>
         </Modal>
       </main>
     </div>
