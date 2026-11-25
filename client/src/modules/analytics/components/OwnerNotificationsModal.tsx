@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import './OwnerPortal.css'
 
 const assetRoot = '/images/owner-notifications'
@@ -6,10 +7,13 @@ const assetRoot = '/images/owner-notifications'
 type NotificationCategory = 'All' | 'Compliance' | 'Documents' | 'Dispatch'
 
 interface OwnerNotificationsModalProps {
+  anchorRef?: RefObject<HTMLElement | null>
+  items?: NotificationItem[]
   onClose: () => void
+  onMarkRead?: (id: string) => void
 }
 
-interface NotificationItem {
+export interface NotificationItem {
   avatar: string
   category: Exclude<NotificationCategory, 'All'>
   detail?: string
@@ -22,19 +26,14 @@ interface NotificationItem {
   unread: boolean
 }
 
-const tabs: Array<{ category: NotificationCategory; count: number }> = [
-  { category: 'All', count: 4 },
-  { category: 'Compliance', count: 2 },
-  { category: 'Documents', count: 2 },
-  { category: 'Dispatch', count: 0 },
-]
+const categories: NotificationCategory[] = ['All', 'Compliance', 'Documents', 'Dispatch']
 
 const statusAssets = {
   approved: 'status-approved.svg',
   rejected: 'status-rejected.svg',
 }
 
-const notifications: NotificationItem[] = [
+const defaultNotifications: NotificationItem[] = [
   {
     avatar: 'avatar-approved.png',
     category: 'Documents',
@@ -77,66 +76,68 @@ const notifications: NotificationItem[] = [
   },
 ]
 
-/** Figma 10:3004 notification dialog with local-only filter and read state. */
-export default function OwnerNotificationsModal({ onClose }: OwnerNotificationsModalProps) {
+/** Compact Figma 10:2873 notifications popover anchored below the active bell. */
+export default function OwnerNotificationsModal({ anchorRef, items = defaultNotifications, onClose, onMarkRead }: OwnerNotificationsModalProps) {
   const dialogRef = useRef<HTMLElement>(null)
   const [activeCategory, setActiveCategory] = useState<NotificationCategory>('All')
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set())
+  const [position, setPosition] = useState({ left: 8, maxHeight: 520, top: 72 })
+  const tabs = categories.map((category) => ({
+    category,
+    count: category === 'All' ? items.length : items.filter((notification) => notification.category === category).length,
+  }))
   const visibleNotifications = activeCategory === 'All'
-    ? notifications
-    : notifications.filter((notification) => notification.category === activeCategory)
-  const allRead = notifications.every((notification) => !notification.unread || readIds.has(notification.id))
+    ? items
+    : items.filter((notification) => notification.category === activeCategory)
+  const allRead = items.every((notification) => !notification.unread || readIds.has(notification.id))
 
   useEffect(() => {
-    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const trigger = anchorRef?.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+    const updatePosition = () => {
+      const rect = anchorRef?.current?.getBoundingClientRect()
+      const width = Math.min(420, window.innerWidth - 16)
+      const top = (rect?.bottom ?? 64) + 8
+      setPosition({
+        left: Math.max(8, Math.min((rect?.right ?? window.innerWidth - 8) - width, window.innerWidth - width - 8)),
+        maxHeight: Math.max(96, window.innerHeight - top - 8),
+        top,
+      })
+    }
+    const dismiss = (event: PointerEvent) => {
+      if (!dialogRef.current?.contains(event.target as Node) && !anchorRef?.current?.contains(event.target as Node)) onClose()
+    }
+
+    updatePosition()
     dialogRef.current?.focus()
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
         onClose()
-        return
-      }
-
-      if (event.key !== 'Tab' || !dialogRef.current) return
-      const buttons = Array.from(dialogRef.current.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
-      const firstButton = buttons[0]
-      const lastButton = buttons.at(-1)
-      if (!firstButton || !lastButton) return
-
-      if (event.shiftKey && (document.activeElement === dialogRef.current || document.activeElement === firstButton)) {
-        event.preventDefault()
-        lastButton.focus()
-      } else if (!event.shiftKey && document.activeElement === lastButton) {
-        event.preventDefault()
-        firstButton.focus()
       }
     }
 
     document.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('pointerdown', dismiss)
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
-      document.body.style.overflow = previousOverflow
+      document.removeEventListener('pointerdown', dismiss)
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
       trigger?.focus()
     }
-  }, [onClose])
+  }, [anchorRef, onClose])
 
-  return (
-    <div
-      className="owner-notifications__backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
-    >
+  return createPortal(
       <section
         ref={dialogRef}
         id="owner-notifications-modal"
         role="dialog"
-        aria-modal="true"
         aria-labelledby="owner-notifications-title"
         tabIndex={-1}
+        style={position}
         className="owner-notifications"
       >
         <header className="owner-notifications__header">
@@ -146,7 +147,9 @@ export default function OwnerNotificationsModal({ onClose }: OwnerNotificationsM
             aria-disabled={allRead}
             onClick={() => {
               if (!allRead) {
-                setReadIds(new Set(notifications.filter((notification) => notification.unread).map((notification) => notification.id)))
+                const unreadIds = items.filter((notification) => notification.unread).map((notification) => notification.id)
+                setReadIds(new Set(unreadIds))
+                unreadIds.forEach((id) => onMarkRead?.(id))
               }
             }}
             className="owner-notifications__mark-read"
@@ -209,7 +212,7 @@ export default function OwnerNotificationsModal({ onClose }: OwnerNotificationsM
           })}
           {visibleNotifications.length === 0 && <li className="owner-notifications__empty">No notifications in this category.</li>}
         </ul>
-      </section>
-    </div>
+      </section>,
+    document.body,
   )
 }

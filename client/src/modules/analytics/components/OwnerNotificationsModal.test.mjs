@@ -7,14 +7,16 @@ const styles = readFileSync(new URL('./OwnerPortal.css', import.meta.url), 'utf8
 const dashboard = readFileSync(new URL('./OwnerDashboard.tsx', import.meta.url), 'utf8')
 const reports = readFileSync(new URL('./OwnerReports.tsx', import.meta.url), 'utf8')
 
-test('notification modal follows accessible dialog behavior', () => {
+test('notification popover follows accessible anchored-dialog behavior', () => {
   assert.match(source, /role="dialog"/)
-  assert.match(source, /aria-modal="true"/)
   assert.match(source, /aria-labelledby="owner-notifications-title"/)
   assert.match(source, /event\.key === 'Escape'/)
-  assert.match(source, /querySelectorAll<HTMLButtonElement>\('button:not\(:disabled\)'\)/)
+  assert.match(source, /anchorRef\?\.current\?\.getBoundingClientRect\(\)/)
+  assert.match(source, /document\.addEventListener\('pointerdown'/)
+  assert.match(source, /window\.addEventListener\('resize'/)
+  assert.match(source, /window\.addEventListener\('scroll'/)
+  assert.match(source, /createPortal\(/)
   assert.match(source, /trigger\?\.focus\(\)/)
-  assert.match(source, /event\.target === event\.currentTarget/)
 })
 
 test('notification modal implements Figma filters and local read state', () => {
@@ -32,8 +34,9 @@ test('notification modal uses exact local assets and visual dimensions', () => {
     assert.match(source, new RegExp(asset.replace('.', '\\.')))
   }
   assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
-  assert.match(styles, /\.owner-notifications[^}]*width: 600px/s)
-  assert.match(styles, /\.owner-notifications__avatar[^}]*width: 48px/s)
+  assert.match(styles, /\.owner-notifications[^}]*width: min\(420px, calc\(100vw - 16px\)\)/s)
+  assert.match(styles, /\.owner-notifications[^}]*height: min\(520px, calc\(100dvh - 16px\)\)/s)
+  assert.match(styles, /\.owner-notifications__avatar[^}]*width: 40px/s)
 })
 
 test('Agency Owner notification bells open the modal', () => {
