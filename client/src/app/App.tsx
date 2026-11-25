@@ -25,9 +25,8 @@ import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardV
 
 type View = 'landing' | 'login' | 'contract-renewals' | 'my-account' | 'manager-reports' | 'owner-reports' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
 
-/** Map a sidebar page label to the corresponding app view (US-3.9 adds
- *  'Master Lists', US-4.6 adds 'User Accounts'; unknown labels fall back to
- *  the landing/dashboard). */
+/** Map role-owned sidebar labels to their app views; unknown labels fall back
+ *  to the role dashboard. */
 function pageToView(page: string, role?: string): View {
   switch (page) {
     case 'Dashboard':
