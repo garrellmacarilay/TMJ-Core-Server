@@ -7,10 +7,10 @@ const styles = readFileSync(new URL('./ManagerDashboard.css', import.meta.url), 
 const app = readFileSync(new URL('../../../app/App.tsx', import.meta.url), 'utf8')
 
 test('manager dashboard matches the approved Admin navigation boundary', () => {
-  for (const label of ['Dashboard', 'Application Review', 'User Accounts', 'Reports']) {
+  for (const label of ['Dashboard', 'Deployment Records', 'User Accounts', 'Reports']) {
     assert.match(source, new RegExp(`\\['${label}'`))
   }
-  assert.doesNotMatch(source, /\['Deployment Records'/)
+  assert.doesNotMatch(source, /\['Application Review'/)
   assert.doesNotMatch(source, /\['Master Lists'/)
   assert.match(source, /aria-label="Admin navigation"/)
 })
