@@ -158,7 +158,7 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
           </div>
         </header>
 
-        {(activePanel === 'dashboard' || activePanel === 'notifications') && (
+        {(activePanel === 'dashboard' || activePanel === 'contract' || activePanel === 'notifications') && (
           <>
             <section className="worker-portal__stats" aria-label="Worker summary">
               {stats.map((stat) => (
@@ -228,9 +228,8 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
           </>
         )}
 
-        {activePanel === 'contract' && (
-          <section className="worker-portal__card worker-portal__detail-panel" aria-labelledby="worker-contract-heading">
-            <div className="worker-portal__panel-heading"><h2 id="worker-contract-heading">Contract &amp; Deployment</h2><button type="button" onClick={() => setActivePanel('dashboard')}>Back to dashboard</button></div>
+        <Modal open={activePanel === 'contract'} onClose={() => setActivePanel('dashboard')} title="Contract History" description="Your current deployment and contract details." className="max-w-[680px] rounded-[16px]">
+          <section className="worker-portal__detail-panel" aria-label="Contract and deployment history">
             {deployment ? (
               <dl>
                 <div><dt>Client factory</dt><dd>{deployment.company_name || 'Assigned factory'}</dd></div>
@@ -240,7 +239,7 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
               </dl>
             ) : <p className="worker-portal__empty">No active deployment record is assigned yet.</p>}
           </section>
-        )}
+        </Modal>
 
         {activePanel === 'profile' && (
           <section className="worker-portal__card worker-portal__detail-panel" aria-labelledby="worker-profile-heading">
