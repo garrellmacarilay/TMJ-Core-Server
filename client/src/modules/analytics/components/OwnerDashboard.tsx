@@ -36,35 +36,35 @@ export default function OwnerDashboard({ onLogout, onNavigate, user }: OwnerDash
   const trend = analytics?.churn_retention ?? []
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#f5f5f5] font-sans text-[#0d0d0d] md:flex-row">
+    <div className="owner-portal owner-dashboard">
       <OwnerSidebar activePage="Dashboard" onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
-      <main className="min-w-0 flex-1 px-4 pb-12 pt-7 sm:px-8 md:px-10 md:pt-10">
-        <div className="mx-auto max-w-[1120px]">
-          <div className="flex h-8 items-center justify-end">
+      <main className="owner-main">
+        <div className="owner-inner">
+          <div className="owner-topbar">
             <button type="button" aria-label="View notifications" className="flex h-8 w-8 items-center justify-center">
               <img src={`${assetRoot}/bell.svg`} alt="" className="h-[22px] w-[22px] object-contain" />
             </button>
           </div>
 
-          <header className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <header className="owner-page-header">
             <div>
               <h1 className="text-2xl font-medium tracking-[-0.02em] sm:text-[28px]">Welcome back, {firstName}</h1>
               <p className="mt-1 text-sm text-[#525252]">Here's how your agency is performing across all clients</p>
             </div>
-            <button type="button" className="flex h-10 w-fit items-center gap-2 rounded-[10px] border border-[#e2e8f0] bg-white px-3.5 text-[13px] text-[#262626]">
+            <button type="button" className="owner-period-control">
               Last 3 months
               <img src={`${assetRoot}/chevron.svg`} alt="" className="h-3.5 w-3.5" />
             </button>
           </header>
 
-          <section aria-label="Agency summary" className="mt-6 grid gap-4 lg:grid-cols-3">
+          <section aria-label="Agency summary" className="owner-summary">
             {[
               ['Total Active Worker', analytics ? String(analytics.active_workers) : isLoading ? '…' : '—', 'Across all active client deployments', 'worker.svg'],
               ['Total Active Factory', analytics ? String(analytics.total_active_factories) : isLoading ? '…' : '—', 'Clients with active workers', 'factory.svg'],
               ['Urgent Alerts', analytics ? String(analytics.urgent_alerts) : isLoading ? '…' : '—', 'Agency alerts requiring review', 'alert.svg'],
             ].map(([label, value, detail, icon]) => (
-              <article key={label} className="min-h-[124px] rounded-xl border border-[#eeeeee] bg-white px-6 py-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+              <article key={label} className="owner-summary-card">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-sm font-medium">{label}</h2>
                   <img src={`${assetRoot}/${icon}`} alt="" className="h-[18px] w-[18px] object-contain" />
@@ -75,11 +75,11 @@ export default function OwnerDashboard({ onLogout, onNavigate, user }: OwnerDash
             ))}
           </section>
 
-          <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_336px]">
-            <div className="flex min-w-0 flex-col gap-6">
-              <section className="rounded-xl border border-[#eeeeee] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-6">
+          <div className="owner-dashboard-grid">
+            <div className="owner-dashboard-grid__primary">
+              <section className="owner-panel">
                 <h2 className="text-base font-medium">Workers by Client</h2>
-                <div className="mt-6 h-[254px] w-full" aria-live="polite">
+                <div className="owner-chart owner-chart--bar" aria-live="polite">
                   {clients.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={clients.slice(0, 8)} margin={{ top: 8, right: 8, left: -14, bottom: 4 }}>
@@ -98,10 +98,10 @@ export default function OwnerDashboard({ onLogout, onNavigate, user }: OwnerDash
                 </div>
               </section>
 
-              <section className="rounded-xl border border-[#eeeeee] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] sm:p-6">
+              <section className="owner-panel">
                 <h2 className="text-base font-medium">Active Worker Trend</h2>
                 <p className="mt-1 text-[12px] text-[#737373]">Active workers at each month end</p>
-                <div className="mt-4 h-[198px] w-full" aria-live="polite">
+                <div className="owner-chart owner-chart--trend" aria-live="polite">
                   {trend.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={trend} margin={{ top: 12, right: 10, left: -14, bottom: 4 }}>
@@ -121,8 +121,8 @@ export default function OwnerDashboard({ onLogout, onNavigate, user }: OwnerDash
               </section>
             </div>
 
-            <div className="flex flex-col gap-6">
-              <section className="rounded-xl border border-[#eeeeee] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+            <div className="owner-dashboard-grid__secondary">
+              <section className="owner-panel owner-panel--compact">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-base font-medium">Upcoming Renewals</h2>
@@ -146,7 +146,7 @@ export default function OwnerDashboard({ onLogout, onNavigate, user }: OwnerDash
                 </div>
               </section>
 
-              <section className="rounded-xl border border-[#eeeeee] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+              <section className="owner-panel owner-panel--compact">
                 <h2 className="text-base font-medium">Recent History Logs</h2>
                 <div className="mt-3 divide-y divide-[#f0f0f0]">
                   {history.slice(0, 4).map((entry) => (

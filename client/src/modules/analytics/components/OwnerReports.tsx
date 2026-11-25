@@ -17,23 +17,23 @@ export default function OwnerReports({ onLogout, onNavigate, user }: OwnerReport
   const generatedOn = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#f5f5f5] font-sans text-[#0d0d0d] md:flex-row">
+    <div className="owner-portal owner-reports">
       <OwnerSidebar activePage="Reports" onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
-      <main className="min-w-0 flex-1 px-4 pb-12 pt-7 sm:px-8 md:px-10 md:pt-10">
-        <div className="mx-auto max-w-[1120px]">
-          <div className="flex h-8 items-center justify-end">
+      <main className="owner-main">
+        <div className="owner-inner">
+          <div className="owner-topbar">
             <button type="button" aria-label="View notifications" className="flex h-8 w-8 items-center justify-center">
               <img src={`${assetRoot}/bell.svg`} alt="" className="h-[22px] w-[22px] object-contain" />
             </button>
           </div>
 
-          <header className="mt-6">
+          <header className="owner-page-header owner-page-header--stacked">
             <h1 className="text-2xl font-medium tracking-[-0.02em] sm:text-[28px]">Reports</h1>
             <p className="mt-1 text-sm text-[#525252]">Executive Operations Report — agency analytics overview</p>
           </header>
 
-          <section aria-label="Report filters" className="mt-6 flex flex-wrap items-center gap-3 rounded-[14px] bg-white p-[18px] shadow-[0_4px_16px_rgba(0,0,0,0.05)]">
+          <section aria-label="Report filters" className="owner-report-filters">
             <label className="sr-only" htmlFor="owner-report-period">Reporting period</label>
             <select id="owner-report-period" disabled defaultValue="Current snapshot" className="h-[46px] min-w-[180px] rounded-[10px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-[#262626] disabled:cursor-not-allowed disabled:opacity-100">
               <option>Current snapshot</option>
@@ -52,7 +52,7 @@ export default function OwnerReports({ onLogout, onNavigate, user }: OwnerReport
             <p id="owner-export-note" className="w-full text-[11px] text-[#737373]">Filters and PDF export are not available in this read-only report view.</p>
           </section>
 
-          <article className="mt-6 overflow-hidden rounded-[4px] border border-[#e2e8f0] bg-white px-5 py-10 shadow-[0_4px_16px_rgba(0,0,0,0.06)] sm:px-10 md:px-12">
+          <article className="owner-report-preview">
             <header className="border-b border-[#eeeeee] pb-7">
               <p className="text-[13px] font-semibold tracking-[0.09em] text-[#f54a00]">TMJ MANPOWER SERVICES</p>
               <h2 className="mt-2 text-[25px] font-medium tracking-[-0.02em]">Executive Operations Report</h2>
@@ -68,7 +68,7 @@ export default function OwnerReports({ onLogout, onNavigate, user }: OwnerReport
                 <h3 id="owner-executive-summary" className="text-[18px] font-medium">Executive Summary</h3>
                 {isError && <p role="alert" className="text-[12px] text-[#b42318]">Analytics could not be loaded.</p>}
               </div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="owner-report-summary-grid">
                 {[
                   ['Active Workers', analytics ? String(analytics.active_workers) : isLoading ? '…' : '—'],
                   ['Active Factories', analytics ? String(analytics.total_active_factories) : isLoading ? '…' : '—'],

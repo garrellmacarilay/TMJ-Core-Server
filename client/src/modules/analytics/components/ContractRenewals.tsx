@@ -35,12 +35,12 @@ export default function ContractRenewals({ user, onLogout, onNavigate }: Contrac
   })
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#f5f5f5] font-sans text-[#0d0d0d] md:flex-row">
+    <div className="owner-portal owner-renewals">
       <OwnerSidebar activePage="Dashboard" onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
-      <main className="min-w-0 flex-1 px-4 pb-12 pt-7 sm:px-8 md:px-10 md:pt-10">
-        <div className="mx-auto max-w-[1120px]">
-          <header className="flex items-center gap-3">
+      <main className="owner-main">
+        <div className="owner-inner">
+          <header className="owner-renewals__header">
             <button
               type="button"
               onClick={() => onNavigate('Dashboard')}
@@ -55,7 +55,7 @@ export default function ContractRenewals({ user, onLogout, onNavigate }: Contrac
             </div>
           </header>
 
-          <section aria-labelledby="contract-renewals-heading" className="mt-6 overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+          <section aria-labelledby="contract-renewals-heading" className="owner-renewals__table-card">
             {isError ? (
               <div role="alert" className="flex min-h-48 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
                 <p className="text-sm font-medium text-[#b42318]">Contract renewals could not be loaded.</p>
