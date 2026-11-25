@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useWorkerDashboard, useMarkNotificationRead } from '../hooks/useWorkerDashboard'
+import type { EmployeeRequirement } from '../types'
 import Modal from '@/shared/components/Modal'
 import './WorkerDashboardView.css'
 
@@ -26,6 +27,7 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
   const markRead = useMarkNotificationRead()
   const [collapsed, setCollapsed] = useState(false)
   const [activePanel, setActivePanel] = useState<'dashboard' | 'contract' | 'profile' | 'notifications'>('dashboard')
+  const [selectedRequirement, setSelectedRequirement] = useState<EmployeeRequirement | null>(null)
 
   const displayName = user.email?.endsWith('@tmj-demo.com')
     ? user.email.split('@')[0]
@@ -195,7 +197,7 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
                           <tr key={requirement.id}>
                             <th scope="row"><span>{requirement.requirement_name}</span>{note && <small>{note}</small>}</th>
                             <td><span className={`worker-portal__status-pill ${done ? 'is-done' : failed ? 'is-failed' : 'is-pending'}`}><img src={`${assetRoot}/${done ? 'done.svg' : failed ? 'failed.svg' : 'partial.svg'}`} alt="" />{done ? 'Done' : failed ? 'Failed' : requirement.status}</span></td>
-                            <td><button type="button" className="worker-portal__view-button" disabled title="Document preview is not available from the current worker API">View</button></td>
+                            <td><button type="button" className="worker-portal__view-button" onClick={() => setSelectedRequirement(requirement)}>View</button></td>
                           </tr>
                         )
                       })}
@@ -270,6 +272,20 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
               </ul>
             )}
           </section>
+        </Modal>
+
+        <Modal open={selectedRequirement !== null} onClose={() => setSelectedRequirement(null)} title={selectedRequirement?.requirement_name || 'Document'} description="Current requirement details from your worker record." className="max-w-[560px] rounded-[16px]">
+          {selectedRequirement && (
+            <section className="worker-portal__detail-panel" aria-label="Document details">
+              <dl>
+                <div><dt>Status</dt><dd>{selectedRequirement.status}</dd></div>
+                <div><dt>Category</dt><dd>{selectedRequirement.category || 'Not categorized'}</dd></div>
+                <div><dt>Issue date</dt><dd>{selectedRequirement.issue_date ? new Date(selectedRequirement.issue_date).toLocaleDateString() : 'Not provided'}</dd></div>
+                <div><dt>Expiration date</dt><dd>{selectedRequirement.expiration_date ? new Date(selectedRequirement.expiration_date).toLocaleDateString() : 'Not provided'}</dd></div>
+                <div><dt>Remarks</dt><dd>{selectedRequirement.remarks || 'No remarks'}</dd></div>
+              </dl>
+            </section>
+          )}
         </Modal>
       </main>
     </div>
