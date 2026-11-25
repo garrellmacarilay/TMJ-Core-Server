@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import { useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
@@ -31,6 +31,7 @@ interface ManagerDashboardProps {
 export default function ManagerDashboard({ onLogout, onNavigate, user }: ManagerDashboardProps) {
   const [collapsed, setCollapsed] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const notificationsTrigger = useRef<HTMLButtonElement>(null)
   const { data: analytics, isError, isLoading } = useAnalyticsDashboard()
   const displayName = user.email?.endsWith('@tmj-demo.com')
     ? user.email.split('@')[0]
@@ -111,7 +112,7 @@ export default function ManagerDashboard({ onLogout, onNavigate, user }: Manager
       <main className="manager-dashboard__main">
         <div className="manager-dashboard__content">
           <div className="manager-dashboard__utility">
-            <button type="button" aria-label="View notifications" aria-haspopup="dialog" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(true)}>
+            <button ref={notificationsTrigger} type="button" aria-label="View notifications" aria-haspopup="dialog" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? 'owner-notifications-modal' : undefined} onClick={() => setNotificationsOpen((open) => !open)}>
               <img src={`${assetRoot}/bell.svg`} alt="" />
             </button>
           </div>
@@ -221,7 +222,7 @@ export default function ManagerDashboard({ onLogout, onNavigate, user }: Manager
           </div>
         </div>
       </main>
-      {notificationsOpen && <OwnerNotificationsModal onClose={() => setNotificationsOpen(false)} />}
+      {notificationsOpen && <OwnerNotificationsModal anchorRef={notificationsTrigger} onClose={() => setNotificationsOpen(false)} />}
     </div>
   )
 }

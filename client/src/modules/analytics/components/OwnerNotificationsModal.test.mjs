@@ -6,6 +6,8 @@ const source = readFileSync(new URL('./OwnerNotificationsModal.tsx', import.meta
 const styles = readFileSync(new URL('./OwnerPortal.css', import.meta.url), 'utf8')
 const dashboard = readFileSync(new URL('./OwnerDashboard.tsx', import.meta.url), 'utf8')
 const reports = readFileSync(new URL('./OwnerReports.tsx', import.meta.url), 'utf8')
+const managerDashboard = readFileSync(new URL('./ManagerDashboard.tsx', import.meta.url), 'utf8')
+const staffDashboard = readFileSync(new URL('./Dashboard.tsx', import.meta.url), 'utf8')
 
 test('notification popover follows accessible anchored-dialog behavior', () => {
   assert.match(source, /role="dialog"/)
@@ -39,11 +41,12 @@ test('notification modal uses exact local assets and visual dimensions', () => {
   assert.match(styles, /\.owner-notifications__avatar[^}]*width: 40px/s)
 })
 
-test('Agency Owner notification bells open the modal', () => {
-  for (const ownerView of [dashboard, reports]) {
-    assert.match(ownerView, /aria-haspopup="dialog"/)
-    assert.match(ownerView, /aria-expanded=\{notificationsOpen\}/)
-    assert.match(ownerView, /owner-notifications-modal/)
-    assert.match(ownerView, /<OwnerNotificationsModal/)
+test('authenticated administrative role bells anchor the shared popover', () => {
+  for (const roleView of [dashboard, reports, managerDashboard, staffDashboard]) {
+    assert.match(roleView, /ref=\{notificationsTrigger\}/)
+    assert.match(roleView, /aria-haspopup="dialog"/)
+    assert.match(roleView, /aria-expanded=\{notificationsOpen\}/)
+    assert.match(roleView, /owner-notifications-modal/)
+    assert.match(roleView, /<OwnerNotificationsModal[\s\S]*?anchorRef=\{notificationsTrigger\}/)
   }
 })

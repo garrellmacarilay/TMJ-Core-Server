@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
 import ProfileMenu from '@/shared/components/ProfileMenu'
@@ -24,6 +24,7 @@ interface OwnerReportsProps {
 /** Shared read-only executive report; Owner styling follows Figma node 10:3361. */
 export default function OwnerReports({ onLogout, onNavigate, role = 'Owner', user }: OwnerReportsProps) {
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const notificationsTrigger = useRef<HTMLButtonElement>(null)
   const { data: analytics, isLoading, isError } = useAnalyticsDashboard()
   const clients = analytics?.client_drilldown ?? []
   const generatedOn = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
@@ -68,12 +69,13 @@ export default function OwnerReports({ onLogout, onNavigate, role = 'Owner', use
         <div className="owner-inner">
           <div className="owner-topbar">
             <button
+              ref={notificationsTrigger}
               type="button"
               aria-label="View notifications"
               aria-haspopup="dialog"
               aria-expanded={notificationsOpen}
               aria-controls={notificationsOpen ? 'owner-notifications-modal' : undefined}
-              onClick={() => setNotificationsOpen(true)}
+              onClick={() => setNotificationsOpen((open) => !open)}
               className="flex h-8 w-8 items-center justify-center"
             >
               <img src={`${assetRoot}/bell.svg`} alt="" className="h-[22px] w-[22px] object-contain" />
@@ -172,7 +174,7 @@ export default function OwnerReports({ onLogout, onNavigate, role = 'Owner', use
           </article>
         </div>
       </main>
-      {notificationsOpen && <OwnerNotificationsModal onClose={() => setNotificationsOpen(false)} />}
+      {notificationsOpen && <OwnerNotificationsModal anchorRef={notificationsTrigger} onClose={() => setNotificationsOpen(false)} />}
     </div>
   )
 }
