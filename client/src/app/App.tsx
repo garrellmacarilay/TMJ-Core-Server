@@ -12,6 +12,7 @@ import UserAccounts from '@/modules/auth/components/UserAccounts'
 import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
 import ContractRenewals from '@/modules/analytics/components/ContractRenewals'
+import ManagerDashboard from '@/modules/analytics/components/ManagerDashboard'
 import OwnerAccount from '@/modules/analytics/components/OwnerAccount'
 import OwnerDashboard from '@/modules/analytics/components/OwnerDashboard'
 import OwnerReports from '@/modules/analytics/components/OwnerReports'
@@ -282,6 +283,12 @@ export default function App() {
               user={session.user}
               onLogout={handleLogout}
               onNavigate={(page) => setView(page === 'Reports' ? 'owner-reports' : page === 'Account' ? 'owner-account' : pageToView(page))}
+            />
+          ) : role === 'HR Manager' ? (
+            <ManagerDashboard
+              user={session.user}
+              onLogout={handleLogout}
+              onNavigate={(page) => setView(pageToView(page))}
             />
           ) : (
             <Dashboard

@@ -4,6 +4,7 @@ import test from 'node:test'
 
 const source = readFileSync(new URL('./ManagerDashboard.tsx', import.meta.url), 'utf8')
 const styles = readFileSync(new URL('./ManagerDashboard.css', import.meta.url), 'utf8')
+const app = readFileSync(new URL('../../../app/App.tsx', import.meta.url), 'utf8')
 
 test('manager dashboard matches the approved Admin navigation boundary', () => {
   for (const label of ['Dashboard', 'Application Review', 'User Accounts', 'Reports']) {
@@ -33,4 +34,10 @@ test('manager dashboard uses local Figma assets and responsive dimensions', () =
   assert.match(styles, /\.manager-dashboard__content[^}]*max-width: 1104px/s)
   assert.match(styles, /grid-template-columns: minmax\(0, 1fr\) 360px/)
   assert.match(styles, /@media \(max-width: 767px\)/)
+})
+
+test('only HR Manager is routed to the manager presentation', () => {
+  assert.match(app, /role === 'HR Manager' \? \([\s\S]*?<ManagerDashboard/)
+  assert.match(app, /<Dashboard[\s\S]*?role=\{role!\}/)
+  assert.match(app, /role === 'Owner' \? \([\s\S]*?<OwnerDashboard/)
 })
