@@ -27,13 +27,13 @@ test('owner account shows authenticated data without inventing persistence', () 
 test('owner account uses accessible labels and responsive portal styles', () => {
   assert.match(source, /htmlFor=\{field\.id\}/)
   assert.match(source, /aria-describedby="owner-account-readonly-note"/)
-  assert.match(source, /aria-label="Back to Agency Owner dashboard"/)
+  assert.match(source, /aria-label=\{`Back to \$\{roleLabel\} dashboard`\}/)
   assert.match(styles, /\.owner-account__fields/)
   assert.match(styles, /\.owner-account__back:focus-visible/)
 })
 
-test('owner account is guarded and routed for Agency Owners', () => {
-  assert.match(app, /view === 'owner-account'/)
-  assert.match(app, /role === 'Owner'[\s\S]*?<OwnerAccount/)
-  assert.match(app, /page === 'Account' \? 'owner-account'/)
+test('account page is guarded and routed for authenticated non-Applicant roles', () => {
+  assert.match(app, /case 'My Account':\s*return 'my-account'/)
+  assert.match(app, /if \(view === 'my-account'\)[\s\S]*?return isHrRole \|\| isEmployee[\s\S]*?<OwnerAccount/)
+  assert.match(app, /role=\{role as 'Employee' \| 'HR Manager' \| 'HR Staff' \| 'Owner'\}/)
 })
