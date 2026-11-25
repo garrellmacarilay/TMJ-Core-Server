@@ -16,8 +16,8 @@ const coeController = new CoeController()
 workerRouter.use(authenticate)
 
 // Worker self-service routes (Employee role).
-workerRouter.get('/dashboard', controller.getDashboard)
-workerRouter.patch('/notifications/:id/read', controller.markNotificationRead)
+workerRouter.get('/dashboard', requireRole('Employee'), controller.getDashboard)
+workerRouter.patch('/notifications/:id/read', requireRole('Employee'), controller.markNotificationRead)
 
 // HR Staff / HR Manager / Owner: Deployment Records CRUD (US-3.1).
 // Protected by `requireRole` so only HR operational roles can read or mutate

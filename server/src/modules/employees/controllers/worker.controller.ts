@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { WorkerService } from '../services/worker.service'
 import { AuthenticatedRequest, sendSuccess, sendError } from '../../../shared/utils/http'
-import { supabase } from '../../../config/supabase'
 
 export class WorkerController {
   private workerService = new WorkerService()
@@ -18,24 +17,6 @@ export class WorkerController {
 
       if (!userId || !accessToken) {
         sendError(res, 'Authentication required.', 401)
-        return
-      }
-
-      // Verify the user has the 'Employee' role
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('role_id, roles(name)')
-        .eq('id', userId)
-        .single()
-
-      if (profileError || !profile) {
-        sendError(res, 'Profile not found.', 404)
-        return
-      }
-
-      const roleName = (profile as any).roles?.name
-      if (roleName !== 'Employee') {
-        sendError(res, 'Access denied. Employee role required.', 403)
         return
       }
 
@@ -61,18 +42,6 @@ export class WorkerController {
 
       if (!userId || !accessToken) {
         sendError(res, 'Authentication required.', 401)
-        return
-      }
-
-      // Verify Employee role
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('roles(name)')
-        .eq('id', userId)
-        .single()
-
-      if (profileError || (profile as any)?.roles?.name !== 'Employee') {
-        sendError(res, 'Access denied. Employee role required.', 403)
         return
       }
 
