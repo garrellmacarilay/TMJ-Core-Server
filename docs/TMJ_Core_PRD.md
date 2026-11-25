@@ -82,6 +82,8 @@ Global authenticated views, excluding Applicant:
 | Profile Menu | M | Deployed Worker, HR Staff, HR Manager/Admin, Agency Owner |
 | My Account | P | Deployed Worker, HR Staff, HR Manager/Admin, Agency Owner |
 
+The Notifications view for every authenticated non-Applicant role follows Figma node `10:2873` as a compact popover rather than a centered full-screen modal. The popover is right-aligned eight pixels below the active notification bell, is 420px wide with a responsive viewport fallback and a 480px maximum height, and retains the Figma title, Mark all as read action, All/Compliance/Documents/Dispatch filters, avatars, status badges, unread state, and scrollable notification list. Deployed Worker notifications continue to use the authenticated worker feed and existing read mutation. The Applicant experience remains excluded under the approved global-view catalog.
+
 The Profile Menu for every authenticated non-Applicant role follows Figma node `10:4812`. It displays the authenticated user's name and email with the approved profile illustration, provides an **Account** action that opens that role's My Account page, and provides a **Log out** action that uses the existing authenticated sign-out flow. The Applicant experience remains excluded from this shared portal menu.
 
 | Role | Owned pages and child views |
