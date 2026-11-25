@@ -82,6 +82,8 @@ Global authenticated views, excluding Applicant:
 | Profile Menu | M | Deployed Worker, HR Staff, HR Manager/Admin, Agency Owner |
 | My Account | P | Deployed Worker, HR Staff, HR Manager/Admin, Agency Owner |
 
+The Profile Menu for every authenticated non-Applicant role follows Figma node `10:4812`. It displays the authenticated user's name and email with the approved profile illustration, provides an **Account** action that opens that role's My Account page, and provides a **Log out** action that uses the existing authenticated sign-out flow. The Applicant experience remains excluded from this shared portal menu.
+
 | Role | Owned pages and child views |
 |---|---|
 | Agency Owner | Dashboard (P) → Contract Renewals (P); Reports (P) |
