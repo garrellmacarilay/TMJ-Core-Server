@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useWorkerDashboard, useMarkNotificationRead } from '../hooks/useWorkerDashboard'
+import Modal from '@/shared/components/Modal'
 import './WorkerDashboardView.css'
 
 const assetRoot = '/images/worker-portal'
@@ -157,7 +158,7 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
           </div>
         </header>
 
-        {activePanel === 'dashboard' && (
+        {(activePanel === 'dashboard' || activePanel === 'notifications') && (
           <>
             <section className="worker-portal__stats" aria-label="Worker summary">
               {stats.map((stat) => (
@@ -257,9 +258,8 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
           </section>
         )}
 
-        {activePanel === 'notifications' && (
-          <section className="worker-portal__card worker-portal__detail-panel" aria-labelledby="worker-notifications-heading">
-            <div className="worker-portal__panel-heading"><h2 id="worker-notifications-heading">Notifications</h2><button type="button" onClick={() => setActivePanel('dashboard')}>Back to dashboard</button></div>
+        <Modal open={activePanel === 'notifications'} onClose={() => setActivePanel('dashboard')} title="Notifications" className="max-w-[680px] rounded-[16px]">
+          <section aria-label="Worker notifications">
             {notifications.length === 0 ? <p className="worker-portal__empty">No notifications found.</p> : (
               <ul className="worker-portal__notifications">
                 {notifications.map((notification) => (
@@ -271,7 +271,7 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
               </ul>
             )}
           </section>
-        )}
+        </Modal>
       </main>
     </div>
   )
