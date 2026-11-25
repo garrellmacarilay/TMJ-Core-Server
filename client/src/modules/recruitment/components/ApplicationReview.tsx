@@ -19,7 +19,6 @@ import type {
 import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
 import { useRole } from '@/modules/auth/hooks/useRole'
-import { ADMIN_NAVIGATION } from '@/shared/navigation/adminNavigation'
 import {
   SYNTHETIC_APPLICATION,
   SYNTHETIC_APPLICATION_DETAIL,
@@ -28,8 +27,6 @@ import {
 
 const applicantsAssets = '/images/applicants-6583/'
 const applicantReviewAssets = '/images/applicant-review-6636/'
-const staffAssets = '/images/staff/'
-const ownerAssets = '/images/owner/'
 const applicantAvatars = [
   `${applicantsAssets}applicant-michael.png`,
   `${applicantsAssets}applicant-grace.png`,
@@ -185,21 +182,11 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
     }
   }
 
-  const sidebarItems = userRole === 'HR Staff'
-    ? [
-        ['Dashboard', 'Dashboard', `${applicantsAssets}dashboard.svg`],
-        ['Records', 'Deployment Records', `${applicantsAssets}records.svg`],
-        ['Applicants', 'Application Review', `${applicantsAssets}applicants.svg`],
-      ]
-    : userRole === 'HR Manager'
-      ? ADMIN_NAVIGATION.map(([label, icon]) => [label, label, icon])
-      : [
-          ['Dashboard', 'Dashboard', `${staffAssets}dashboard.svg`],
-          ['Application Review', 'Application Review', `${staffAssets}application-review.svg`],
-          ['Deployment Records', 'Deployment Records', `${staffAssets}deployment.svg`],
-          ['User Accounts', 'User Accounts', `${staffAssets}master-lists.svg`],
-          ['Reports', 'Reports', `${ownerAssets}639e1.svg`],
-        ]
+  const sidebarItems = [
+    ['Dashboard', 'Dashboard', `${applicantsAssets}dashboard.svg`],
+    ['Records', 'Deployment Records', `${applicantsAssets}records.svg`],
+    ['Applicants', 'Application Review', `${applicantsAssets}applicants.svg`],
+  ]
 
   const sidebarNav = (
     <aside id="application-sidebar" className={`${collapsed ? 'w-16 md:w-20' : 'w-16 md:w-[240px]'} sticky top-0 z-10 flex h-dvh shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-2 py-6 transition-[width] duration-200 md:px-4`}>
@@ -207,7 +194,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
         <img src={`${applicantsAssets}logo.png`} width="36" height="36" alt="TMJ Manpower" className="shrink-0 object-contain" />
         {!collapsed && <span className="hidden whitespace-nowrap text-sm font-medium md:block">TMJ Manpower</span>}
       </div>
-      <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto" aria-label={userRole === 'HR Manager' ? 'Admin navigation' : 'Staff navigation'}>
+      <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto" aria-label="Staff navigation">
         {sidebarItems.map(([label, target, icon]) => (
           <button
             key={label}

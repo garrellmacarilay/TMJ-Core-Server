@@ -15,6 +15,7 @@ import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
 import IdCardPreviewModal from '@/modules/employees/components/IdCardPreviewModal'
 import CoePreviewModal from '@/modules/employees/components/CoePreviewModal'
+import ProfileMenu from '@/shared/components/ProfileMenu'
 
 const logoImage = 'https://www.figma.com/api/mcp/asset/1f77b323-20f9-4221-bc21-b5e02b7b90cf.png'
 const profileImage = 'https://www.figma.com/api/mcp/asset/1ad393ed-8ca8-4a2e-b0f4-56d2188f589e.png'
@@ -90,6 +91,19 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
   const { data: userRole } = useRole()
+  const portalRole = userRole === 'HR Manager' ? 'HR Manager' : 'HR Staff'
+  const navigation = portalRole === 'HR Manager'
+    ? [
+        ['Dashboard', dashboardIcon],
+        ['Deployment Records', deploymentIcon],
+        ['User Accounts', accountsIcon],
+        ['Reports', reportsIcon],
+      ]
+    : [
+        ['Dashboard', dashboardIcon],
+        ['Records', deploymentIcon],
+        ['Applicants', accountsIcon],
+      ]
   const displayName = user.user_metadata?.full_name || 'Carlo Ramirez'
 
   const {
@@ -148,7 +162,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
         onLogout={onLogout}
         onNavigate={onNavigate}
         user={user}
-        userRole={userRole || 'HR Manager'}
+        userRole={portalRole}
         collapsed={collapsed}
         setCollapsed={setCollapsed}
       />
@@ -163,18 +177,12 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
           {!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
         </div>
         <nav className="flex flex-col gap-1" aria-label="Main navigation">
-          {[
-            ['Dashboard', dashboardIcon],
-            ['Deployment Records', deploymentIcon],
-            ['Master Lists', accountsIcon],
-            ['User Accounts', accountsIcon],
-            ['Reports', reportsIcon]
-          ].map(([label, icon], idx) => (
+          {navigation.map(([label, icon], idx) => (
             <button
               key={`${label}-${idx}`}
               type="button"
               onClick={() => onNavigate(label)}
-              className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
+              className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' || label === 'Records' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
             >
               <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
               {!collapsed && <span className="whitespace-nowrap text-sm font-medium">{label}</span>}
@@ -182,15 +190,15 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
           ))}
         </nav>
         <div className="flex-1" />
-        <button type="button" onClick={onLogout} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
+        <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
           <img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />
           {!collapsed && (
             <span className="flex flex-col whitespace-nowrap">
               <strong className="text-[13px] font-medium">{displayName}</strong>
-              <span className="text-[11px] text-[#525252]">{userRole || 'HR Manager'}</span>
+              <span className="text-[11px] text-[#525252]">{portalRole}</span>
             </span>
           )}
-        </button>
+        </ProfileMenu>
         <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
           <img src={collapseIcon} alt="" className={`h-3.5 w-3.5 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
         </button>
@@ -588,6 +596,9 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
   setCollapsed: (v: boolean) => void
 }) {
   const [statusFilter, setStatusFilter] = useState('')
+  const navigation = userRole === 'HR Manager'
+    ? [['Dashboard', dashboardIcon], ['Deployment Records', deploymentIcon], ['User Accounts', accountsIcon], ['Reports', reportsIcon]]
+    : [['Dashboard', dashboardIcon], ['Records', deploymentIcon], ['Applicants', accountsIcon]]
   const [showIdCardModal, setShowIdCardModal] = useState(false)
   const [showCoeModal, setShowCoeModal] = useState(false)
   const updateReqMutation = useUpdateHrRequirement()
@@ -613,18 +624,18 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
           {!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
         </div>
         <nav className="flex flex-col gap-1" aria-label="Main navigation">
-          {[['Dashboard', dashboardIcon], ['Deployment Records', deploymentIcon], ['Master Lists', accountsIcon], ['User Accounts', accountsIcon], ['Reports', reportsIcon]].map(([label, icon], idx) => (
-            <button key={`${label}-${idx}`} type="button" onClick={() => onNavigate(label)} className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}>
+          {navigation.map(([label, icon], idx) => (
+            <button key={`${label}-${idx}`} type="button" onClick={() => onNavigate(label)} className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' || label === 'Records' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}>
               <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
               {!collapsed && <span className="whitespace-nowrap text-sm font-medium">{label}</span>}
             </button>
           ))}
         </nav>
         <div className="flex-1" />
-        <button type="button" onClick={onLogout} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
+        <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
           <img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />
           {!collapsed && <span className="flex flex-col whitespace-nowrap"><strong className="text-[13px] font-medium">{user.user_metadata?.full_name}</strong><span className="text-[11px] text-[#525252]">{userRole}</span></span>}
-        </button>
+        </ProfileMenu>
         <button type="button" onClick={() => setCollapsed(!collapsed)} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
           <img src={collapseIcon} alt="" className={`h-3.5 w-3.5 ${collapsed ? 'rotate-180' : ''}`} />
         </button>
@@ -696,22 +707,16 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
                   <div><span className="text-xs text-[#525252] block">Status</span><StatusPill type="deployment" value={record.employment_status} /></div>
                   <div><span className="text-xs text-[#525252] block">Position</span><strong>{record.position}</strong></div>
                 </div>
-                {/* US-3.5: Trainee / Regular ID generation with live preview. */}
-                <button
-                  type="button"
-                  onClick={() => setShowIdCardModal(true)}
-                  className="mt-4 h-10 w-full rounded-lg border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0d0d0d] hover:bg-[#f8f8f8]"
-                >
-                  Generate {record.employment_status} ID
-                </button>
-                {/* US-3.6: Certificate of Employment generation */}
-                <button
-                  type="button"
-                  onClick={() => setShowCoeModal(true)}
-                  className="mt-2 h-10 w-full rounded-lg border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0d0d0d] hover:bg-[#f8f8f8]"
-                >
-                  Generate Certificate of Employment
-                </button>
+                {userRole === 'HR Staff' && (
+                  <>
+                    <button type="button" onClick={() => setShowIdCardModal(true)} className="mt-4 h-10 w-full rounded-lg border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0d0d0d] hover:bg-[#f8f8f8]">
+                      Generate {record.employment_status} ID
+                    </button>
+                    <button type="button" onClick={() => setShowCoeModal(true)} className="mt-2 h-10 w-full rounded-lg border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#0d0d0d] hover:bg-[#f8f8f8]">
+                      Generate Certificate of Employment
+                    </button>
+                  </>
+                )}
               </section>
 
               <section className="rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
@@ -731,16 +736,12 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
         </div>
       </main>
 
-      <IdCardPreviewModal
-        open={showIdCardModal}
-        employeeId={record.employee_id}
-        onClose={() => setShowIdCardModal(false)}
-      />
-      <CoePreviewModal
-        open={showCoeModal}
-        employeeId={record.employee_id}
-        onClose={() => setShowCoeModal(false)}
-      />
+      {userRole === 'HR Staff' && (
+        <>
+          <IdCardPreviewModal open={showIdCardModal} employeeId={record.employee_id} onClose={() => setShowIdCardModal(false)} />
+          <CoePreviewModal open={showCoeModal} employeeId={record.employee_id} onClose={() => setShowCoeModal(false)} />
+        </>
+      )}
     </div>
   )
 }

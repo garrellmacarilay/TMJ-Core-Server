@@ -296,7 +296,7 @@ export default function App() {
     // Deployed Worker Dashboard (Employee role) - shows compliance checklist, deployment, and profile
     if (isEmployee) {
       return view === 'landing'
-        ? <WorkerDashboardView user={session.user} onLogout={handleLogout} />
+        ? <WorkerDashboardView user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
         : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 

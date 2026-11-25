@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useHrRecords } from '@/modules/employees/hooks/useHrRecords'
 import AlertBanner from '@/shared/components/AlertBanner'
+import ProfileMenu from '@/shared/components/ProfileMenu'
 import './ArchivedWorkers.css'
 
 const assets = '/images/archived-workers-4041'
@@ -59,11 +60,7 @@ export default function ArchivedWorkers({ user, onLogout, onNavigate }: Archived
         </nav>
 
         <div className="flex-1" />
-        <button
-          type="button"
-          onClick={onLogout}
-          className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
-        >
+        <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]">
           <img src={`${assets}/profile.png`} alt="" className="h-8 w-8 shrink-0 object-contain" />
           {!collapsed && (
             <span className="archived-workers-profile-label flex-col whitespace-nowrap">
@@ -71,7 +68,7 @@ export default function ArchivedWorkers({ user, onLogout, onNavigate }: Archived
               <span className="text-[11px] text-[#525252]">HR Manager</span>
             </span>
           )}
-        </button>
+        </ProfileMenu>
         <button
           type="button"
           onClick={() => setCollapsed((current) => !current)}

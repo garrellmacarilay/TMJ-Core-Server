@@ -12,6 +12,7 @@ import {
 import type { ManagedUserAccount } from '@/modules/auth/api/userAccounts.api'
 import { useRole } from '@/employees/hooks/useRole'
 import AlertBanner from '@/shared/components/AlertBanner'
+import ProfileMenu from '@/shared/components/ProfileMenu'
 
 /**
  * US-4.6: Manage User Accounts & Roles — create, edit, deactivate/reactivate,
@@ -20,7 +21,7 @@ import AlertBanner from '@/shared/components/AlertBanner'
  *
  * RBAC notes:
  *  - The server restricts list/create/edit/deactivate/reactivate/delete to
- *    HR Manager / Owner; HR Staff accounts receive 403 and this view shows
+ *    HR Manager/Admin; HR Staff and Owner accounts receive 403 and this view shows
  *    the restriction notice instead of the table.
  *  - Self-deactivation and self-deletion are blocked server-side so the
  *    acting manager can never lock themselves out mid-session.
@@ -36,7 +37,6 @@ const accountsIcon = 'https://www.figma.com/api/mcp/asset/cd2b7b85-913e-4988-a84
 const reportsIcon = 'https://www.figma.com/api/mcp/asset/1a43bf49-7463-4d52-9b5d-0a1da533da39.svg'
 const collapseIcon = 'https://www.figma.com/api/mcp/asset/ec83a469-15c8-4c9d-92f6-2317c9e3bf9f.svg'
 const searchIcon = 'https://www.figma.com/api/mcp/asset/631e9b41-ec7d-462e-bccb-97909efe001e.svg'
-const fileIcon = 'https://www.figma.com/api/mcp/asset/689f7175-0dc8-4c7f-8bed-2744c8e77ba6.svg'
 
 const STATUS_STYLES: Record<string, string> = {
   Active: 'bg-emerald-50 text-emerald-700',
@@ -277,9 +277,7 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
       <nav className="flex flex-col gap-1" aria-label="Main navigation">
         {[
           ['Dashboard', dashboardIcon],
-          ['Application Review', fileIcon],
           ['Deployment Records', deploymentIcon],
-          ['Master Lists', accountsIcon],
           ['User Accounts', accountsIcon],
           ['Reports', reportsIcon],
         ].map(([label, icon], idx) => (
@@ -295,7 +293,7 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
         ))}
       </nav>
       <div className="flex-1" />
-      <button type="button" onClick={onLogout} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
+      <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
         <img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />
         {!collapsed && (
           <span className="flex flex-col whitespace-nowrap">
@@ -303,14 +301,14 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
             <span className="text-[11px] text-[#525252]">{userRole || 'HR Manager'}</span>
           </span>
         )}
-      </button>
+      </ProfileMenu>
       <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
         <img src={collapseIcon} alt="" className={`h-3.5 w-3.5 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
       </button>
     </aside>
   )
 
-  const isHrManagerOrOwner = userRole === 'HR Manager' || userRole === 'Owner'
+  const isHrManager = userRole === 'HR Manager'
 
   return (
     <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
@@ -323,7 +321,7 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
               <h1 className="text-[26px] font-medium">User Accounts</h1>
               <p className="mt-1 text-sm text-[#525252]">Manage system access and role-based permissions</p>
             </div>
-            {isHrManagerOrOwner && (
+            {isHrManager && (
               <button
                 type="button"
                 onClick={openCreate}
@@ -335,7 +333,7 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
             )}
           </header>
 
-          {!isHrManagerOrOwner && (
+          {!isHrManager && (
             <div className="mt-4">
               <AlertBanner
                 variant="error"

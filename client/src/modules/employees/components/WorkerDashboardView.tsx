@@ -16,10 +16,11 @@ const documentCategories = [
 interface WorkerDashboardViewProps {
   user: User
   onLogout: () => void
+  onNavigate: (page: string) => void
 }
 
 /** Deployed Worker self-service presentation reconstructed from Figma 10:2354. */
-export default function WorkerDashboardView({ user, onLogout }: WorkerDashboardViewProps) {
+export default function WorkerDashboardView({ user, onLogout, onNavigate }: WorkerDashboardViewProps) {
   const { data, isLoading, error } = useWorkerDashboard()
   const markRead = useMarkNotificationRead()
   const [collapsed, setCollapsed] = useState(false)
@@ -119,7 +120,7 @@ export default function WorkerDashboardView({ user, onLogout }: WorkerDashboardV
             {!collapsed && <img src={`${assetRoot}/menu-chevron.svg`} alt="" />}
           </summary>
           <div>
-            <button type="button" onClick={() => setActivePanel('profile')}>My profile</button>
+            <button type="button" onClick={() => onNavigate('My Account')}>Account</button>
             <button type="button" onClick={onLogout}>Sign out</button>
           </div>
         </details>

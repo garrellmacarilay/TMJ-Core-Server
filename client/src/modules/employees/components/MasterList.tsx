@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useEmployeeMaster, useClientMaster, useHrReference } from '@/modules/employees/hooks/useHrRecords'
 import { useRole } from '@/employees/hooks/useRole'
+import ProfileMenu from '@/shared/components/ProfileMenu'
 import type { EmployeeMasterRow, ClientMasterRow, EmployeeSortColumn, ClientSortColumn } from '@/modules/employees/api/hr.api'
 import AlertBanner from '@/shared/components/AlertBanner'
 import { downloadCsv } from '@/shared/utils/exportCsv'
@@ -22,10 +23,8 @@ const profileImage = 'https://www.figma.com/api/mcp/asset/32ab9829-6847-45c0-abd
 const dashboardIcon = 'https://www.figma.com/api/mcp/asset/6c08ff89-fc9d-4c3c-bc45-0b39ff94bdd8.svg'
 const deploymentIcon = 'https://www.figma.com/api/mcp/asset/10a1ce3d-6e66-4e3e-b2ba-4430428ad280.svg'
 const accountsIcon = 'https://www.figma.com/api/mcp/asset/cd2b7b85-913e-4988-a84c-4edcef18f148.svg'
-const reportsIcon = 'https://www.figma.com/api/mcp/asset/1a43bf49-7463-4d52-9b5d-0a1da533da39.svg'
 const collapseIcon = 'https://www.figma.com/api/mcp/asset/ec83a469-15c8-4c9d-92f6-2317c9e3bf9f.svg'
 const searchIcon = 'https://www.figma.com/api/mcp/asset/631e9b41-ec7d-462e-bccb-97909efe001e.svg'
-const fileIcon = 'https://www.figma.com/api/mcp/asset/689f7175-0dc8-4c7f-8bed-2744c8e77ba6.svg'
 
 type MasterTab = 'employees' | 'companies'
 type SortDirection = 'asc' | 'desc'
@@ -203,17 +202,14 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
       <nav className="flex flex-col gap-1" aria-label="Main navigation">
         {[
           ['Dashboard', dashboardIcon],
-          ['Application Review', fileIcon],
-          ['Deployment Records', deploymentIcon],
-          ['Master Lists', accountsIcon],
-          ['User Accounts', accountsIcon],
-          ['Reports', reportsIcon],
+          ['Records', deploymentIcon],
+          ['Applicants', accountsIcon],
         ].map(([label, icon], idx) => (
           <button
             key={`${label}-${idx}`}
             type="button"
             onClick={() => onNavigate(label)}
-            className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Master Lists' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
+            className="flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left text-black hover:bg-[#f8f8f8]"
           >
             <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
             {!collapsed && <span className="whitespace-nowrap text-sm font-medium">{label}</span>}
@@ -221,7 +217,7 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
         ))}
       </nav>
       <div className="flex-1" />
-      <button type="button" onClick={onLogout} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
+      <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
         <img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />
         {!collapsed && (
           <span className="flex flex-col whitespace-nowrap">
@@ -229,7 +225,7 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
             <span className="text-[11px] text-[#525252]">{userRole || 'HR Staff'}</span>
           </span>
         )}
-      </button>
+      </ProfileMenu>
       <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
         <img src={collapseIcon} alt="" className={`h-3.5 w-3.5 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
       </button>
