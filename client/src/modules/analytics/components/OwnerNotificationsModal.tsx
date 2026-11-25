@@ -81,7 +81,7 @@ export default function OwnerNotificationsModal({ anchorRef, items = defaultNoti
   const dialogRef = useRef<HTMLElement>(null)
   const [activeCategory, setActiveCategory] = useState<NotificationCategory>('All')
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set())
-  const [position, setPosition] = useState({ left: 8, maxHeight: 520, top: 72 })
+  const [position, setPosition] = useState({ left: 8, maxHeight: 480, top: 72 })
   const tabs = categories.map((category) => ({
     category,
     count: category === 'All' ? items.length : items.filter((notification) => notification.category === category).length,
@@ -99,7 +99,7 @@ export default function OwnerNotificationsModal({ anchorRef, items = defaultNoti
       const top = (rect?.bottom ?? 64) + 8
       setPosition({
         left: Math.max(8, Math.min((rect?.right ?? window.innerWidth - 8) - width, window.innerWidth - width - 8)),
-        maxHeight: Math.max(96, window.innerHeight - top - 8),
+        maxHeight: Math.max(96, Math.min(480, window.innerHeight - top - 8)),
         top,
       })
     }

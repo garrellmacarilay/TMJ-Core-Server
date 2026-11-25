@@ -37,8 +37,10 @@ test('notification modal uses exact local assets and visual dimensions', () => {
   }
   assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
   assert.match(styles, /\.owner-notifications[^}]*width: min\(420px, calc\(100vw - 16px\)\)/s)
-  assert.match(styles, /\.owner-notifications[^}]*height: min\(520px, calc\(100dvh - 16px\)\)/s)
+  assert.match(styles, /\.owner-notifications[^}]*height: auto/s)
+  assert.match(styles, /\.owner-notifications[^}]*max-height: 480px/s)
   assert.match(styles, /\.owner-notifications[^}]*box-sizing: border-box/s)
+  assert.match(styles, /\.owner-notifications[^}]*font-family: 'Poppins'/s)
   assert.match(styles, /\.owner-notifications__avatar[^}]*width: 40px/s)
 })
 
