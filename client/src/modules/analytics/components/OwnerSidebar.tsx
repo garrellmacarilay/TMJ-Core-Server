@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import OwnerProfileMenu from './OwnerProfileMenu'
+import ProfileMenu from '@/shared/components/ProfileMenu'
 import './OwnerPortal.css'
 
 const assetRoot = '/images/owner-portal'
@@ -17,7 +17,6 @@ interface OwnerSidebarProps {
 /** The Figma-defined, two-destination navigation reserved for Agency Owners. */
 export default function OwnerSidebar({ activePage, onLogout, onNavigate, user }: OwnerSidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
-  const [profileOpen, setProfileOpen] = useState(false)
   const displayName = user.email?.endsWith('@tmj-demo.com')
     ? user.email.split('@')[0]
     : (user.user_metadata?.full_name || 'Agency Owner')
@@ -54,13 +53,12 @@ export default function OwnerSidebar({ activePage, onLogout, onNavigate, user }:
       </nav>
 
       <div className="hidden flex-1 md:block" />
-      <button
-        type="button"
-        onClick={() => setProfileOpen((open) => !open)}
-        aria-label={profileOpen ? 'Close profile menu' : 'Open profile menu'}
-        aria-haspopup="dialog"
-        aria-expanded={profileOpen}
-        aria-controls="owner-profile-menu"
+      <ProfileMenu
+        user={user}
+        onLogout={onLogout}
+        onNavigate={(page) => {
+          if (page === 'My Account') onNavigate('Account')
+        }}
         className="owner-sidebar__profile"
       >
         <img src={`${assetRoot}/profile.png`} alt="" className="owner-sidebar__profile-image" />
@@ -70,15 +68,7 @@ export default function OwnerSidebar({ activePage, onLogout, onNavigate, user }:
             <span>Agency Owner</span>
           </span>
         )}
-      </button>
-      {profileOpen && (
-        <OwnerProfileMenu
-          user={user}
-          onAccount={() => onNavigate('Account')}
-          onClose={() => setProfileOpen(false)}
-          onLogout={onLogout}
-        />
-      )}
+      </ProfileMenu>
       <button
         type="button"
         onClick={() => setCollapsed((value) => !value)}

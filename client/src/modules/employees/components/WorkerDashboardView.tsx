@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js'
 import { useWorkerDashboard, useMarkNotificationRead } from '../hooks/useWorkerDashboard'
 import type { EmployeeRequirement } from '../types'
 import Modal from '@/shared/components/Modal'
+import ProfileMenu from '@/shared/components/ProfileMenu'
 import './WorkerDashboardView.css'
 
 const assetRoot = '/images/worker-portal'
@@ -112,22 +113,16 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
 
         <div className="worker-portal__sidebar-spacer" />
 
-        <details className="worker-portal__profile-menu">
-          <summary aria-label="Open worker profile menu">
-            <img src={`${assetRoot}/profile.png`} alt="" />
-            {!collapsed && (
-              <span>
-                <strong>{displayName}</strong>
-                <small>{employee?.employment_status || 'Deployed'} Employee</small>
-              </span>
-            )}
-            {!collapsed && <img src={`${assetRoot}/menu-chevron.svg`} alt="" />}
-          </summary>
-          <div>
-            <button type="button" onClick={() => onNavigate('My Account')}>Account</button>
-            <button type="button" onClick={onLogout}>Sign out</button>
-          </div>
-        </details>
+        <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} displayName={displayName} className="worker-portal__profile-trigger">
+          <img src={`${assetRoot}/profile.png`} alt="" />
+          {!collapsed && (
+            <span>
+              <strong>{displayName}</strong>
+              <small>{employee?.employment_status || 'Deployed'} Employee</small>
+            </span>
+          )}
+          {!collapsed && <img src={`${assetRoot}/menu-chevron.svg`} alt="" />}
+        </ProfileMenu>
 
         <button
           type="button"
