@@ -109,8 +109,8 @@ export class ApplicantController {
   }
 
   // --- US-3.4: HR Staff application review ---------------------------------
-  // These handlers expect the HR-only `requireRole(['HR Staff','HR Manager',
-  // 'Owner'])` middleware ahead of them (mounted in applicant.routes.ts);
+  // These handlers expect the HR Staff-only `requireRole('HR Staff')`
+  // middleware ahead of them (mounted in applicant.routes.ts);
   // `req.hrProfileId` is the acting HR user for audit attribution.
 
   /** GET /api/applicants/review?status=&search=

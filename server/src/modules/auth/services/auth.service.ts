@@ -151,7 +151,7 @@ export class AuthService {
    * Deactivation is a SOFT state change — the auth user is disabled (they
    * cannot sign in) and the profile status is set to 'Inactive'. The row and
    * its history are preserved for audit (contrast with `deleteUser`, which is
-   * a hard delete and a separate, Owner-only action).
+   * a hard delete and a separate, Manager-only action).
    */
   async deactivateUser(userId: string): Promise<void> {
     const sb = serviceRoleClient()
@@ -297,7 +297,7 @@ export class AuthService {
    *
    * Deletion is a HARD delete — it removes the auth user and cascades the
    * profile row (FK `ON DELETE CASCADE`). This is deliberately separate from
-   * deactivation (soft, reversible) and is restricted to HR Manager / Owner
+   * deactivation (soft, reversible) and is restricted to HR Manager/Admin
    * callers by the route guard. Every delete is audit-logged by the
    * controller with a full before-value snapshot.
    */

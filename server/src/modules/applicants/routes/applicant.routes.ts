@@ -20,15 +20,13 @@ applicantRouter.post('/upload', controller.uploadFile)
 applicantRouter.post('/submit-application', controller.submitApplication)
 
 // --- US-3.4: HR Staff application review -----------------------------------
-// Protected by `requireRole` so only HR operational roles can review
+// Protected by `requireRole` so only HR Staff can review
 // applications; `req.hrProfileId` is set for audit attribution. These routes
 // must be registered before '/:id'-style patterns would conflict; the review
 // prefix keeps them unambiguous.
-const hrRoles = ['HR Staff', 'HR Manager', 'Owner']
-
-applicantRouter.get('/review', requireRole(hrRoles), controller.listForReview)
-applicantRouter.get('/review/:id', requireRole(hrRoles), controller.getForReview)
-applicantRouter.put('/review/:id', requireRole(hrRoles), controller.updateApplication)
-applicantRouter.post('/review/:id/decision', requireRole(hrRoles), controller.decideApplication)
+applicantRouter.get('/review', requireRole('HR Staff'), controller.listForReview)
+applicantRouter.get('/review/:id', requireRole('HR Staff'), controller.getForReview)
+applicantRouter.put('/review/:id', requireRole('HR Staff'), controller.updateApplication)
+applicantRouter.post('/review/:id/decision', requireRole('HR Staff'), controller.decideApplication)
 
 export default applicantRouter

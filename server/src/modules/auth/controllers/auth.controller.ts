@@ -6,10 +6,8 @@ import { supabase } from '../../../config/supabase'
 import { HR_ROLES } from '../../../shared/middleware/role.middleware'
 import { writeAuditLog, getRequestIp } from '../../../shared/utils/audit'
 
-/** Roles allowed to manage user accounts (US-4.6). HR Staff can create and
- *  maintain worker/applicant-facing accounts; account deletion is restricted
- *  further to HR Manager/Owner by the route guard — see MANAGE_ACCOUNT_ROLES. */
-const MANAGE_ACCOUNT_ROLES = ['HR Manager', 'Owner']
+/** TMJ-120: HR Manager/Admin is the only role allowed to manage accounts. */
+const MANAGE_ACCOUNT_ROLES = ['HR Manager']
 
 export class AuthController {
   private authService = new AuthService()

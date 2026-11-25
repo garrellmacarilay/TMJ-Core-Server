@@ -24,16 +24,15 @@ authRouter.get('/validate-hr-role', authController.validateHrRole)
 
 // -------------------------------------------------------------------------
 // US-4.6: Manage User Accounts & Roles
-// Account management is restricted to HR Manager / Owner (the roles the PRD
-// assigns user-account management to); HR Staff cannot mint or delete
+// TMJ-120: account management is restricted to HR Manager/Admin. Owner and
+// HR Staff cannot list, mint, edit, deactivate, or delete accounts.
 // accounts. Routes are registered under /api/auth/* — mounted at app.ts as
 // app.use('/api', authRouter) so the full paths are /api/auth/users*.
 // -------------------------------------------------------------------------
-const accountAdminRoles = ['HR Manager', 'Owner']
+const accountAdminRoles = ['HR Manager']
 
-// Roles are readable by anyone who can already operate the admin portal
-// (the create/edit forms need the role list).
-authRouter.get('/users/roles', requireRole(['HR Staff', 'HR Manager', 'Owner']), authController.listRoles)
+// The create/edit forms are Manager-only, so the role list follows the same boundary.
+authRouter.get('/users/roles', requireRole(accountAdminRoles), authController.listRoles)
 
 authRouter.get('/users', requireRole(accountAdminRoles), authController.listUsers)
 authRouter.post('/users', requireRole(accountAdminRoles), authController.createUser)
