@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import './OwnerPortal.css'
 
 const assetRoot = '/images/owner-notifications'
 
