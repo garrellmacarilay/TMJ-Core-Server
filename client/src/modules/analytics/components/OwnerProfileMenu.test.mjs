@@ -11,6 +11,7 @@ test('owner profile menu uses accessible dialog behavior', () => {
   assert.match(source, /tabIndex=\{-1\}/)
   assert.match(source, /event\.key === 'Escape'/)
   assert.match(source, /event\.key !== 'Tab'/)
+  assert.match(source, /querySelectorAll<HTMLButtonElement>\('button:not\(:disabled\)'\)/)
   assert.match(source, /trigger\?\.focus\(\)/)
   assert.match(source, /document\.addEventListener\('mousedown'/)
 })
@@ -27,6 +28,12 @@ test('owner profile menu uses local Figma assets and real account data', () => {
 test('owner profile menu logs out through the supplied handler', () => {
   assert.match(source, /onClick=\{\(\) => \{[\s\S]*?onClose\(\)[\s\S]*?onLogout\(\)/)
   assert.match(source, />Log out</)
+})
+
+test('owner profile menu opens Account through the supplied handler', () => {
+  assert.match(source, /owner-profile-menu__account/)
+  assert.match(source, /onClick=\{\(\) => \{[\s\S]*?onClose\(\)[\s\S]*?onAccount\(\)/)
+  assert.match(sidebar, /onAccount=\{\(\) => onNavigate\('Account'\)\}/)
 })
 
 test('owner sidebar opens the menu instead of logging out immediately', () => {

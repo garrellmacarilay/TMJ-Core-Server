@@ -289,6 +289,22 @@
   flex: 0 0 18px;
 }
 
+.owner-profile-menu__account {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.owner-profile-menu__account:hover {
+  background: #f8f8f8;
+}
+
+.owner-profile-menu__account:focus-visible {
+  outline: 3px solid rgb(245 74 0 / 24%);
+  outline-offset: 2px;
+}
+
 .owner-profile-menu__logout {
   border: 0;
   background: transparent;

@@ -4,6 +4,7 @@ import test from 'node:test'
 
 const source = readFileSync(new URL('./OwnerAccount.tsx', import.meta.url), 'utf8')
 const styles = readFileSync(new URL('./OwnerPortal.css', import.meta.url), 'utf8')
+const app = readFileSync(new URL('../../../app/App.tsx', import.meta.url), 'utf8')
 
 test('owner account renders the Figma sections and local assets', () => {
   for (const label of ['My Account', 'Personal Information', 'Emergency Contact', 'Security']) {
@@ -29,4 +30,10 @@ test('owner account uses accessible labels and responsive portal styles', () => 
   assert.match(source, /aria-label="Back to Agency Owner dashboard"/)
   assert.match(styles, /\.owner-account__fields/)
   assert.match(styles, /\.owner-account__back:focus-visible/)
+})
+
+test('owner account is guarded and routed for Agency Owners', () => {
+  assert.match(app, /view === 'owner-account'/)
+  assert.match(app, /role === 'Owner'[\s\S]*?<OwnerAccount/)
+  assert.match(app, /page === 'Account' \? 'owner-account'/)
 })

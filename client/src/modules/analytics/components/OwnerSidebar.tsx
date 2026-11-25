@@ -5,7 +5,7 @@ import './OwnerPortal.css'
 
 const assetRoot = '/images/owner-portal'
 
-type OwnerPage = 'Dashboard' | 'Reports'
+type OwnerPage = 'Account' | 'Dashboard' | 'Reports'
 
 interface OwnerSidebarProps {
   activePage: OwnerPage | null
@@ -74,6 +74,7 @@ export default function OwnerSidebar({ activePage, onLogout, onNavigate, user }:
       {profileOpen && (
         <OwnerProfileMenu
           user={user}
+          onAccount={() => onNavigate('Account')}
           onClose={() => setProfileOpen(false)}
           onLogout={onLogout}
         />

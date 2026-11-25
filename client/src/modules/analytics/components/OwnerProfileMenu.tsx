@@ -4,13 +4,14 @@ import type { User } from '@supabase/supabase-js'
 const assetRoot = '/images/owner-portal'
 
 interface OwnerProfileMenuProps {
+  onAccount: () => void
   onClose: () => void
   onLogout: () => void
   user: User
 }
 
 /** Figma 10:3676 profile popover for the Agency Owner sidebar. */
-export default function OwnerProfileMenu({ onClose, onLogout, user }: OwnerProfileMenuProps) {
+export default function OwnerProfileMenu({ onAccount, onClose, onLogout, user }: OwnerProfileMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const displayName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Agency Owner'
   const email = user.email || 'Email unavailable'
@@ -27,15 +28,17 @@ export default function OwnerProfileMenu({ onClose, onLogout, user }: OwnerProfi
       }
 
       if (event.key !== 'Tab' || !menuRef.current) return
-      const logoutButton = menuRef.current.querySelector<HTMLButtonElement>('button')
-      if (!logoutButton) return
+      const buttons = Array.from(menuRef.current.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+      const firstButton = buttons[0]
+      const lastButton = buttons.at(-1)
+      if (!firstButton || !lastButton) return
 
-      if (event.shiftKey && document.activeElement === menuRef.current) {
+      if (event.shiftKey && (document.activeElement === menuRef.current || document.activeElement === firstButton)) {
         event.preventDefault()
-        logoutButton.focus()
-      } else if (!event.shiftKey && document.activeElement === logoutButton) {
+        lastButton.focus()
+      } else if (!event.shiftKey && document.activeElement === lastButton) {
         event.preventDefault()
-        menuRef.current.focus()
+        firstButton.focus()
       }
     }
 
@@ -78,10 +81,17 @@ export default function OwnerProfileMenu({ onClose, onLogout, user }: OwnerProfi
 
       <span className="owner-profile-menu__divider" aria-hidden="true" />
 
-      <div className="owner-profile-menu__row" aria-label="Account">
+      <button
+        type="button"
+        className="owner-profile-menu__row owner-profile-menu__account"
+        onClick={() => {
+          onClose()
+          onAccount()
+        }}
+      >
         <img src={`${assetRoot}/profile-menu-account.svg`} alt="" />
         <span>Account</span>
-      </div>
+      </button>
 
       <span className="owner-profile-menu__divider" aria-hidden="true" />
 
