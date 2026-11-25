@@ -96,7 +96,7 @@ async (page) => {
   await page.setViewportSize({ width: 1440, height: 1024 });
   await page.goto('http://127.0.0.1:5180/');
   await page.getByRole('heading', { name: 'Welcome back, Maria' }).waitFor();
-  await page.getByRole('button', { name: 'Applications', exact: true }).click();
+  await page.getByRole('button', { name: 'Applicants', exact: true }).click();
   await page.getByRole('heading', { name: 'Applicants', exact: true }).waitFor();
   await page.getByText('Michael Torres', { exact: true }).waitFor();
   check(await page.getByRole('button', { name: 'Applicants', exact: true }).getAttribute('aria-current') === 'page', 'Applicants navigation is not active');
@@ -220,7 +220,7 @@ async (page) => {
   await page.setViewportSize({ width: 1440, height: 1024 });
   await page.reload();
   await page.getByRole('heading', { name: 'Welcome back, Maria' }).waitFor();
-  await page.getByRole('button', { name: 'Applications', exact: true }).click();
+  await page.getByRole('button', { name: 'Applicants', exact: true }).click();
   await page.getByText('Live applications are unavailable. Showing demo data for Michael Torres; approval and rejection are disabled.', { exact: true }).waitFor({ timeout: 20000 });
   check(await page.getByText('Demo data', { exact: true }).count() === 1, 'Synthetic applicant is not labeled as demo data');
   check(await page.getByLabel('1 demo pending application').count() === 1, 'Synthetic pending badge is missing');
