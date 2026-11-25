@@ -1,27 +1,68 @@
 import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
+import ProfileMenu from '@/shared/components/ProfileMenu'
 import OwnerNotificationsModal from './OwnerNotificationsModal'
 import OwnerSidebar from './OwnerSidebar'
 
 const assetRoot = '/images/owner-portal'
+const managerAssetRoot = '/images/manager-dashboard'
+const managerNavigation = [
+  ['Dashboard', 'dashboard.svg'],
+  ['Deployment Records', 'application-review.svg'],
+  ['User Accounts', 'accounts.svg'],
+  ['Reports', 'reports.svg'],
+] as const
 
 interface OwnerReportsProps {
   onLogout: () => void
   onNavigate: (page: string) => void
+  role?: 'HR Manager' | 'Owner'
   user: User
 }
 
-/** Read-only Agency Owner report presentation reconstructed from Figma node 10:3361. */
-export default function OwnerReports({ onLogout, onNavigate, user }: OwnerReportsProps) {
+/** Shared read-only executive report; Owner styling follows Figma node 10:3361. */
+export default function OwnerReports({ onLogout, onNavigate, role = 'Owner', user }: OwnerReportsProps) {
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const { data: analytics, isLoading, isError } = useAnalyticsDashboard()
   const clients = analytics?.client_drilldown ?? []
   const generatedOn = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  const displayName = user.user_metadata?.full_name || user.email?.split('@')[0] || role
 
   return (
     <div className="owner-portal owner-reports">
-      <OwnerSidebar activePage="Reports" onLogout={onLogout} onNavigate={onNavigate} user={user} />
+      {role === 'Owner' ? (
+        <OwnerSidebar activePage="Reports" onLogout={onLogout} onNavigate={onNavigate} user={user} />
+      ) : (
+        <aside className="owner-sidebar">
+          <div className="owner-sidebar__brand">
+            <img src={`${assetRoot}/logo.png`} alt="TMJ Manpower" className="owner-sidebar__logo" />
+            <span className="owner-sidebar__brand-name">TMJ Manpower</span>
+          </div>
+          <nav className="owner-sidebar__nav" aria-label="HR Manager navigation">
+            {managerNavigation.map(([label, icon]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => onNavigate(label)}
+                aria-current={label === 'Reports' ? 'page' : undefined}
+                className={`owner-sidebar__nav-button ${label === 'Reports' ? 'is-active' : ''}`}
+              >
+                <img src={`${managerAssetRoot}/${icon}`} alt="" className="owner-sidebar__nav-icon" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="flex-1" />
+          <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="owner-sidebar__profile">
+            <img src={`${managerAssetRoot}/profile.png`} alt="" className="owner-sidebar__profile-image" />
+            <span className="owner-sidebar__profile-copy">
+              <strong>{displayName}</strong>
+              <span>HR Manager</span>
+            </span>
+          </ProfileMenu>
+        </aside>
+      )}
 
       <main className="owner-main">
         <div className="owner-inner">
@@ -69,7 +110,7 @@ export default function OwnerReports({ onLogout, onNavigate, user }: OwnerReport
               <h2 className="mt-2 text-[25px] font-medium tracking-[-0.02em]">Executive Operations Report</h2>
               <p className="mt-1 text-[13px] text-[#525252]">Reporting period: Current analytics snapshot</p>
               <div className="mt-5 grid gap-2 text-[12px] text-[#525252] sm:grid-cols-2">
-                <p>Generated from authorized Agency Owner analytics</p>
+                <p>Generated from authorized {role === 'Owner' ? 'Agency Owner' : 'HR Manager'} analytics</p>
                 <p className="sm:text-right">Date generated: {generatedOn}</p>
               </div>
             </header>
