@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const source = readFileSync(new URL('./OwnerProfileMenu.tsx', import.meta.url), 'utf8')
+const sidebar = readFileSync(new URL('./OwnerSidebar.tsx', import.meta.url), 'utf8')
 
 test('owner profile menu uses accessible dialog behavior', () => {
   assert.match(source, /role="dialog"/)
@@ -26,4 +27,12 @@ test('owner profile menu uses local Figma assets and real account data', () => {
 test('owner profile menu logs out through the supplied handler', () => {
   assert.match(source, /onClick=\{\(\) => \{[\s\S]*?onClose\(\)[\s\S]*?onLogout\(\)/)
   assert.match(source, />Log out</)
+})
+
+test('owner sidebar opens the menu instead of logging out immediately', () => {
+  assert.match(sidebar, /aria-haspopup="dialog"/)
+  assert.match(sidebar, /aria-expanded=\{profileOpen\}/)
+  assert.match(sidebar, /aria-controls="owner-profile-menu"/)
+  assert.match(sidebar, /<OwnerProfileMenu[\s\S]*?onLogout=\{onLogout\}/)
+  assert.doesNotMatch(sidebar, /onClick=\{onLogout\}/)
 })

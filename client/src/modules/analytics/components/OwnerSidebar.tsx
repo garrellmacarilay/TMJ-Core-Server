@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
+import OwnerProfileMenu from './OwnerProfileMenu'
 import './OwnerPortal.css'
 
 const assetRoot = '/images/owner-portal'
@@ -16,6 +17,7 @@ interface OwnerSidebarProps {
 /** The Figma-defined, two-destination navigation reserved for Agency Owners. */
 export default function OwnerSidebar({ activePage, onLogout, onNavigate, user }: OwnerSidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const displayName = user.email?.endsWith('@tmj-demo.com')
     ? user.email.split('@')[0]
     : (user.user_metadata?.full_name || 'Agency Owner')
@@ -54,8 +56,11 @@ export default function OwnerSidebar({ activePage, onLogout, onNavigate, user }:
       <div className="hidden flex-1 md:block" />
       <button
         type="button"
-        onClick={onLogout}
-        aria-label="Sign out"
+        onClick={() => setProfileOpen((open) => !open)}
+        aria-label={profileOpen ? 'Close profile menu' : 'Open profile menu'}
+        aria-haspopup="dialog"
+        aria-expanded={profileOpen}
+        aria-controls="owner-profile-menu"
         className="owner-sidebar__profile"
       >
         <img src={`${assetRoot}/profile.png`} alt="" className="owner-sidebar__profile-image" />
@@ -66,6 +71,13 @@ export default function OwnerSidebar({ activePage, onLogout, onNavigate, user }:
           </span>
         )}
       </button>
+      {profileOpen && (
+        <OwnerProfileMenu
+          user={user}
+          onClose={() => setProfileOpen(false)}
+          onLogout={onLogout}
+        />
+      )}
       <button
         type="button"
         onClick={() => setCollapsed((value) => !value)}
