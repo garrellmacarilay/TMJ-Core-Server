@@ -4,6 +4,8 @@ import test from 'node:test'
 
 const source = readFileSync(new URL('./OwnerNotificationsModal.tsx', import.meta.url), 'utf8')
 const styles = readFileSync(new URL('./OwnerPortal.css', import.meta.url), 'utf8')
+const dashboard = readFileSync(new URL('./OwnerDashboard.tsx', import.meta.url), 'utf8')
+const reports = readFileSync(new URL('./OwnerReports.tsx', import.meta.url), 'utf8')
 
 test('notification modal follows accessible dialog behavior', () => {
   assert.match(source, /role="dialog"/)
@@ -31,4 +33,13 @@ test('notification modal uses exact local assets and visual dimensions', () => {
   assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
   assert.match(styles, /\.owner-notifications[^}]*width: 600px/s)
   assert.match(styles, /\.owner-notifications__avatar[^}]*width: 48px/s)
+})
+
+test('Agency Owner notification bells open the modal', () => {
+  for (const ownerView of [dashboard, reports]) {
+    assert.match(ownerView, /aria-haspopup="dialog"/)
+    assert.match(ownerView, /aria-expanded=\{notificationsOpen\}/)
+    assert.match(ownerView, /owner-notifications-modal/)
+    assert.match(ownerView, /<OwnerNotificationsModal/)
+  }
 })

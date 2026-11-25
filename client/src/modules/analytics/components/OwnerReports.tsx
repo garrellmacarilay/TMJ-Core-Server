@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
+import OwnerNotificationsModal from './OwnerNotificationsModal'
 import OwnerSidebar from './OwnerSidebar'
 
 const assetRoot = '/images/owner-portal'
@@ -12,6 +14,7 @@ interface OwnerReportsProps {
 
 /** Read-only Agency Owner report presentation reconstructed from Figma node 10:3361. */
 export default function OwnerReports({ onLogout, onNavigate, user }: OwnerReportsProps) {
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const { data: analytics, isLoading, isError } = useAnalyticsDashboard()
   const clients = analytics?.client_drilldown ?? []
   const generatedOn = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
@@ -23,7 +26,15 @@ export default function OwnerReports({ onLogout, onNavigate, user }: OwnerReport
       <main className="owner-main">
         <div className="owner-inner">
           <div className="owner-topbar">
-            <button type="button" aria-label="View notifications" className="flex h-8 w-8 items-center justify-center">
+            <button
+              type="button"
+              aria-label="View notifications"
+              aria-haspopup="dialog"
+              aria-expanded={notificationsOpen}
+              aria-controls={notificationsOpen ? 'owner-notifications-modal' : undefined}
+              onClick={() => setNotificationsOpen(true)}
+              className="flex h-8 w-8 items-center justify-center"
+            >
               <img src={`${assetRoot}/bell.svg`} alt="" className="h-[22px] w-[22px] object-contain" />
             </button>
           </div>
@@ -120,6 +131,7 @@ export default function OwnerReports({ onLogout, onNavigate, user }: OwnerReport
           </article>
         </div>
       </main>
+      {notificationsOpen && <OwnerNotificationsModal onClose={() => setNotificationsOpen(false)} />}
     </div>
   )
 }

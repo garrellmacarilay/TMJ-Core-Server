@@ -131,6 +131,7 @@ export default function OwnerNotificationsModal({ onClose }: OwnerNotificationsM
     >
       <section
         ref={dialogRef}
+        id="owner-notifications-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="owner-notifications-title"

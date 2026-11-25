@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import {
   Area,
@@ -11,6 +12,7 @@ import {
   YAxis,
 } from 'recharts'
 import { useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
+import OwnerNotificationsModal from './OwnerNotificationsModal'
 import OwnerSidebar from './OwnerSidebar'
 
 const assetRoot = '/images/owner-portal'
@@ -25,6 +27,7 @@ interface OwnerDashboardProps {
 
 /** Agency Owner landing view reconstructed from Figma node 10:3218. */
 export default function OwnerDashboard({ onLogout, onNavigate, user }: OwnerDashboardProps) {
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const { data: analytics, isLoading, isError } = useAnalyticsDashboard()
   const displayName = user.email?.endsWith('@tmj-demo.com')
     ? user.email.split('@')[0]
@@ -42,7 +45,15 @@ export default function OwnerDashboard({ onLogout, onNavigate, user }: OwnerDash
       <main className="owner-main">
         <div className="owner-inner">
           <div className="owner-topbar">
-            <button type="button" aria-label="View notifications" className="flex h-8 w-8 items-center justify-center">
+            <button
+              type="button"
+              aria-label="View notifications"
+              aria-haspopup="dialog"
+              aria-expanded={notificationsOpen}
+              aria-controls={notificationsOpen ? 'owner-notifications-modal' : undefined}
+              onClick={() => setNotificationsOpen(true)}
+              className="flex h-8 w-8 items-center justify-center"
+            >
               <img src={`${assetRoot}/bell.svg`} alt="" className="h-[22px] w-[22px] object-contain" />
             </button>
           </div>
@@ -164,6 +175,7 @@ export default function OwnerDashboard({ onLogout, onNavigate, user }: OwnerDash
           </div>
         </div>
       </main>
+      {notificationsOpen && <OwnerNotificationsModal onClose={() => setNotificationsOpen(false)} />}
     </div>
   )
 }
