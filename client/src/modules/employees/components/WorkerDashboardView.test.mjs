@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+
+const source = readFileSync(new URL('./WorkerDashboardView.tsx', import.meta.url), 'utf8')
+const styles = readFileSync(new URL('./WorkerDashboardView.css', import.meta.url), 'utf8')
+const app = readFileSync(new URL('../../../app/App.tsx', import.meta.url), 'utf8')
+
+test('worker portal matches the Figma dashboard structure with local assets', () => {
+  for (const label of ['Dashboard', 'Compliance Complete', 'Missing Documents', 'Contract Ends In', 'Compliance Requirements', 'My Documents']) {
+    assert.match(source, new RegExp(label))
+  }
+  for (const asset of ['logo.png', 'profile.png', 'dashboard.svg', 'menu-chevron.svg', 'collapse.svg', 'status.svg', 'contract.svg', 'bell.svg', 'compliance.svg', 'missing.svg', 'contract-end.svg', 'done.svg', 'failed.svg', 'complete.svg', 'partial.svg']) {
+    assert.match(source, new RegExp(asset.replace('.', '\\.')))
+  }
+  assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
+  assert.match(styles, /width: 240px/)
+  assert.match(styles, /padding: 24px 48px 48px/)
+  assert.match(styles, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/)
+})
+
+test('worker portal derives every status from the authenticated worker response', () => {
+  assert.match(source, /useWorkerDashboard\(\)/)
+  assert.match(source, /requirements\.filter/)
+  assert.match(source, /deployment\?\.contract_end/)
+  assert.match(source, /notifications\.filter/)
+  assert.match(source, /documentCategories\.map/)
+  assert.doesNotMatch(source, /9\/10|45 days|Juan Dela Cruz/)
+})
+
+test('worker-only routing and unsupported document actions stay explicit', () => {
+  assert.match(app, /if \(isEmployee\)[\s\S]*?<WorkerDashboardView/)
+  assert.match(source, /Document preview is not available from the current worker API/)
+  assert.match(source, /Document-category preview is not available from the current worker API/)
+  assert.match(source, /aria-label="Worker navigation"/)
+  assert.match(source, /aria-busy="true"/)
+})
+
+test('worker portal stays usable on narrow screens and reduced motion', () => {
+  assert.match(styles, /@media \(max-width: 767px\)/)
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
+  assert.match(styles, /overflow-x: auto/)
+  assert.match(styles, /outline: 3px solid/)
+})
