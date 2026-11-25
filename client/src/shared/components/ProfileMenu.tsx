@@ -2,6 +2,9 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { createPortal } from 'react-dom'
 import type { User } from '@supabase/supabase-js'
 import { cn } from '@/lib/utils'
+import './ProfileMenu.css'
+
+const assetRoot = '/images/owner-portal'
 
 interface ProfileMenuProps {
   user: User
@@ -20,13 +23,6 @@ export default function ProfileMenu({ user, onLogout, onNavigate, displayName, a
   const menu = useRef<HTMLDivElement>(null)
   const id = useId()
   const name = String(displayName || user.user_metadata?.full_name || user.email || 'Account')
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase()
 
   function close(restoreFocus = false) {
     setOpen(false)
@@ -107,7 +103,7 @@ export default function ProfileMenu({ user, onLogout, onNavigate, displayName, a
           show()
         }
       }}
-      className={cn('focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]', className)}
+      className={cn('profile-menu-trigger', className)}
     >
       {children}
     </button>
@@ -122,22 +118,18 @@ export default function ProfileMenu({ user, onLogout, onNavigate, displayName, a
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== trigger.current) close()
         }}
-        className="fixed z-50 flex h-[160px] max-h-[calc(100dvh-16px)] w-[260px] max-w-[calc(100vw-16px)] flex-col gap-3 overflow-y-auto rounded-[14px] border border-[#e2e8f0] bg-white p-2 font-sans text-[#0d0d0d] shadow-[0_6px_20px_-2px_rgba(0,0,0,0.14)]"
+        className="profile-menu-popover"
       >
-        <div role="presentation" className="flex h-12 shrink-0 items-center gap-2.5 p-2">
-          {avatarUrl ? (
-            <img src={avatarUrl} alt="" width="40" height="40" className="size-10 shrink-0 rounded-full bg-[#ffd4b8] object-cover" />
-          ) : (
-            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#ffd4b8] text-sm font-medium text-[#7c2d12]">
-              {initials || 'A'}
-            </span>
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-black">{name}</p>
-            <p className="truncate text-xs text-[#525252]">{user.email}</p>
+        <div role="presentation" className="profile-menu-popover__header">
+          <span className="profile-menu-popover__avatar" aria-hidden="true">
+            <img src={avatarUrl || `${assetRoot}/profile-menu-avatar.png`} alt="" width="40" height="40" />
+          </span>
+          <div className="profile-menu-popover__identity">
+            <p>{name}</p>
+            <p>{user.email || 'Email unavailable'}</p>
           </div>
         </div>
-        <div role="separator" className="h-px shrink-0 bg-[#e2e8f0]" />
+        <div role="separator" className="profile-menu-popover__divider" />
         <button
           type="button"
           role="menuitem"
@@ -147,15 +139,12 @@ export default function ProfileMenu({ user, onLogout, onNavigate, displayName, a
             close(true)
             onNavigate?.('My Account')
           }}
-          className="flex h-5 shrink-0 items-center gap-2.5 rounded-lg px-2 text-left text-sm hover:bg-[#feefe9] focus-visible:outline-2 focus-visible:outline-[#b83700] disabled:opacity-50"
+          className="profile-menu-popover__row"
         >
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" className="shrink-0">
-            <path d="M12 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke="currentColor" strokeWidth="1.35" />
-            <path d="M3 15c0-3 2.625-4.5 6-4.5s6 1.5 6 4.5" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
-          </svg>
+          <img src={`${assetRoot}/profile-menu-account.svg`} alt="" width="18" height="18" />
           Account
         </button>
-        <div role="separator" className="h-px shrink-0 bg-[#e2e8f0]" />
+        <div role="separator" className="profile-menu-popover__divider" />
         <button
           type="button"
           role="menuitem"
@@ -164,11 +153,9 @@ export default function ProfileMenu({ user, onLogout, onNavigate, displayName, a
             close(true)
             onLogout()
           }}
-          className="flex h-5 shrink-0 items-center gap-2.5 rounded-lg px-2 text-left text-sm text-[#e7000b] hover:bg-[#fff1f2] focus-visible:outline-2 focus-visible:outline-[#b83700]"
+          className="profile-menu-popover__row profile-menu-popover__row--logout"
         >
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" className="shrink-0">
-            <path d="M6.75 15.75h-3a1.5 1.5 0 0 1-1.5-1.5V3.75a1.5 1.5 0 0 1 1.5-1.5h3M12 5.25 15.75 9 12 12.75M15.75 9h-9" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <img src={`${assetRoot}/profile-menu-logout.svg`} alt="" width="18" height="18" />
           Log out
         </button>
       </div>,
