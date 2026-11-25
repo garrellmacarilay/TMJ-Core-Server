@@ -337,7 +337,7 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
             <div className="mt-4">
               <AlertBanner
                 variant="error"
-                message="User account management is restricted to HR Manager and Owner accounts. Contact your administrator if you need changes."
+                message="User account management is restricted to HR Manager/Admin accounts. Contact your administrator if you need changes."
               />
             </div>
           )}
@@ -348,7 +348,7 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
             </div>
           )}
 
-          {isHrManagerOrOwner && (
+          {isHrManager && (
             <>
               {/* Filters */}
               <div className="mt-4 flex h-12 flex-wrap items-center gap-3 py-3">
