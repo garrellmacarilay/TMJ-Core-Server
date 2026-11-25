@@ -23,25 +23,36 @@ import ApplicantApplicationForm from '@/modules/applicants/components/ApplicantA
 import MasterList from '@/modules/employees/components/MasterList'
 import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardView'
 
-type View = 'landing' | 'login' | 'contract-renewals' | 'owner-account' | 'owner-reports' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
+type View = 'landing' | 'login' | 'contract-renewals' | 'my-account' | 'manager-reports' | 'owner-reports' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
 
 /** Map a sidebar page label to the corresponding app view (US-3.9 adds
  *  'Master Lists', US-4.6 adds 'User Accounts'; unknown labels fall back to
  *  the landing/dashboard). */
-function pageToView(page: string): View {
+function pageToView(page: string, role?: string): View {
   switch (page) {
+    case 'Dashboard':
+      return 'landing'
+    case 'Records':
     case 'Deployment Records':
       return 'deployment-records'
     case 'Contract Renewals':
       return 'contract-renewals'
     case 'Archived Workers':
       return 'archived-workers'
+    case 'Applicants':
     case 'Application Review':
       return 'application-review'
+    case 'Client Factories':
+    case 'Master List of Positions':
     case 'Master Lists':
       return 'master-lists'
     case 'User Accounts':
       return 'user-accounts'
+    case 'Account':
+    case 'My Account':
+      return 'my-account'
+    case 'Reports':
+      return role === 'Owner' ? 'owner-reports' : role === 'HR Manager' ? 'manager-reports' : 'landing'
     default:
       return 'landing'
   }
@@ -219,22 +230,23 @@ export default function App() {
     }
 
     if (view === 'deployment-records') {
-      return <DeploymentRecords user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
+      return role === 'HR Staff' || role === 'HR Manager'
+        ? <DeploymentRecords user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
+        : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
     // TMJ-119: the dedicated Contract Renewals drill-down is exclusive to
     // the Agency Owner. The endpoint repeats this boundary server-side.
     if (view === 'contract-renewals') {
       return role === 'Owner'
-        ? <ContractRenewals user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Reports' ? 'owner-reports' : page === 'Account' ? 'owner-account' : pageToView(page))} />
+        ? <ContractRenewals user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
         : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
-    // My Account is an Owner-only presentation of the authenticated user's
-    // existing account data; it does not widen profile or authentication access.
-    if (view === 'owner-account') {
-      return role === 'Owner'
-        ? <OwnerAccount user={session.user} onBack={() => setView('landing')} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Reports' ? 'owner-reports' : page === 'Account' ? 'owner-account' : 'landing')} />
+    // TMJ-120: My Account is shared by every authenticated non-Applicant role.
+    if (view === 'my-account') {
+      return isHrRole || isEmployee
+        ? <OwnerAccount user={session.user} role={role as 'Employee' | 'HR Manager' | 'HR Staff' | 'Owner'} onBack={() => setView('landing')} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
         : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
@@ -243,35 +255,49 @@ export default function App() {
     // for HR Staff or HR Manager accounts.
     if (view === 'owner-reports') {
       return role === 'Owner'
-        ? <OwnerReports user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(page === 'Reports' ? 'owner-reports' : page === 'Account' ? 'owner-account' : pageToView(page))} />
+        ? <OwnerReports user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
+        : <AccessDeniedView user={session.user} onLogout={handleLogout} />
+    }
+
+    if (view === 'manager-reports') {
+      return role === 'HR Manager'
+        ? <OwnerReports role="HR Manager" user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
         : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
     if (view === 'archived-workers') {
       return role === 'HR Manager'
-        ? <ArchivedWorkers user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
+        ? <ArchivedWorkers user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
         : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
     // US-3.4: HR Staff application review (approve / reject submitted applications)
     if (view === 'application-review') {
-      return <ApplicationReview user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
+      return role === 'HR Staff'
+        ? <ApplicationReview user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
+        : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
     // US-3.9: centralized Employee / Client-Factory master lists
     if (view === 'master-lists') {
-      return <MasterList user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
+      return role === 'HR Staff'
+        ? <MasterList user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
+        : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
     // US-4.6: user account & role management (HR Manager / Owner; the view
     // itself shows a restriction notice for other roles)
     if (view === 'user-accounts') {
-      return <UserAccounts user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page))} />
+      return role === 'HR Manager'
+        ? <UserAccounts user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
+        : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
     // Deployed Worker Dashboard (Employee role) - shows compliance checklist, deployment, and profile
     if (isEmployee) {
-      return <WorkerDashboardView user={session.user} onLogout={handleLogout} />
+      return view === 'landing'
+        ? <WorkerDashboardView user={session.user} onLogout={handleLogout} />
+        : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
     // HR Staff, HR Manager, Owner - show main Dashboard (admin portal)
@@ -282,20 +308,20 @@ export default function App() {
             <OwnerDashboard
               user={session.user}
               onLogout={handleLogout}
-              onNavigate={(page) => setView(page === 'Reports' ? 'owner-reports' : page === 'Account' ? 'owner-account' : pageToView(page))}
+              onNavigate={(page) => setView(pageToView(page, role))}
             />
           ) : role === 'HR Manager' ? (
             <ManagerDashboard
               user={session.user}
               onLogout={handleLogout}
-              onNavigate={(page) => setView(pageToView(page))}
+              onNavigate={(page) => setView(pageToView(page, role))}
             />
           ) : (
             <Dashboard
               user={session.user}
               role={role!}
               onLogout={handleLogout}
-              onNavigate={(page) => setView(pageToView(page))}
+              onNavigate={(page) => setView(pageToView(page, role))}
             />
           )}
           <SessionTimeoutWarning
