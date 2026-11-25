@@ -8,7 +8,7 @@ const assetRoot = '/images/owner-portal'
 type OwnerPage = 'Dashboard' | 'Reports'
 
 interface OwnerSidebarProps {
-  activePage: OwnerPage
+  activePage: OwnerPage | null
   onLogout: () => void
   onNavigate: (page: OwnerPage) => void
   user: User
