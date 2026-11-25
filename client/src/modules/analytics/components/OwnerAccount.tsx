@@ -1,20 +1,43 @@
 import type { User } from '@supabase/supabase-js'
+import ProfileMenu from '@/shared/components/ProfileMenu'
 import OwnerSidebar from './OwnerSidebar'
 
 const assetRoot = '/images/owner-account'
+const portalAssetRoot = '/images/owner-portal'
+const managerAssetRoot = '/images/manager-dashboard'
+
+type AccountRole = 'Employee' | 'HR Manager' | 'HR Staff' | 'Owner'
+
+const accountNavigation: Record<AccountRole, Array<[string, string]>> = {
+  Employee: [['Dashboard', '/images/worker-portal/dashboard.svg']],
+  'HR Manager': [
+    ['Dashboard', `${managerAssetRoot}/dashboard.svg`],
+    ['Deployment Records', `${managerAssetRoot}/application-review.svg`],
+    ['User Accounts', `${managerAssetRoot}/accounts.svg`],
+    ['Reports', `${managerAssetRoot}/reports.svg`],
+  ],
+  'HR Staff': [
+    ['Dashboard', `${managerAssetRoot}/dashboard.svg`],
+    ['Records', `${managerAssetRoot}/application-review.svg`],
+    ['Applicants', `${managerAssetRoot}/accounts.svg`],
+  ],
+  Owner: [],
+}
 
 interface OwnerAccountProps {
   onBack: () => void
   onLogout: () => void
   onNavigate: (page: string) => void
+  role?: AccountRole
   user: User
 }
 
-/** Read-only Agency Owner account presentation reconstructed from Figma 10:3627. */
-export default function OwnerAccount({ onBack, onLogout, onNavigate, user }: OwnerAccountProps) {
+/** Shared non-Applicant account page, based on the Figma 10:3627 presentation. */
+export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Owner', user }: OwnerAccountProps) {
   const metadata = user.user_metadata
   const metadataName = [metadata?.first_name, metadata?.last_name].filter(Boolean).join(' ')
-  const displayName = metadata?.full_name || metadataName || user.email?.split('@')[0] || 'Agency Owner'
+  const roleLabel = role === 'Owner' ? 'Agency Owner' : role === 'Employee' ? 'Deployed Worker' : role
+  const displayName = metadata?.full_name || metadataName || user.email?.split('@')[0] || roleLabel
   const personalFields = [
     { id: 'owner-full-name', label: 'Full Name', value: displayName },
     { id: 'owner-email', label: 'Email Address', value: user.email || '' },
@@ -24,7 +47,7 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, user }: Own
     { id: 'owner-civil-status', label: 'Civil Status', value: metadata?.civil_status || '' },
     { id: 'owner-address', label: 'Home Address', value: metadata?.home_address || metadata?.address || '' },
     { id: 'owner-gender', label: 'Gender', value: metadata?.gender || '' },
-    { id: 'owner-position', label: 'Position', value: metadata?.position || 'Agency Owner' },
+    { id: 'owner-position', label: 'Position', value: metadata?.position || roleLabel },
     { id: 'owner-date-hired', label: 'Date Hired', value: metadata?.date_hired || '' },
   ]
   const emergencyFields = [
@@ -36,12 +59,37 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, user }: Own
 
   return (
     <div className="owner-portal owner-account">
-      <OwnerSidebar activePage={null} onLogout={onLogout} onNavigate={onNavigate} user={user} />
+      {role === 'Owner' ? (
+        <OwnerSidebar activePage={null} onLogout={onLogout} onNavigate={onNavigate} user={user} />
+      ) : (
+        <aside className="owner-sidebar">
+          <div className="owner-sidebar__brand">
+            <img src={`${portalAssetRoot}/logo.png`} alt="TMJ Manpower" className="owner-sidebar__logo" />
+            <span className="owner-sidebar__brand-name">TMJ Manpower</span>
+          </div>
+          <nav className="owner-sidebar__nav" aria-label={`${roleLabel} navigation`}>
+            {accountNavigation[role].map(([label, icon]) => (
+              <button key={label} type="button" onClick={() => onNavigate(label)} className="owner-sidebar__nav-button">
+                <img src={icon} alt="" className="owner-sidebar__nav-icon" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="flex-1" />
+          <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="owner-sidebar__profile">
+            <img src={`${portalAssetRoot}/profile.png`} alt="" className="owner-sidebar__profile-image" />
+            <span className="owner-sidebar__profile-copy">
+              <strong>{displayName}</strong>
+              <span>{roleLabel}</span>
+            </span>
+          </ProfileMenu>
+        </aside>
+      )}
 
       <main className="owner-account__main">
         <div className="owner-account__content">
           <header className="owner-account__header">
-            <button type="button" onClick={onBack} aria-label="Back to Agency Owner dashboard" className="owner-account__back">
+            <button type="button" onClick={onBack} aria-label={`Back to ${roleLabel} dashboard`} className="owner-account__back">
               <img src={`${assetRoot}/back.svg`} alt="" />
             </button>
             <h1>My Account</h1>
@@ -53,7 +101,7 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, user }: Own
               <h2 id="owner-account-profile-heading">{displayName}</h2>
               <span className="owner-account__role">
                 <img src={`${assetRoot}/role-badge.svg`} alt="" />
-                Agency Owner
+                {roleLabel}
               </span>
             </div>
             <button type="button" disabled title="Profile photo updates are not available" className="owner-account__action owner-account__photo-action">
