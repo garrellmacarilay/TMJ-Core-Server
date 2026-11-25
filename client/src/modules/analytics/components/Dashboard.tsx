@@ -13,13 +13,13 @@ import {
 } from 'recharts'
 import { useComplianceOverview, useComplianceAlerts, useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
 import type { ComplianceOverview } from '@/modules/employees/api/hr.api'
+import ProfileMenu from '@/shared/components/ProfileMenu'
+import OwnerNotificationsModal from './OwnerNotificationsModal'
 
 const logoImage = 'https://www.figma.com/api/mcp/asset/d21cc855-ed4c-48a8-ba3d-004d484dac91.png'
 const profileImage = 'https://www.figma.com/api/mcp/asset/32ab9829-6847-45c0-abd8-4101155f388c.png'
 const dashboardIcon = 'https://www.figma.com/api/mcp/asset/6c08ff89-fc9d-4c3c-bc45-0b39ff94bdd8.svg'
 const deploymentIcon = 'https://www.figma.com/api/mcp/asset/10a1ce3d-6e66-4e3e-b2ba-4430428ad280.svg'
-const accountsIcon = 'https://www.figma.com/api/mcp/asset/cd2b7b85-913e-4988-a84c-4edcef18f148.svg'
-const reportsIcon = 'https://www.figma.com/api/mcp/asset/1a43bf49-7463-4d52-9b5d-0a1da533da39.svg'
 const collapseIcon = 'https://www.figma.com/api/mcp/asset/ec83a469-15c8-4c9d-92f6-2317c9e3bf9f.svg'
 const bellIcon = 'https://www.figma.com/api/mcp/asset/f3456a33-61dc-417d-8f49-f75889775179.svg'
 const workerIcon = 'https://www.figma.com/api/mcp/asset/137e8f11-6276-4ee2-b087-a5233318d4b3.svg'
@@ -44,11 +44,8 @@ const fileIcon = 'https://www.figma.com/api/mcp/asset/689f7175-0dc8-4c7f-8bed-27
 
 const navigation = [
   ['Dashboard', dashboardIcon],
-  ['Application Review', fileIcon],
-  ['Deployment Records', deploymentIcon],
-  ['Master Lists', accountsIcon],
-  ['User Accounts', accountsIcon],
-  ['Reports', reportsIcon],
+  ['Records', deploymentIcon],
+  ['Applicants', fileIcon],
 ]
 
 // ---------------------------------------------------------------------------
@@ -99,6 +96,7 @@ interface DashboardProps {
 export default function Dashboard({ user, role, onLogout, onNavigate }: DashboardProps) {
   const [activePage, setActivePage] = useState('Dashboard')
   const [collapsed, setCollapsed] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const displayName = user.email?.endsWith('@tmj-demo.com')
     ? user.email.split('@')[0]
     : (user.user_metadata?.full_name || 'Carlo Ramirez')
@@ -162,10 +160,10 @@ export default function Dashboard({ user, role, onLogout, onNavigate }: Dashboar
           ))}
         </nav>
         <div className="flex-1" />
-        <button type="button" onClick={onLogout} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
+        <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
           <img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />
-          {!collapsed && <span className="flex flex-col whitespace-nowrap"><strong className="text-[13px] font-medium">{displayName}</strong><span className="text-[11px] text-[#525252]">HR Manager</span></span>}
-        </button>
+          {!collapsed && <span className="flex flex-col whitespace-nowrap"><strong className="text-[13px] font-medium">{displayName}</strong><span className="text-[11px] text-[#525252]">{role}</span></span>}
+        </ProfileMenu>
         <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
           <img src={collapseIcon} alt="" className={`h-3.5 w-3.5 object-contain transition-transform ${collapsed ? 'rotate-180' : ''}`} />
         </button>
@@ -174,7 +172,7 @@ export default function Dashboard({ user, role, onLogout, onNavigate }: Dashboar
       <main className="min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-[1104px]">
           <div className="flex h-8 items-center justify-end">
-            <button type="button" aria-label="View notifications" className="flex h-8 w-8 items-center justify-center"><img src={bellIcon} alt="" className="h-[22px] w-[22px] object-contain" /></button>
+            <button type="button" aria-label="View notifications" aria-haspopup="dialog" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(true)} className="flex h-8 w-8 items-center justify-center"><img src={bellIcon} alt="" className="h-[22px] w-[22px] object-contain" /></button>
           </div>
 
           <header className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -476,6 +474,7 @@ export default function Dashboard({ user, role, onLogout, onNavigate }: Dashboar
           </div>
         </div>
       </main>
+      {notificationsOpen && <OwnerNotificationsModal onClose={() => setNotificationsOpen(false)} />}
     </div>
   )
 }
