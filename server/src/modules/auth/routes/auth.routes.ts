@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { AuthController } from '../controllers/auth.controller'
 import { authenticate } from '../../../shared/middleware/auth.middleware'
-import { requireRole } from '../../../shared/middleware/role.middleware'
+import { requirePermission } from '../../../shared/middleware/role.middleware'
 
 export const authRouter = Router()
 const authController = new AuthController()
@@ -30,14 +30,12 @@ authRouter.get('/validate-hr-role', authController.validateHrRole)
 // accounts. Routes are registered under /api/auth/* — mounted at app.ts as
 // app.use('/api', authRouter) so the full paths are /api/auth/users*.
 // -------------------------------------------------------------------------
-const accountAdminRoles = ['HR Manager']
-
-// The create/edit forms are Manager-only, so the role list follows the same boundary.
-authRouter.get('/users/roles', requireRole(accountAdminRoles), authController.listRoles)
-
-authRouter.get('/users', requireRole(accountAdminRoles), authController.listUsers)
-authRouter.post('/users', requireRole(accountAdminRoles), authController.createUser)
-authRouter.put('/users/:id', requireRole(accountAdminRoles), authController.updateUser)
-authRouter.patch('/users/:id/deactivate', requireRole(accountAdminRoles), authController.deactivateUser)
-authRouter.patch('/users/:id/reactivate', requireRole(accountAdminRoles), authController.reactivateUser)
-authRouter.delete('/users/:id', requireRole(accountAdminRoles), authController.deleteUser)
+// The client contract is /api/auth/users*. Capability checks are resolved from
+// the centralized matrix rather than repeated role-name arrays.
+authRouter.get('/auth/users/roles', requirePermission('users:manage'), authController.listRoles)
+authRouter.get('/auth/users', requirePermission('users:manage'), authController.listUsers)
+authRouter.post('/auth/users', requirePermission('users:manage'), authController.createUser)
+authRouter.put('/auth/users/:id', requirePermission('users:manage'), authController.updateUser)
+authRouter.patch('/auth/users/:id/deactivate', requirePermission('users:manage'), authController.deactivateUser)
+authRouter.patch('/auth/users/:id/reactivate', requirePermission('users:manage'), authController.reactivateUser)
+authRouter.delete('/auth/users/:id', requirePermission('users:manage'), authController.deleteUser)
