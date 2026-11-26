@@ -41,7 +41,15 @@ ALTER TABLE public.file_assets
     CHECK (storage_provider IN ('b2', 'supabase', 'cloudinary', 'unknown'));
 
 ALTER TABLE public.requirements
-    ADD COLUMN IF NOT EXISTS required boolean NOT NULL DEFAULT true;
+    ADD COLUMN IF NOT EXISTS required boolean NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS applies_to varchar(20) NOT NULL DEFAULT 'Employee';
+
+ALTER TABLE public.requirements
+    DROP CONSTRAINT IF EXISTS chk_requirements_applies_to;
+
+ALTER TABLE public.requirements
+    ADD CONSTRAINT chk_requirements_applies_to
+    CHECK (applies_to IN ('Applicant', 'Employee', 'Both'));
 
 CREATE TABLE IF NOT EXISTS public.applicant_legal_information (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -339,30 +347,37 @@ DO UPDATE SET required = true, updated_at = now();
 
 WITH requirement_seed(category_type, category_name, requirement_name, required) AS (
     VALUES
-        ('Identity'::public.category_type, 'Personal Information', 'Resume / Bio Data', true),
-        ('Identity'::public.category_type, 'Personal Information', '2x2 Picture', true),
-        ('Identity'::public.category_type, 'Personal Information', 'Valid IDs', true),
-        ('Identity'::public.category_type, 'Personal Information', 'PSA Birth Certificate', true),
-        ('Identity'::public.category_type, 'Personal Information', 'Marriage Certificate', false),
-        ('Education'::public.category_type, 'Educational Requirements', 'Educational Diploma', true),
+        ('Identity'::public.category_type, 'Personal Information', 'Resume', true),
+        ('Identity'::public.category_type, 'Personal Information', '2x2 ID Picture', true),
+        ('Identity'::public.category_type, 'Personal Information', 'Valid Government IDs', true),
+        ('Identity'::public.category_type, 'Personal Information', 'Birth Certificate (PSA)', true),
+        ('Identity'::public.category_type, 'Personal Information', 'Marriage Certificate (if applicable)', false),
+        ('Education'::public.category_type, 'Educational Requirements', 'Diploma', true),
         ('Education'::public.category_type, 'Educational Requirements', 'Transcript of Records', false),
-        ('Education'::public.category_type, 'Educational Requirements', 'TESDA Certificate', false),
+        ('Education'::public.category_type, 'Educational Requirements', 'TESDA Certificate (if applicable)', false),
         ('Government'::public.category_type, 'Government Requirements', 'SSS E-1 Form', true),
         ('Government'::public.category_type, 'Government Requirements', 'PhilHealth MDR', true),
         ('Government'::public.category_type, 'Government Requirements', 'Pag-IBIG MDF', true),
-        ('Government'::public.category_type, 'Government Requirements', 'TIN Verification', false),
+        ('Government'::public.category_type, 'Government Requirements', 'TIN ID (if available)', false),
+        ('Government'::public.category_type, 'Government Requirements', 'Cedula', true),
         ('Clearance'::public.category_type, 'Legal Requirements', 'NBI Clearance', true),
         ('Clearance'::public.category_type, 'Legal Requirements', 'Police Clearance', true),
         ('Clearance'::public.category_type, 'Legal Requirements', 'Barangay Clearance', true),
-        ('Clearance'::public.category_type, 'Legal Requirements', 'Community Tax Certificate / Cedula', true),
         ('Clearance'::public.category_type, 'Legal Requirements', 'Medical Certificate', true),
         ('Clearance'::public.category_type, 'Legal Requirements', 'Drug Test Result', true)
 )
-INSERT INTO public.requirements (category_id, name, required, active)
-SELECT category.id, seed.requirement_name, seed.required, true
+INSERT INTO public.requirements (category_id, name, required, applies_to, active)
+SELECT category.id, seed.requirement_name, seed.required, 'Applicant', true
 FROM requirement_seed AS seed
 JOIN public.categories AS category
   ON category.type = seed.category_type
  AND category.name = seed.category_name
 ON CONFLICT (category_id, name)
-DO UPDATE SET required = EXCLUDED.required, active = true, updated_at = now();
+DO UPDATE SET
+    required = EXCLUDED.required,
+    applies_to = CASE
+        WHEN public.requirements.applies_to = 'Employee' THEN 'Both'
+        ELSE public.requirements.applies_to
+    END,
+    active = true,
+    updated_at = now();
