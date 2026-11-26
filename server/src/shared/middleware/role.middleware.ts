@@ -1,6 +1,11 @@
 import { Response, NextFunction } from 'express'
 import { createClient } from '@supabase/supabase-js'
 import { AuthenticatedRequest } from './auth.middleware'
+import {
+  hasPermission,
+  isTmjRole,
+  TmjPermission,
+} from '../auth/permissions'
 
 /**
  * Roles that are permitted to operate the HR / admin portal.
@@ -60,6 +65,44 @@ export function requireRole(allowedRoles: string | string[]) {
     // Attach the acting profile id (the HR staff / manager / owner performing
     // the action) so `writeAuditLog` can record who made the change.
     ;(req as any).hrProfileId = (profile as any).id ?? userId
+    next()
+  }
+}
+
+/** Enforce one capability from the authoritative TMJ role-permission matrix. */
+export function requirePermission(permission: TmjPermission) {
+  return async (
+    req: AuthenticatedRequest,
+    _res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    if (!req.userId || !req.accessToken) {
+      return next(Object.assign(new Error('Authentication required.'), { status: 401 }))
+    }
+
+    const callerClient = createClient(
+      process.env.SUPABASE_URL!,
+      process.env.SUPABASE_ANON_KEY!,
+      { global: { headers: { Authorization: `Bearer ${req.accessToken}` } } }
+    )
+
+    const { data: profile, error } = await callerClient
+      .from('profiles')
+      .select('id, status, roles(name)')
+      .eq('id', req.userId)
+      .single()
+
+    const roleName = (profile as any)?.roles?.name
+    if (error || !profile || profile.status !== 'Active' || !isTmjRole(roleName)) {
+      return next(Object.assign(new Error('Active profile not found.'), { status: 403 }))
+    }
+
+    if (!hasPermission(roleName, permission)) {
+      return next(Object.assign(new Error('Access denied. Insufficient permissions.'), { status: 403 }))
+    }
+
+    req.role = roleName
+    req.hrProfileId = profile.id
     next()
   }
 }
