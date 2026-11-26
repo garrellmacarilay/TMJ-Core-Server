@@ -3,6 +3,7 @@ import { supabase } from '../../config/supabase'
 
 export interface AuthenticatedRequest extends Request {
   userId?: string
+  userEmail?: string | null
   accessToken?: string
   role?: string
   /** Profile id of the acting HR staff user (set by `requireRole`). */
@@ -33,6 +34,7 @@ export function authenticate(
         return next(Object.assign(new Error('Invalid or expired token'), { status: 401 }))
       }
       req.userId = data.user.id
+      req.userEmail = data.user.email ?? null
       req.accessToken = token
       next()
     })

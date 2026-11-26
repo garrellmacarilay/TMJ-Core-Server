@@ -12,6 +12,7 @@ authRouter.get('/supabase-status', authController.getStatus)
 // Protected routes (require authentication)
 authRouter.use(authenticate)
 
+authRouter.get('/auth/me', authController.getCurrentUser)
 authRouter.get('/password-change-required', authController.checkPasswordChange)
 authRouter.post('/change-password', authController.changePassword)
 

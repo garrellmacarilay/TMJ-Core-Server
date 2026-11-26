@@ -5,12 +5,65 @@ import { authenticate, AuthenticatedRequest } from '../../../shared/middleware/a
 import { supabase } from '../../../config/supabase'
 import { HR_ROLES } from '../../../shared/middleware/role.middleware'
 import { writeAuditLog, getRequestIp } from '../../../shared/utils/audit'
+import { isTmjRole, ROLE_PERMISSIONS } from '../../../shared/auth/permissions'
 
 /** TMJ-120: HR Manager/Admin is the only role allowed to manage accounts. */
 const MANAGE_ACCOUNT_ROLES = ['HR Manager']
 
 export class AuthController {
   private authService = new AuthService()
+
+  /** Return the authoritative active profile, role, and capability set. */
+  getCurrentUser = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.userId || !req.accessToken) {
+        res.status(401).json({ success: false, error: 'Not authenticated' })
+        return
+      }
+
+      const callerClient = createClient(
+        process.env.SUPABASE_URL!,
+        process.env.SUPABASE_ANON_KEY!,
+        { global: { headers: { Authorization: `Bearer ${req.accessToken}` } } }
+      )
+      const { data: profile, error } = await callerClient
+        .from('profiles')
+        .select('id, first_name, middle_name, last_name, status, password_changed_at, roles(name)')
+        .eq('id', req.userId)
+        .single()
+
+      const roleName = (profile as any)?.roles?.name
+      if (error || !profile || !isTmjRole(roleName)) {
+        res.status(404).json({ success: false, error: 'Profile not found' })
+        return
+      }
+      if (profile.status !== 'Active') {
+        res.status(403).json({ success: false, error: 'Account is not active' })
+        return
+      }
+
+      res.json({
+        success: true,
+        data: {
+          id: profile.id,
+          email: req.userEmail,
+          first_name: profile.first_name,
+          middle_name: profile.middle_name,
+          last_name: profile.last_name,
+          status: profile.status,
+          role: roleName,
+          permissions: ROLE_PERMISSIONS[roleName],
+          password_change_required: profile.password_changed_at === null,
+        },
+      })
+    } catch (error) {
+      next(error)
+    }
+  }
 
   getStatus = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
