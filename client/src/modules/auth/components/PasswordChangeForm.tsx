@@ -58,10 +58,8 @@ export default function PasswordChangeForm({ onSuccess, onBackToLanding }: Passw
         const res = await fetch('/api/change-password', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ newPassword }),
         })
 
         const data = await res.json()
