@@ -44,3 +44,15 @@ export function getB2Config(): B2Config {
     signedUrlTtlSeconds,
   }
 }
+
+export function createB2Client(config: B2Config = getB2Config()): S3Client {
+  return new S3Client({
+    endpoint: config.endpoint,
+    region: config.region,
+    forcePathStyle: true,
+    credentials: {
+      accessKeyId: config.keyId,
+      secretAccessKey: config.applicationKey,
+    },
+  })
+}
