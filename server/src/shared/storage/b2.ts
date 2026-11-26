@@ -4,6 +4,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import { createHash, randomUUID } from 'node:crypto'
 
 export interface B2Config {
   endpoint: string
@@ -55,4 +56,53 @@ export function createB2Client(config: B2Config = getB2Config()): S3Client {
       secretAccessKey: config.applicationKey,
     },
   })
+}
+
+export interface B2UploadInput {
+  ownerId: string
+  scope: 'applicants' | 'workers' | 'generated'
+  category: string
+  buffer: Buffer
+  contentType: 'application/pdf' | 'image/jpeg' | 'image/png'
+}
+
+export interface B2UploadResult {
+  bucket: string
+  key: string
+  checksumSha256: string
+}
+
+export async function uploadPrivateFile(input: B2UploadInput): Promise<B2UploadResult> {
+  if (input.buffer.length === 0 || input.buffer.length > 10 * 1024 * 1024) {
+    throw new Error('File size must be between 1 byte and 10 MB.')
+  }
+
+  const extensionByType: Record<B2UploadInput['contentType'], string> = {
+    'application/pdf': 'pdf',
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+  }
+  const safeCategory = input.category.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')
+  if (!safeCategory) throw new Error('A valid document category is required.')
+
+  const config = getB2Config()
+  const client = createB2Client(config)
+  const checksumSha256 = createHash('sha256').update(input.buffer).digest('hex')
+  const key = `${input.scope}/${input.ownerId}/${safeCategory}/${randomUUID()}.${extensionByType[input.contentType]}`
+
+  await client.send(new PutObjectCommand({
+    Bucket: config.bucket,
+    Key: key,
+    Body: input.buffer,
+    ContentType: input.contentType,
+    ContentLength: input.buffer.length,
+    ContentDisposition: 'attachment',
+    ServerSideEncryption: 'AES256',
+    Metadata: {
+      owner_id: input.ownerId,
+      sha256: checksumSha256,
+    },
+  }))
+
+  return { bucket: config.bucket, key, checksumSha256 }
 }
