@@ -60,6 +60,8 @@ TMJ Core follows a three-tier architecture: a React + Vite + TypeScript presenta
 | Printing | QZ Tray (thermal/receipt printer support for dispatch slips) |
 | Deployment | Vercel (target platform per `AGENTS.md`; deployment configuration requires separate approval) |
 
+Backblaze B2 document buckets are private. Development and production use separate buckets, and all uploads/downloads pass through authorized server endpoints that issue short-lived signed URLs. Existing Supabase Storage objects remain read-only during migration and are not deleted without a separate, verified purge approval.
+
 ## 5. User Roles
 
 | Role | Login Method | Interface | Key Capabilities |
@@ -67,12 +69,12 @@ TMJ Core follows a three-tier architecture: a React + Vite + TypeScript presenta
 | Applicant | Email/password or Facebook | Mobile-first | Submit online application, profile, and required documents; track own application status |
 | Deployed Worker | Email/password or Facebook | Mobile-first | Worker Dashboard; own contract, compliance and document views; notifications; My Account |
 | HR Staff | Email/password (issued) | Web (desktop) | Dashboard; Worker Records; Applicants; worker details; ID/COE/Dispatch document generation; client and position master lists |
-| HR Manager / Admin | Email/password (issued) | Web (desktop) | Analytics Dashboard; Deployment Records and archive management; advanced filtering; User Accounts; Reports |
-| Agency Owner | Email/password (issued) | Web (desktop) and mobile-first | Read-only Dashboard and Reports; Owner-only Contract Renewals drill-down |
+| HR Manager / Admin | Email/password (issued) | Web (desktop) | Analytics Dashboard; Deployment Records and archive management; advanced filtering; User Accounts; Reports; Contract Renewals drill-down |
+| Agency Owner | Email/password (issued) | Web (desktop) and mobile-first | Read-only Dashboard and Reports; Contract Renewals dashboard drill-down |
 
 ### 5.1 Role-Owned View Catalog
 
-Approved on 2026-11-25. `P` means a full page and `M` means a modal or popover. This catalog supersedes the earlier TMJ-110/TMJ-111 navigation decision. TMJ-119 remains in force: **Contract Renewals is an Agency Owner-only page and endpoint.**
+Approved on 2026-11-25 and superseded in part by the approved TMJ-121 master plan on 2026-11-26. `P` means a full page and `M` means a modal or popover. Contract Renewals is now a shared dashboard drill-down for Agency Owner, HR Manager/Admin, and HR Staff. It is not an additional Agency Owner navigation destination.
 
 Global authenticated views, excluding Applicant:
 
@@ -89,16 +91,18 @@ The Profile Menu for every authenticated non-Applicant role follows Figma node `
 | Role | Owned pages and child views |
 |---|---|
 | Agency Owner | Dashboard (P) → Contract Renewals (P); Reports (P) |
-| HR Manager/Admin | Dashboard (P); Deployment Records (P) → Archived Workers (P), Restore Worker (M), Filter Records (M), Delete Confirmation (M), Extend Contract (M), Row Action (M), Add Record (M), Edit Record (M), Client Factory (M), Position Dropdown Menu (M); User Accounts (P) → Add User (M), Edit User (M); Reports (P) |
+| HR Manager/Admin | Dashboard (P) → Contract Renewals (P); Deployment Records (P) → Archived Workers (P), Restore Worker (M), Filter Records (M), Delete Confirmation (M), Extend Contract (M), Row Action (M), Add Record (M), Edit Record (M), Client Factory (M), Position Dropdown Menu (M); User Accounts (P) → Add User (M), Edit User (M); Reports (P) |
 | Deployed Worker | Dashboard (P) → Contract History (M), View Document (M), Re-upload Document (M) |
-| HR Staff | Dashboard (P); Records / Worker Records (P) → Add Record (P), Client Factories (P) → Client Workers (P), Import Excel (M), Worker Details / Worker Profile (P) → Generate Certificate of Employment (M), Generate Dispatch Slip (M), Generate ID Template (M), Dispatch Form (P), Master List of Positions (P); Applicants (P) → Approve Applicant (M), Reject Applicant (M), Applicant Review (P) → View All Documents (M), View Document (M), Reject Document (M) |
+| HR Staff | Dashboard (P) → Contract Renewals (P); Records / Worker Records (P) → Add Record (P), Client Factories (P) → Client Workers (P), Import Excel (M), Worker Details / Worker Profile (P) → Generate Certificate of Employment (M), Generate Dispatch Slip (M), Generate ID Template (M), Dispatch Form (P), Master List of Positions (P); Applicants (P) → Approve Applicant (M), Reject Applicant (M), Applicant Review (P) → View All Documents (M), View Document (M), Reject Document (M) |
 | Applicant | Application Form Step 1 (P); Application Form Step 2 (P) → Upload Document (M), disabled Upload Document state (M); Review & Submit disabled/enabled states (P) → Applicant confirmation (M), Submission Confirmation (M); Applicant Portal (P) |
 
 Ownership rules:
 - HR Manager/Admin does not own Applicant Review; the applicant-review API is HR Staff-only.
-- Agency Owner does not own Deployment Records or User Accounts; Owner access is read-only Dashboard, Reports, Contract Renewals, and the global non-Applicant account surfaces.
+- Agency Owner does not own Deployment Records or User Accounts; Owner access is read-only Dashboard, Reports, the shared Contract Renewals drill-down, and the global non-Applicant account surfaces.
 - Worker-record “Delete Confirmation” means archive/soft deletion. Historical worker records must not be hard-deleted.
-- A listed view does not authorize an unapproved mutation contract. Restore Worker, Extend Contract, Worker Re-upload, and Dispatch Form remain unavailable or non-persistent until their server/audit contracts and the standing Dispatch Form story conflict are approved.
+- Restore Worker, Extend Contract, Worker Re-upload, and the distinct Dispatch Form workflow are approved under TMJ-121. Each mutation requires server-side role/ownership validation and an audit record.
+- HR Manager/Admin may assign every role, including Agency Owner, but cannot change their own role, remove the last active Agency Owner or HR Manager, or bypass the audited server-side account workflow.
+- Production views show truthful loading, empty, and error states. Synthetic records must never replace a failed authorized data request.
 
 ## 6. User Stories by Persona
 
@@ -131,11 +135,12 @@ The stories below are representative of each persona's core needs. Full acceptan
 - As an HR Manager/Admin, I want an analytics dashboard (headcount, active factories, urgent alerts, factory drill-down, recent history logs, churn/retention trends, upcoming renewals) so that I can manage the agency proactively rather than reactively. (4.5)
 - As an HR Manager/Admin, I want to create, edit, deactivate, and delete user accounts with role-based permissions, with every action logged, so that system access stays properly controlled. (4.6, 4.10)
 - As an HR Manager/Admin, I want a dedicated activity-logs page and an HR Staff performance dashboard so that I can maintain oversight of staff actions. (4.7, 4.9)
+- As an HR Manager/Admin, I want to review and extend upcoming contract renewals so that expiring deployments are handled before their end date.
 
 ### 6.5 Agency Owner
 - As the Agency Owner, I want a read-only executive analytics dashboard with the same KPI set as HR Manager/Admin so that I can monitor deployment activity and compliance status at a glance, from desktop or mobile. (5.1)
 - As the Agency Owner, I want to see client-factory relationships and worker distribution so that I can assess the health of each client account. (5.2)
-- As the Agency Owner, I want read-only Reports and an Owner-only Contract Renewals drill-down while operational records and user administration remain unavailable to my role.
+- As the Agency Owner, I want read-only Reports and a Contract Renewals drill-down shared with authorized HR roles while operational records and user administration remain unavailable to my role.
 
 ## 7. Requirements
 
@@ -160,6 +165,7 @@ These requirements map to the Priority Features (Part A of the Feature List) and
 - Worker search by name, ID, or status with instant results and an explicit "no records found" state.
 - Application review workflow with Approve/Reject actions and a recorded validation outcome.
 - Auto-generation, with preview, of: Trainee ID, Regular ID, Certificate of Employment, Dispatch Form, and Dispatch Slip from validated record data; each generation event logged.
+- Dispatch Slip output is an 80 mm receipt-printer PDF. Dispatch Form is a separate legal-size (8.5 x 14 inch) PDF.
 - Master List views for Employees and for Clients/Factories, with filter, sort, and search.
 - Update-only record editing (no hard delete) plus a separate, read-only archive view for inactive records.
 
@@ -170,6 +176,7 @@ These requirements map to the Priority Features (Part A of the Feature List) and
 - User account management (create, edit, deactivate, delete) with role assignment and a logged audit trail.
 - Activity Logs page capturing account name, records changed, before/after values, time, and date.
 - Reports page using authorized analytics. Applicant Review and HR Staff document-generation/master-list pages are not HR Manager-owned views.
+- Contract Renewals drill-down shared with HR Staff and Agency Owner; renewal mutations remain limited to the operational HR roles authorized by the server permission matrix.
 
 **Analytics Dashboard (HR Manager/Admin and Agency Owner)**
 - Total Active Headcount and Total Active Factory count.
@@ -179,7 +186,7 @@ These requirements map to the Priority Features (Part A of the Feature List) and
 - Churn/Retention Trends (multi-month line graph).
 - Upcoming Renewals list (contracts expiring within 30–60 days).
 - Agency Owner Dashboard and Reports are read-only and reuse authorized analytics.
-- The full Contract Renewals drill-down remains Agency Owner-only; HR Staff and HR Manager/Admin may see aggregate renewal information on their dashboards but cannot open the Owner page or endpoint.
+- The full Contract Renewals drill-down is available to Agency Owner, HR Manager/Admin, and HR Staff. Agency Owner access is read-only; renewal mutations are authorized separately for operational HR roles.
 
 ### 7.2 Nice-to-Have (P1) — Fast Follows
 
@@ -229,10 +236,9 @@ The following are unresolved as of this draft and should be closed out before th
 |---|---|
 | Should `compliance_status` be recalculated via a database trigger function whenever a document record changes, or computed on read? This affects the Compliance & Notification module's implementation. | Engineering (database schema) |
 | Facebook/social login appears in the User Stories for Applicant and Deployed Worker but is not listed in the Feature List's Authentication & Access section — should social login be confirmed as in-scope for TMJ Core v1? | Product / Group 11 |
-| User Stories 3.7 (Dispatch Form) and 3.8 (Dispatch Slip) share nearly identical narrative text but describe two distinct documents with different fields — do both need separate generation flows, or is one a mislabeled duplicate of the other? | Group 11 (requirements clarification with adviser/TMJ) |
 | A duplicate DOI was flagged in the RRL references (Chapter 2) — which citation is the correct, published source, and does the reference list need correction before the defense? | Group 11 (academic paper) |
 
-Resolved requirement: User Story 3.4 describes review of applicant-entered information and uploaded documents from the Online Application Portal. OCR is removed; see `rules/TASKS.md` TMJ-035. The other open questions above remain unresolved.
+Resolved requirements: User Story 3.4 describes review of applicant-entered information and uploaded documents from the Online Application Portal; OCR is removed (TMJ-035). On 2026-11-26, Gar confirmed that User Story 3.7 is a distinct legal-size Dispatch Form and User Story 3.8 is a distinct 80 mm Dispatch Slip. The remaining open questions above remain unresolved.
 
 ## 10. Timeline Considerations
 
