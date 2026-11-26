@@ -106,3 +106,28 @@ export async function uploadPrivateFile(input: B2UploadInput): Promise<B2UploadR
 
   return { bucket: config.bucket, key, checksumSha256 }
 }
+
+export async function createPrivateDownloadUrl(
+  key: string,
+  originalFilename?: string | null
+): Promise<string> {
+  if (!key || key.startsWith('/') || key.includes('..')) {
+    throw new Error('Invalid private object key.')
+  }
+
+  const config = getB2Config()
+  const client = createB2Client(config)
+  const safeFilename = (originalFilename ?? 'document')
+    .replace(/[\r\n"\\]/g, '_')
+    .slice(0, 180)
+
+  return getSignedUrl(
+    client,
+    new GetObjectCommand({
+      Bucket: config.bucket,
+      Key: key,
+      ResponseContentDisposition: `attachment; filename="${safeFilename}"`,
+    }),
+    { expiresIn: config.signedUrlTtlSeconds }
+  )
+}
