@@ -1,4 +1,5 @@
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -130,4 +131,14 @@ export async function createPrivateDownloadUrl(
     }),
     { expiresIn: config.signedUrlTtlSeconds }
   )
+}
+
+export async function deletePrivateFile(key: string): Promise<void> {
+  if (!key || key.startsWith('/') || key.includes('..')) {
+    throw new Error('Invalid private object key.')
+  }
+
+  const config = getB2Config()
+  const client = createB2Client(config)
+  await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }))
 }
