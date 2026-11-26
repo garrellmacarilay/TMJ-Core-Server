@@ -343,21 +343,19 @@ export class AuthService {
     return data?.password_changed_at === null
   }
 
-  /**
-   * Update user's password and set password_changed_at timestamp
-   * This uses Supabase Admin API to update the user's password
-   */
-  async changePassword(userId: string, newPassword: string): Promise<void> {
-    const { error: updateError } = await supabase.auth.admin.updateUserById(userId, {
-      password: newPassword,
-    })
-
-    if (updateError) {
-      throw new Error(updateError.message)
+  /** Mark completion after Supabase Auth has changed the caller's password. */
+  async changePassword(userId: string, accessToken: string): Promise<void> {
+    const url = process.env.SUPABASE_URL
+    const anonKey = process.env.SUPABASE_ANON_KEY
+    if (!url || !anonKey) {
+      throw new Error('Missing SUPABASE_URL or SUPABASE_ANON_KEY environment variables')
     }
 
-    // Update the password_changed_at timestamp
-    const { error: profileError } = await supabase
+    const { createClient } = require('@supabase/supabase-js')
+    const callerClient = createClient(url, anonKey, {
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    })
+    const { error: profileError } = await callerClient
       .from('profiles')
       .update({ password_changed_at: new Date().toISOString() })
       .eq('id', userId)

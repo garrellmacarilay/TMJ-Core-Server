@@ -165,19 +165,13 @@ export class AuthController {
   changePassword = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       const userId = req.userId
-      const { newPassword } = req.body
 
-      if (!userId) {
+      if (!userId || !req.accessToken) {
         res.status(401).json({ error: 'Not authenticated' })
         return
       }
 
-      if (!newPassword || newPassword.length < 8) {
-        res.status(400).json({ error: 'Password must be at least 8 characters' })
-        return
-      }
-
-      await this.authService.changePassword(userId, newPassword)
+      await this.authService.changePassword(userId, req.accessToken)
       res.json({ success: true, message: 'Password changed successfully' })
     } catch (err) {
       next(err)
