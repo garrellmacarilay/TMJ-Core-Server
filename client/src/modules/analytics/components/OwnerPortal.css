@@ -1220,3 +1220,22 @@
     white-space: normal;
   }
 }
+
+/* Reports: "Generate PDF" uses the browser's print / Save as PDF. Print only the report. */
+@media print {
+  .owner-reports .owner-sidebar,
+  .owner-reports .owner-topbar,
+  .owner-reports .owner-report-filters {
+    display: none !important;
+  }
+
+  .owner-reports,
+  .owner-reports .owner-main {
+    background: #fff;
+  }
+
+  .owner-reports .owner-report-preview {
+    box-shadow: none;
+    border: 0;
+  }
+}

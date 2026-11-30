@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+
+const source = readFileSync(new URL('./OwnerReports.tsx', import.meta.url), 'utf8')
+const styles = readFileSync(new URL('./OwnerPortal.css', import.meta.url), 'utf8')
+
+test('reports filter by client and include the 30-60 day renewals table', () => {
+  assert.match(source, /const clients = clientFilter \? allClients\.filter\(\(client\) => client\.name === clientFilter\) : allClients/)
+  assert.match(source, /\.filter\(\(renewal\) => !clientFilter \|\| renewal\.company_name === clientFilter\)/)
+  assert.match(source, /Contracts Ending in 30–60 Days/)
+  assert.doesNotMatch(source, /clients\.slice\(0, 8\)/)
+})
+
+test('exports use the formula-safe CSV helper and native print for PDF', () => {
+  assert.match(source, /import \{ downloadCsv \} from '@\/shared\/utils\/exportCsv'/)
+  assert.match(source, /onClick=\{\(\) => window\.print\(\)\}/)
+  assert.match(styles, /@media print \{[\s\S]*?\.owner-reports \.owner-sidebar[\s\S]*?display: none !important/)
+  // The feed has no date range; the period control must stay honest.
+  assert.match(source, /id="owner-report-period" disabled/)
+  assert.doesNotMatch(source, /not available in this read-only report view/)
+})
+
+test('reports keep each role on its own navigation', () => {
+  assert.match(source, /<OwnerSidebar role=\{role\} activePage="Reports"/)
+})
