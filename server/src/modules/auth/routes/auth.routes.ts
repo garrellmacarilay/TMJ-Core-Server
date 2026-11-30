@@ -13,6 +13,7 @@ authRouter.get('/supabase-status', authController.getStatus)
 authRouter.use(authenticate)
 
 authRouter.get('/auth/me', authController.getCurrentUser)
+authRouter.patch('/auth/me', requirePermission('account:self'), authController.updateCurrentUser)
 authRouter.get('/password-change-required', authController.checkPasswordChange)
 authRouter.post('/change-password', authController.changePassword)
 

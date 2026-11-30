@@ -161,6 +161,13 @@ export const positionSchema = z.object({
   active: z.boolean().optional(),
 })
 
+/** Self-service identity fields only; role, status, and email are not editable here. */
+export const selfProfileSchema = z.object({
+  first_name: z.string().trim().min(1, 'First name is required.').max(100),
+  middle_name: z.string().trim().max(100).transform((value) => value || null).nullable().optional(),
+  last_name: z.string().trim().min(1, 'Last name is required.').max(100),
+}).strict()
+
 export const documentRejectionSchema = z.object({
   reason: z.string().trim().min(1, 'A reason is required when rejecting a document.').max(500),
 })

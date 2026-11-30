@@ -6,6 +6,7 @@ import { supabase } from '../../../config/supabase'
 import { HR_ROLES } from '../../../shared/middleware/role.middleware'
 import { writeAuditLog, getRequestIp } from '../../../shared/utils/audit'
 import { isTmjRole, ROLE_PERMISSIONS } from '../../../shared/auth/permissions'
+import { selfProfileSchema } from '../../../shared/utils/zod'
 
 /** TMJ-120: HR Manager/Admin is the only role allowed to manage accounts. */
 const MANAGE_ACCOUNT_ROLES = ['HR Manager']
@@ -60,6 +61,47 @@ export class AuthController {
           password_change_required: profile.password_changed_at === null,
         },
       })
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  /**
+   * PATCH /api/auth/me  { first_name, middle_name?, last_name }
+   * Self-service name update (account:self). Runs under the caller's token:
+   * the TMJ-121 column grant limits authenticated updates on profiles to
+   * identity columns, and `profiles_update_own_identity` limits the row.
+   */
+  updateCurrentUser = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = selfProfileSchema.safeParse(req.body)
+      if (!parsed.success) {
+        res.status(400).json({ success: false, error: parsed.error.issues[0].message })
+        return
+      }
+      const callerClient = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, {
+        global: { headers: { Authorization: `Bearer ${req.accessToken}` } },
+      })
+      const { data: before } = await callerClient
+        .from('profiles').select('first_name, middle_name, last_name').eq('id', req.userId!).single()
+      const { data, error } = await callerClient
+        .from('profiles')
+        .update(parsed.data)
+        .eq('id', req.userId!)
+        .select('id, first_name, middle_name, last_name')
+        .single()
+      if (error || !data) throw new Error(error?.message || 'Profile not found')
+
+      await writeAuditLog({
+        profileId: req.userId!,
+        module: 'profiles',
+        action: 'Update',
+        oldValues: before,
+        newValues: parsed.data,
+        ipAddress: getRequestIp(req),
+        accessToken: req.accessToken,
+      })
+      res.json({ success: true, data })
     } catch (error) {
       next(error)
     }
