@@ -49,25 +49,25 @@ are still pending for most items (see `.agent/state.json`).
 | Role | Module | Component | Figma | Frontend | Backend | Notes / Blocker |
 |---|---|---|---|---|---|---|
 | Global | Notifications | Modal | 10:2873 | Done: live data for Owner/Manager/Staff (`e8dbf74`, `cf46538`) | Done: `GET /api/notifications`, `PATCH /:id/read`, `PATCH /read-all` (`8c2e82b`) | Few events create notifications yet (only applicant decisions); per-item mark-read UI and bell unread badge not built |
-| Global | Profile Menu → My Account | Modal + Page | 10:3676 | Done (ProfileMenu, OwnerAccount) | Partial (`/auth/me`, change-password) | No profile-update endpoint |
+| Global | Profile Menu → My Account | Modal + Page | 10:3676 | Done: edit own name, change password (verifies current); HR-maintained fields labelled read-only (`4a30bb9`) | Done: `PATCH /api/auth/me` (account:self, identity columns only) (`a46a8c1`) | Profile photo upload not built |
 | Owner | Dashboard | Page | 10:3218 | Done (OwnerDashboard) | Done (`/employees/analytics`) | |
-| Owner | Contract Renewal | Page | 10:4288 | Done (ContractRenewals) | Partial: route is `requireRole('Owner')` | TMJ-121 says shared by Owner/Manager/Staff; RBAC change = Gated |
-| Owner | Reports | Page | 10:3361, 3693, 3727, 3721 | Partial (OwnerReports) | Partial | Filters and PDF export unavailable (TMJ-119) |
+| Owner | Contract Renewal | Page | 10:4288 | Done | Done: `requirePermission('contracts:view')` (`4350313`) | |
+| Owner | Reports | Page | 10:3361, 3693, 3727, 3721 | Done: client filter, 30–60 day renewals table, CSV export, print/Save-as-PDF (`da03f31`) | Done (analytics snapshot) | No date-range/frequency filter: the analytics feed is a current snapshot only |
 | Manager | Dashboard | Page | not linked | Done (ManagerDashboard) | Done (analytics) | |
-| Manager | Contract Renewal | Page | not linked | Partial | Gated | Same role-guard issue as Owner |
+| Manager | Contract Renewal | Page | not linked | Done: role-aware sidebar, dashboard "View All" link (`55979dd`, `c99d729`) | Done | |
 | Manager | Deployment Records | Page | 10:4972 … 10:4997 | Partial (DeploymentRecords) | Partial: list/create/update/archive exist | Filters/sort/pagination server-side unverified |
 | Manager/Staff | Archive + Archived Workers + Restore | Page + Modals | 10:4041, 10:4418 | Done: reason-required archive modal, archived list with reason/date/archiver, working restore (`301f89a`, `bff331b`) | Done: `PATCH /employees/:id/archive`, `/restore`, `GET /employees?archived=true` (`92854f4`, `67502c5`) | Needs TMJ-121 `worker_integrity` migration in the database. Figma 10:4418 says "permanent delete"; replaced with soft-archive copy per US-3.11 |
 | Manager/Staff | Extend Contract | Modal | 10:5048 | Done (`fe4bf03`, `bff331b`) | Done: `POST/GET /employees/:id/contract-extensions` (`92854f4`) | Needs the same migration. Figma marks the reason optional; the TMJ-121 schema requires it. Two writes with compensation, not one transaction (`ponytail:` note) |
 | Manager | User Accounts + Add/Edit | Page + Modals | 10:3941, 3891, 3916 | Done (UserAccounts) | Done (`/auth/users*`, `users:manage`) | Icons remote |
-| Manager | Reports | Page | 10:4103 | Partial (OwnerReports role=HR Manager) | Partial | Same as Owner reports |
+| Manager | Reports | Page | 10:4103 | Done (shared OwnerReports, Manager sidebar) | Done | Same snapshot limit as Owner |
 | Worker | Dashboard | Page | 10:2608 | Done (WorkerDashboardView) | Done (`/worker/dashboard`) | |
 | Worker | Contract History / View / Reupload | Modals | 10:2508, 2578, 2356 | Partial | Partial: submit_worker_requirement migration exists, no reupload route | TMJ-121 scope |
-| Staff | Dashboard + Contract Renewals | Page | 10:6444, 10:6018 | Done (Dashboard, TMJ-113) | Partial (renewals Owner-only) | |
+| Staff | Dashboard + Contract Renewals | Page | 10:6444, 10:6018 | Done | Done (contracts:view) | |
 | Staff | Worker Records / Worker Profile | Page | 10:5203, 10:6801 | Partial (StaffWorkerDetails, TMJ-114/118 in progress) | Done (`/employees`, `/employees/:id`) | |
 | Staff | Add Records | Page | 10:5121? | Partial | Done (POST `/employees`) | |
-| Staff | Client Factories / Client Workers | Pages | 10:5160, 10:5189 | Partial (MasterList) | Partial: read-only master list | No factory CRUD |
-| Staff | Import Excel | Modal | 10:7182? | Missing | Missing | Needs a parser dependency and the agreed template |
-| Staff | Master List of Positions | Page | 10:5944? | Partial (MasterList) | Partial: `/employees/reference` read-only | No position CRUD |
+| Staff | Client Factories / Client Workers | Pages | 10:5160, 10:5189 | Done: add/edit client factories in Master Lists (`2c803ea`) | Done: `/api/employees/catalog/companies` (catalog:manage, audited, no delete) (`d3be9a9`) | Client Workers drill-down page not separate from Master Lists |
+| Staff | Import Excel | Modal | 10:7182? | Missing | Missing | BLOCKED (Gar): no agreed column template / duplicate rule / whether rows create login accounts; needs a parser dependency (recommend exceljs, not npm `xlsx`) |
+| Staff | Master List of Positions | Page | 10:5944? | Done: Positions tab, add/edit, activate/deactivate (`2c803ea`) | Done: `/api/employees/catalog/positions` (`d3be9a9`) | |
 | Staff | Generate COE | Modal | 10:7175? | Done (CoePreviewModal) | Done (`/employees/:id/coe`) | Pending-review RLS migration 00004 |
 | Staff | Generate ID | Modal | 10:7166? | Done (IdCardPreviewModal) | Done (`/employees/:id/id-card`) | |
 | Staff | Dispatch Slip / Dispatch Form | Modal + Page | 10:7273, 10:5742? | Missing | Missing | Gated: "Dispatch issuance and Dispatch Form flow unresolved" (TMJ-114) |
@@ -94,6 +94,33 @@ are still pending for most items (see `.agent/state.json`).
 3. Dispatch Slip / Dispatch Form flow (marked unresolved).
 4. Applying pending-review migrations 00004 and 00005.
 5. Open issue: `compliance_status` auto-trigger design (AGENTS.md §6), which affects worker document verification.
+
+## Session 2026-11-30 (late) — "finish it now"
+
+Built, tested, committed, and pushed (branch `agent/tmj-121-rbac-rls-completion`):
+- Role-aware portal sidebar shared by Owner / Manager / Staff / Worker pages (`55979dd`).
+- Contract Renewals reachable by Owner, HR Manager, HR Staff (`c99d729`).
+- Client factory and position catalogue: server (`d3be9a9`), hooks (`a1a393e`), modal (`f172644`), Master Lists UI (`2c803ea`).
+- My Account: name + password (`a46a8c1`, `4a30bb9`).
+- Applicant rejected-document re-upload — **DRAFT, needs Gar's approval before merge** (server `4d21e60`, portal `476f47a`).
+  Service-role writes after caller-token ownership checks; two writes compensated in code, not one transaction.
+- Reports: client filter, renewals table, CSV export, print-to-PDF (`da03f31`).
+
+Checks: server tsc + 25 tests; client tsc + 69 tests + build; applicant browser test passes in full
+(including the re-upload path, which caught and fixed a disappearing-confirmation bug). Not run: browser
+tests for Master Lists, My Account, Reports; nothing exercised with a signed-in user against TMJ_Core.
+
+## Remaining — cannot be finished without Gar
+
+1. **Signed-in walkthrough on dev** — Gar signs in (browser pane or own browser); Claude drives. Not done.
+2. **Excel import** — template, duplicate rule, account-creation rule, and the parser dependency.
+3. **Dispatch Slip / Dispatch Form** — flow still marked unresolved (open decision).
+4. **`compliance_status` auto-trigger** — open issue; blocks contract-expiry / document notifications.
+5. **User Stories 3.7/3.8**, **Facebook login scope** — open issues (AGENTS.md §6).
+6. **Approve or reject the re-upload draft** (`4d21e60`, `476f47a`).
+7. **Production rollout** of the 12 migrations + reconciling TMJ_Core's migration history (separate approval).
+8. **Merge to `main`** — requires Gar's approval.
+9. Leaked-password protection in Supabase Auth (Gar's call). Profile photo upload; shared icon component (not started).
 
 ## Next task
 
