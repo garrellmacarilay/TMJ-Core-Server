@@ -31,6 +31,17 @@ test('notification modal implements Figma filters and local read state', () => {
   assert.match(source, /aria-live="polite"/)
 })
 
+test('notification modal loads live data and maps every notification_type', () => {
+  assert.doesNotMatch(source, /defaultNotifications|Maria Santos|NBI Clearance/)
+  assert.match(source, /useMyNotifications\(selfLoaded\)/)
+  assert.match(source, /markAllRead\.mutate\(/)
+  for (const type of ['Approval', 'Decline', 'Reminder', 'Expiration', 'Deployment']) {
+    assert.match(source, new RegExp(`${type}: \\{ avatar:`))
+  }
+  assert.match(source, /Loading notifications/)
+  assert.match(source, /Unable to load notifications/)
+})
+
 test('notification modal uses exact local assets and visual dimensions', () => {
   for (const asset of ['avatar-approved.png', 'avatar-rejected.png', 'avatar-expiring.png', 'avatar-renewal.png', 'mark-read.svg', 'status-approved.svg', 'status-rejected.svg', 'unread.svg']) {
     assert.match(source, new RegExp(asset.replace('.', '\\.')))

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useWorkerDashboard, useMarkNotificationRead } from '../hooks/useWorkerDashboard'
 import type { EmployeeRequirement } from '../types'
-import OwnerNotificationsModal, { type NotificationItem } from '@/modules/analytics/components/OwnerNotificationsModal'
+import OwnerNotificationsModal, { toNotificationItem, type NotificationItem } from '@/modules/analytics/components/OwnerNotificationsModal'
 import Modal from '@/shared/components/Modal'
 import ProfileMenu from '@/shared/components/ProfileMenu'
 import './WorkerDashboardView.css'
@@ -67,21 +67,7 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
   const completedCount = requirements.filter((requirement) => requirement.status === 'Verified').length
   const missingCount = requirements.length - completedCount
   const unreadCount = notifications.filter((notification) => !notification.is_read).length
-  const notificationItems: NotificationItem[] = notifications.map((notification, index) => {
-    const type = notification.type.toLowerCase()
-    const createdAt = new Date(notification.created_at)
-    return {
-      avatar: ['avatar-approved.png', 'avatar-rejected.png', 'avatar-expiring.png', 'avatar-renewal.png'][index % 4],
-      category: type.includes('dispatch') ? 'Dispatch' : type.includes('document') || type.includes('requirement') ? 'Documents' : 'Compliance',
-      detail: notification.message || undefined,
-      highlight: !notification.is_read,
-      id: notification.id,
-      message: notification.title,
-      relativeTime: createdAt.toLocaleDateString([], { month: 'short', day: 'numeric' }),
-      timestamp: createdAt.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
-      unread: !notification.is_read,
-    }
-  })
+  const notificationItems: NotificationItem[] = notifications.map(toNotificationItem)
   const contractEnd = deployment?.contract_end ? new Date(deployment.contract_end) : null
   const contractDays = contractEnd && !Number.isNaN(contractEnd.getTime())
     ? Math.max(0, Math.ceil((contractEnd.getTime() - Date.now()) / 86_400_000))

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import './OwnerPortal.css'
+import {
+  useMarkAllMyNotificationsRead,
+  useMyNotifications,
+  type UserNotification,
+} from '@/modules/notifications/notifications.api'
 
 const assetRoot = '/images/owner-notifications'
 
@@ -33,51 +38,47 @@ const statusAssets = {
   rejected: 'status-rejected.svg',
 }
 
-const defaultNotifications: NotificationItem[] = [
-  {
-    avatar: 'avatar-approved.png',
-    category: 'Documents',
-    id: 'resume-approved',
-    message: 'Maria Santos approved your Resume / Bio Data',
-    relativeTime: '2 hours ago',
-    status: 'approved',
-    timestamp: 'Today, 9:14am',
-    unread: true,
-  },
-  {
-    avatar: 'avatar-rejected.png',
-    category: 'Documents',
-    detail: "Please re-upload a clearer scan — the current copy isn't legible enough to verify.",
-    id: 'philhealth-rejected',
-    message: 'Maria Santos rejected your PhilHealth MDR',
-    relativeTime: '3 hours ago',
-    status: 'rejected',
-    timestamp: 'Today, 8:02am',
-    unread: true,
-  },
-  {
-    avatar: 'avatar-expiring.png',
-    category: 'Compliance',
-    highlight: true,
-    id: 'nbi-expiring',
-    message: 'Your NBI Clearance expires in 12 days',
-    relativeTime: '1 day ago',
-    timestamp: 'Yesterday, 6:40pm',
-    unread: true,
-  },
-  {
-    avatar: 'avatar-renewal.png',
-    category: 'Compliance',
-    id: 'contract-renewal',
-    message: 'Your contract renewal is being processed',
-    relativeTime: '1 week ago',
-    timestamp: 'Jul 5, 4:30pm',
-    unread: false,
-  },
-]
+const typePresentation: Record<UserNotification['type'], Pick<NotificationItem, 'avatar' | 'category' | 'status'>> = {
+  Approval: { avatar: 'avatar-approved.png', category: 'Documents', status: 'approved' },
+  Decline: { avatar: 'avatar-rejected.png', category: 'Documents', status: 'rejected' },
+  Expiration: { avatar: 'avatar-expiring.png', category: 'Compliance' },
+  Reminder: { avatar: 'avatar-renewal.png', category: 'Compliance' },
+  Deployment: { avatar: 'avatar-renewal.png', category: 'Dispatch' },
+}
+
+function relativeTime(date: Date): string {
+  const minutes = Math.round((Date.now() - date.getTime()) / 60_000)
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  const days = Math.round(hours / 24)
+  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`
+  return date.toLocaleDateString([], { month: 'short', day: 'numeric' })
+}
+
+/** Map a stored notification (by its `notification_type` enum) to the Figma popover item. */
+export function toNotificationItem(notification: Pick<UserNotification, 'id' | 'title' | 'message' | 'is_read' | 'created_at'> & { type: string }): NotificationItem {
+  const createdAt = new Date(notification.created_at)
+  return {
+    ...(typePresentation[notification.type as UserNotification['type']] ?? typePresentation.Reminder),
+    detail: notification.message || undefined,
+    highlight: notification.type === 'Expiration' && !notification.is_read,
+    id: notification.id,
+    message: notification.title,
+    relativeTime: relativeTime(createdAt),
+    timestamp: createdAt.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
+    unread: !notification.is_read,
+  }
+}
 
 /** Compact Figma 10:2873 notifications popover anchored below the active bell. */
-export default function OwnerNotificationsModal({ anchorRef, items = defaultNotifications, onClose, onMarkRead }: OwnerNotificationsModalProps) {
+export default function OwnerNotificationsModal({ anchorRef, items: providedItems, onClose, onMarkRead }: OwnerNotificationsModalProps) {
+  // Without caller-supplied items, the popover loads the signed-in user's own notifications.
+  const selfLoaded = providedItems === undefined
+  const myNotifications = useMyNotifications(selfLoaded)
+  const markAllRead = useMarkAllMyNotificationsRead()
+  const items = providedItems ?? (myNotifications.data?.data ?? []).map(toNotificationItem)
   const dialogRef = useRef<HTMLElement>(null)
   const [activeCategory, setActiveCategory] = useState<NotificationCategory>('All')
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set())
@@ -149,7 +150,11 @@ export default function OwnerNotificationsModal({ anchorRef, items = defaultNoti
               if (!allRead) {
                 const unreadIds = items.filter((notification) => notification.unread).map((notification) => notification.id)
                 setReadIds(new Set(unreadIds))
-                unreadIds.forEach((id) => onMarkRead?.(id))
+                if (selfLoaded) {
+                  markAllRead.mutate(undefined, { onError: () => setReadIds(new Set()) })
+                } else {
+                  unreadIds.forEach((id) => onMarkRead?.(id))
+                }
               }
             }}
             className="owner-notifications__mark-read"
@@ -178,7 +183,8 @@ export default function OwnerNotificationsModal({ anchorRef, items = defaultNoti
           })}
         </div>
 
-        <p className="sr-only" aria-live="polite">{allRead ? 'All notifications marked as read.' : ''}</p>
+        <p className="sr-only" aria-live="polite">{allRead && items.length > 0 ? 'All notifications marked as read.' : ''}</p>
+        {markAllRead.isError && <p role="alert" className="owner-notifications__empty">Could not mark notifications as read. Try again.</p>}
 
         <ul className="owner-notifications__list" aria-label={`${activeCategory} notifications`}>
           {visibleNotifications.map((notification) => {
@@ -210,7 +216,9 @@ export default function OwnerNotificationsModal({ anchorRef, items = defaultNoti
               </li>
             )
           })}
-          {visibleNotifications.length === 0 && <li className="owner-notifications__empty">No notifications in this category.</li>}
+          {selfLoaded && myNotifications.isLoading && <li role="status" className="owner-notifications__empty">Loading notifications…</li>}
+          {selfLoaded && myNotifications.isError && <li role="alert" className="owner-notifications__empty">Unable to load notifications.</li>}
+          {!(selfLoaded && (myNotifications.isLoading || myNotifications.isError)) && visibleNotifications.length === 0 && <li className="owner-notifications__empty">No notifications in this category.</li>}
         </ul>
       </section>,
     document.body,
