@@ -8,5 +8,6 @@ test('Applicant API helpers unwrap the server response envelope', () => {
   assert.match(source, /ApiResponse<ApplicantProfile \| null>/)
   assert.match(source, /ApiResponse<SubmitApplicationResponse>/)
   assert.match(source, /ApiResponse<UploadFileResult>/)
-  assert.equal((source.match(/return body\.data/g) ?? []).length, 3)
+  assert.match(source, /ApiResponse<MyApplicationDocument\[\]>/)
+  assert.equal((source.match(/return body\.data/g) ?? []).length, 4)
 })

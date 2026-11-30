@@ -828,6 +828,56 @@
   font-weight: 500;
 }
 
+.applicant-status-card li.applicant-status-card__group {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+}
+
+.applicant-status-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.applicant-status-card__message {
+  margin: 0 0 14px;
+  color: #525252;
+  font-size: 13px;
+}
+
+.applicant-upload-status--rejected { color: #b91c1c; }
+.applicant-upload-status--verified { color: #15803d; }
+.applicant-upload-status--missing { color: #737373; }
+
+.applicant-status-card ul.applicant-status-card__rejections {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+}
+
+.applicant-status-card .applicant-status-card__rejections li {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  color: #7f1d1d;
+  font-size: 13px;
+}
+
+.applicant-status-card .applicant-status-card__rejections li.applicant-status-card__note {
+  color: #525252;
+  font-size: 12px;
+}
+
 .applicant-status-portal__logout:focus-visible {
   outline: 3px solid rgba(245, 74, 0, 0.28);
   outline-offset: 3px;

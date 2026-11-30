@@ -5,6 +5,12 @@ async page => {
   const errors = []
   let submittedPayload = null
   let uploadCount = 0
+  let portalApplicantId = null
+  const portalDocument = (document_name, review_status = 'Submitted', rejection_reason = null) => ({
+    id: `portal-${document_name}`, document_name, original_filename: `${document_name}.pdf`,
+    uploaded_at: '2026-11-30T08:00:00Z', review_status, rejection_reason, reviewed_at: null,
+  })
+  let myDocuments = ['Resume', 'Diploma', 'SSS E-1 Form', 'NBI Clearance', 'Medical Certificate'].map(name => portalDocument(name))
   const user = {
     id: 'applicant-fixture',
     email: 'appli@tmj-demo.com',
@@ -34,6 +40,9 @@ async page => {
     if (path.endsWith('/password-change-required')) {
       return route.fulfill({ json: { needsPasswordChange: false } })
     }
+    if (path === '/api/applicants/me/documents') {
+      return route.fulfill({ json: { success: true, data: myDocuments } })
+    }
     if (path === '/api/applicants/me') {
       return route.fulfill({
         json: {
@@ -44,7 +53,7 @@ async page => {
             middle_name: null,
             last_name: 'Applicant',
             email: user.email,
-            applicant_id: null,
+            applicant_id: portalApplicantId,
           },
         },
       })
@@ -329,7 +338,7 @@ async page => {
   await page.setViewportSize({ width: 1440, height: 1026 })
 
   await doneButton.click()
-  const portalHeading = page.getByRole('heading', { name: 'Hi, Demo' })
+  const portalHeading = page.getByRole('heading', { name: 'Hi, appli' })
   await portalHeading.waitFor()
   const portalLogo = page.locator('.applicant-status-portal__brand img')
   const portalLogOut = page.getByRole('button', { name: 'Log Out' })
@@ -351,6 +360,7 @@ async page => {
   const mobilePortalTopbar = page.locator('.applicant-status-portal__topbar')
   const mobilePortalContent = page.locator('.applicant-status-portal__content')
   const mobileStatusRow = statusCard.locator('li').first()
+  const mobileStatusRowContent = statusCard.locator('.applicant-status-card__row').first()
   check(Math.round((await mobilePortalTopbar.boundingBox()).height) === 85, 'Mobile Applicant Portal top bar does not match the 85px Figma height')
   check(await mobilePortalTopbar.evaluate(element => getComputedStyle(element).padding) === '20px', 'Mobile Applicant Portal top bar does not match the Figma padding')
   check(Math.round((await portalLogo.boundingBox()).width) === 60, 'Mobile Applicant Portal logo does not match the 60px Figma size')
@@ -362,10 +372,23 @@ async page => {
   check(await portalHeading.evaluate(element => getComputedStyle(element).fontSize) === '26px', 'Mobile Applicant Portal greeting does not match the 26px Figma type')
   check(Math.round((await statusCard.boundingBox()).width) === 350, 'Mobile Document Status card does not match the 350px Figma width')
   check(await statusCard.evaluate(element => getComputedStyle(element).padding) === '22px 28px 8px', 'Mobile Document Status card does not match the Figma insets')
-  check(await mobileStatusRow.evaluate(element => getComputedStyle(element).flexDirection) === 'row', 'Mobile document statuses must remain on one row')
+  check(await mobileStatusRowContent.evaluate(element => getComputedStyle(element).flexDirection) === 'row', 'Mobile document statuses must remain on one row')
   check(Math.round((await mobileStatusRow.boundingBox()).height) === 68, 'Mobile document status row does not match the 68px Figma height')
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Applicant portal overflows the mobile viewport')
   await page.screenshot({ path: '.playwright-cli/applicant-status-portal-mobile.png', fullPage: true })
+
+  myDocuments = myDocuments.map(document => document.document_name === 'NBI Clearance'
+    ? portalDocument('NBI Clearance', 'Rejected', 'The scan is blurry. Please provide a clearer copy.')
+    : document)
+  portalApplicantId = 'application-fixture'
+  await page.setViewportSize({ width: 1440, height: 1026 })
+  await page.reload()
+  await page.getByText('Action needed', { exact: true }).waitFor()
+  const legalGroup = page.locator('.applicant-status-card__group--rejected')
+  check(await legalGroup.count() === 1 && (await legalGroup.locator('.applicant-status-card__name').innerText()) === 'Legal Requirements', 'Rejected NBI Clearance must flag only the Legal Requirements group')
+  check(await legalGroup.getByText('The scan is blurry. Please provide a clearer copy.', { exact: true }).isVisible(), 'Rejection reason is not shown to the applicant')
+  check(await page.getByText('Uploaded', { exact: true }).count() === 4, 'Groups without rejections must keep their Uploaded status')
+  await page.screenshot({ path: '.playwright-cli/applicant-status-portal-rejected.png', fullPage: true })
   check(errors.length === 0, `Browser errors: ${errors.join('; ')}`)
 
   console.log(JSON.stringify({
@@ -386,6 +409,7 @@ async page => {
       'Figma submission confirmation modal',
       'Figma applicant status portal',
       'Figma Applicant Portal mobile layout',
+      'rejected document reason in portal',
       'approved profile fields',
       'mobile containment',
       'no runtime errors',

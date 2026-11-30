@@ -49,6 +49,25 @@ export async function fetchMyProfile(): Promise<ApplicantProfile | null> {
   return body.data
 }
 
+/** A current document of the signed-in applicant, with its HR review state. */
+export interface MyApplicationDocument {
+  id: string
+  document_name: string
+  original_filename: string
+  uploaded_at: string
+  review_status: 'Submitted' | 'Verified' | 'Rejected' | 'Superseded'
+  rejection_reason: string | null
+  reviewed_at: string | null
+}
+
+export async function fetchMyDocuments(): Promise<MyApplicationDocument[]> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/applicants/me/documents`, { headers })
+  const body = await res.json().catch(() => null) as ApiResponse<MyApplicationDocument[]> | null
+  if (!res.ok || !body?.success) throw new Error(body?.error || `Failed to load documents: ${res.status}`)
+  return body.data ?? []
+}
+
 export interface SubmitApplicationRequest {
   profile: {
     first_name: string

@@ -2,8 +2,15 @@ import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import AlertBanner from '@/shared/components/AlertBanner'
 import SuccessModal from '@/shared/components/SuccessModal'
-import { fetchMyProfile, submitApplication, uploadFile } from '../api/applicant.api'
+import {
+  fetchMyDocuments,
+  fetchMyProfile,
+  submitApplication,
+  uploadFile,
+  type MyApplicationDocument,
+} from '../api/applicant.api'
 import { useApplicationForm } from '../hooks/useApplicationForm'
+import { summarizeDocumentGroup, type GroupStatus } from '../documentStatus'
 import type { DocumentEntry } from '../types'
 import ApplicantDocumentUploadModal from './ApplicantDocumentUploadModal'
 import './ApplicantApplicationForm.css'
@@ -75,6 +82,13 @@ const DOCUMENT_REQUIREMENT_GROUPS: DocumentRequirementGroup[] = [
   },
 ]
 
+const GROUP_STATUS_PRESENTATION: Record<GroupStatus, { label: string; icon: string }> = {
+  rejected: { label: 'Action needed', icon: '/images/applicant-review-6636/reject-document.svg' },
+  verified: { label: 'Verified', icon: '/images/applicant-review-6636/done.svg' },
+  uploaded: { label: 'Uploaded', icon: '/images/applicant-form-1844/uploaded.svg' },
+  missing: { label: 'Not uploaded', icon: '/images/applicant-form-1844/file.svg' },
+}
+
 export default function ApplicantApplicationForm({ user, onLogout }: ApplicantApplicationFormProps) {
   const {
     currentStep,
@@ -106,6 +120,17 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
   const [uploadError, setUploadError] = useState('')
   const [applicationComplete, setApplicationComplete] = useState(false)
   const [hasCertifiedApplication, setHasCertifiedApplication] = useState(false)
+  const [myDocuments, setMyDocuments] = useState<MyApplicationDocument[] | null>(null)
+  const [myDocumentsError, setMyDocumentsError] = useState('')
+
+  useEffect(() => {
+    if (!applicationComplete) return
+    let active = true
+    fetchMyDocuments()
+      .then((documents) => { if (active) setMyDocuments(documents) })
+      .catch(() => { if (active) setMyDocumentsError('Your document status could not be loaded. Please refresh the page.') })
+    return () => { active = false }
+  }, [applicationComplete])
 
   useEffect(() => {
     let active = true
@@ -275,17 +300,38 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
           </header>
           <section className="applicant-status-card" aria-labelledby="document-status-title">
             <h2 id="document-status-title">Document Status</h2>
-            <ul>
-              {DOCUMENT_REQUIREMENT_GROUPS.map((group) => (
-                <li key={group.title}>
-                  <span className="applicant-status-card__name">{group.title}</span>
-                  <span className="applicant-upload-status">
-                    <img src="/images/applicant-form-1844/uploaded.svg" width="16" height="16" alt="" />
-                    Uploaded
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {myDocumentsError && <p role="alert" className="applicant-status-card__message">{myDocumentsError}</p>}
+            {!myDocumentsError && myDocuments === null && <p role="status" className="applicant-status-card__message">Loading document status…</p>}
+            {myDocuments && (
+              <ul>
+                {DOCUMENT_REQUIREMENT_GROUPS.map((group) => {
+                  const { status, rejected } = summarizeDocumentGroup(group.requirements.map((requirement) => requirement.name), myDocuments)
+                  const presentation = GROUP_STATUS_PRESENTATION[status]
+                  return (
+                    <li key={group.title} className={`applicant-status-card__group applicant-status-card__group--${status}`}>
+                      <div className="applicant-status-card__row">
+                        <span className="applicant-status-card__name">{group.title}</span>
+                        <span className={`applicant-upload-status applicant-upload-status--${status}`}>
+                          <img src={presentation.icon} width="16" height="16" alt="" />
+                          {presentation.label}
+                        </span>
+                      </div>
+                      {rejected.length > 0 && (
+                        <ul className="applicant-status-card__rejections" aria-label={`${group.title} rejected documents`}>
+                          {rejected.map((document) => (
+                            <li key={document.id}>
+                              <strong>{document.document_name}</strong>
+                              <span>{document.rejection_reason}</span>
+                            </li>
+                          ))}
+                          <li className="applicant-status-card__note">Online re-upload is not available yet.</li>
+                        </ul>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
           </section>
         </section>
       </main>
