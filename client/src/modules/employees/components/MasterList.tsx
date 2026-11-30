@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { useEmployeeMaster, useClientMaster, useHrReference } from '@/modules/employees/hooks/useHrRecords'
+import { useEmployeeMaster, useClientMaster, useHrReference, useCatalogPositions, useSaveCatalogEntry } from '@/modules/employees/hooks/useHrRecords'
+import CatalogEntryModal from './CatalogEntryModal'
 import { useRole } from '@/employees/hooks/useRole'
 import ProfileMenu from '@/shared/components/ProfileMenu'
 import type { EmployeeMasterRow, ClientMasterRow, EmployeeSortColumn, ClientSortColumn } from '@/modules/employees/api/hr.api'
@@ -26,7 +27,7 @@ const accountsIcon = '/images/archived-workers-4041/accounts.svg'
 const collapseIcon = '/images/archived-workers-4041/collapse.svg'
 const searchIcon = '/images/deployment-records-4538/search.svg'
 
-type MasterTab = 'employees' | 'companies'
+type MasterTab = 'employees' | 'companies' | 'positions'
 type SortDirection = 'asc' | 'desc'
 
 const PROFILE_STATUSES = ['Active', 'Inactive', 'Suspended'] as const
@@ -93,6 +94,8 @@ interface MasterListProps {
 export default function MasterList({ user, onLogout, onNavigate }: MasterListProps) {
   const [collapsed, setCollapsed] = useState(false)
   const [tab, setTab] = useState<MasterTab>('employees')
+  const [catalogEntry, setCatalogEntry] = useState<{ kind: 'company' | 'position'; id?: string; values: Record<string, string | null> } | null>(null)
+  const [catalogNotice, setCatalogNotice] = useState<{ variant: 'success' | 'error'; message: string } | null>(null)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -131,6 +134,10 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
     direction: clientDirection,
   })
   const { data: referenceData } = useHrReference()
+  const positions = useCatalogPositions(tab === 'positions')
+  const togglePosition = useSaveCatalogEntry()
+  const positionRows = (positions.data ?? []).filter((row) =>
+    !debouncedSearch || row.name.toLowerCase().includes(debouncedSearch.toLowerCase()))
 
   const employeeRows = employees.data?.data ?? []
   const employeeCount = employees.data?.count ?? 0
@@ -232,8 +239,8 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
     </aside>
   )
 
-  const listError = tab === 'employees' ? employees.error : clients.error
-  const listLoading = tab === 'employees' ? employees.isLoading : clients.isLoading
+  const listError = tab === 'employees' ? employees.error : tab === 'companies' ? clients.error : positions.error
+  const listLoading = tab === 'employees' ? employees.isLoading : tab === 'companies' ? clients.isLoading : positions.isLoading
 
   return (
     <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
@@ -244,31 +251,55 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
           <header className="flex min-h-[55px] flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <h1 className="text-[26px] font-medium">Master Lists</h1>
-              <p className="mt-1 text-sm text-[#525252]">Centralized rosters of employees and client factories</p>
+              <p className="mt-1 text-sm text-[#525252]">Centralized rosters of employees, client factories, and positions</p>
             </div>
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={listLoading || (tab === 'employees' ? employeeRows.length === 0 : clientRows.length === 0)}
-              className="h-11 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium hover:bg-[#f8f8f8] disabled:opacity-50"
-            >
-              Export CSV
-            </button>
+            <div className="flex gap-2">
+              {tab !== 'employees' && (
+                <button
+                  type="button"
+                  onClick={() => setCatalogEntry({ kind: tab === 'companies' ? 'company' : 'position', values: {} })}
+                  className="h-11 rounded-[10px] bg-[#f54a00] px-4 text-[13px] font-medium text-white hover:bg-[#d43f00]"
+                >
+                  {tab === 'companies' ? '+ Add Client Factory' : '+ Add Position'}
+                </button>
+              )}
+              {tab !== 'positions' && (
+                <button
+                  type="button"
+                  onClick={handleExport}
+                  disabled={listLoading || (tab === 'employees' ? employeeRows.length === 0 : clientRows.length === 0)}
+                  className="h-11 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium hover:bg-[#f8f8f8] disabled:opacity-50"
+                >
+                  Export CSV
+                </button>
+              )}
+            </div>
           </header>
 
           {/* Tab switch */}
           <div className="mt-4 flex gap-1 rounded-[10px] border border-[#e2e8f0] bg-white p-1 w-fit">
-            {(['employees', 'companies'] as const).map((t) => (
+            {(['employees', 'companies', 'positions'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
                 className={`h-9 rounded-lg px-4 text-[13px] font-medium ${tab === t ? 'bg-[#feefe9] text-[#f54a00]' : 'text-[#525252] hover:bg-[#f8f8f8]'}`}
               >
-                {t === 'employees' ? 'Employees' : 'Clients / Factories'}
+                {t === 'employees' ? 'Employees' : t === 'companies' ? 'Clients / Factories' : 'Positions'}
               </button>
             ))}
           </div>
+
+          <CatalogEntryModal
+            entry={catalogEntry}
+            onClose={() => setCatalogEntry(null)}
+            onSaved={(message) => { setCatalogEntry(null); setCatalogNotice({ variant: 'success', message }) }}
+          />
+          {catalogNotice && (
+            <div className="mt-4" aria-live="polite">
+              <AlertBanner variant={catalogNotice.variant} message={catalogNotice.message} onDismiss={() => setCatalogNotice(null)} />
+            </div>
+          )}
 
           {listError && (
             <div className="mt-4">
@@ -283,7 +314,7 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={tab === 'employees' ? 'Search by name or employee no.' : 'Search by company name'}
+                placeholder={tab === 'employees' ? 'Search by name or employee no.' : tab === 'companies' ? 'Search by company name' : 'Search positions'}
                 className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#525252]"
               />
             </label>
@@ -362,9 +393,53 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                     <div className="py-12 text-center text-[#525252]">No employees found{debouncedSearch || statusFilter || companyFilter ? ' matching the current filters' : ''}.</div>
                   )}
                 </div>
+              ) : tab === 'positions' ? (
+                <div className="min-w-[700px]">
+                  <div className="grid h-[45px] grid-cols-[240px_1fr_110px_150px] items-center gap-x-2 bg-[#f9f9f9] px-5">
+                    <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Position</span>
+                    <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Description</span>
+                    <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Status</span>
+                    <span className="sr-only">Actions</span>
+                  </div>
+                  {positionRows.map((row) => (
+                    <div key={row.id} className="grid h-[60px] grid-cols-[240px_1fr_110px_150px] items-center gap-x-2 border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
+                      <strong className="truncate text-sm font-medium">{row.name}</strong>
+                      <span className="truncate text-[13px] text-[#525252]">{row.description || '—'}</span>
+                      <StatusPill value={row.active ? 'Active' : 'Inactive'} />
+                      <div className="flex gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setCatalogEntry({ kind: 'position', id: row.id, values: { name: row.name, description: row.description } })}
+                          aria-label={`Edit ${row.name}`}
+                          className="text-[13px] font-medium text-[#f54a00] hover:underline"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={togglePosition.isPending}
+                          onClick={() => togglePosition.mutate(
+                            { kind: 'position', id: row.id, values: { active: !row.active } },
+                            {
+                              onSuccess: () => setCatalogNotice({ variant: 'success', message: `${row.name} is now ${row.active ? 'inactive' : 'active'}.` }),
+                              onError: (err) => setCatalogNotice({ variant: 'error', message: err.message }),
+                            },
+                          )}
+                          aria-label={`${row.active ? 'Deactivate' : 'Activate'} ${row.name}`}
+                          className="text-[13px] font-medium text-[#525252] hover:underline disabled:opacity-50"
+                        >
+                          {row.active ? 'Deactivate' : 'Activate'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  {positionRows.length === 0 && (
+                    <div className="py-12 text-center text-[#525252]">No positions found{debouncedSearch ? ' matching the search' : ''}.</div>
+                  )}
+                </div>
               ) : (
-                <div className="min-w-[860px]">
-                  <div className="grid h-[45px] grid-cols-[240px_200px_260px_180px_150px_130px_130px] items-center gap-x-2 bg-[#f9f9f9] px-5">
+                <div className="min-w-[940px]">
+                  <div className="grid h-[45px] grid-cols-[240px_200px_260px_180px_150px_130px_130px_70px] items-center gap-x-2 bg-[#f9f9f9] px-5">
                     <SortHeader label="Company" column="company_name" activeColumn={clientSort} direction={clientDirection} onSort={handleClientSort} />
                     <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Manager</span>
                     <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Address</span>
@@ -372,9 +447,10 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                     <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Contact No.</span>
                     <SortHeader label="Active Workers" column="active_workers" activeColumn={clientSort} direction={clientDirection} onSort={handleClientSort} />
                     <SortHeader label="Total Workers" column="total_workers" activeColumn={clientSort} direction={clientDirection} onSort={handleClientSort} />
+                    <span className="sr-only">Actions</span>
                   </div>
                   {clientRows.map((row) => (
-                    <div key={row.id} className="grid h-[60px] grid-cols-[240px_200px_260px_180px_150px_130px_130px] items-center gap-x-2 border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
+                    <div key={row.id} className="grid h-[60px] grid-cols-[240px_200px_260px_180px_150px_130px_130px_70px] items-center gap-x-2 border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
                       <strong className="truncate text-sm font-medium">{row.company_name}</strong>
                       <span className="truncate text-[13px] text-[#525252]">{row.manager_name || '—'}</span>
                       <span className="truncate text-[13px] text-[#525252]">{row.address || '—'}</span>
@@ -382,6 +458,14 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                       <span className="truncate text-[13px] text-[#525252]">{row.contact_number || '—'}</span>
                       <span className="text-[13px] font-medium">{row.active_workers}</span>
                       <span className="text-[13px] text-[#525252]">{row.total_workers}</span>
+                      <button
+                        type="button"
+                        onClick={() => setCatalogEntry({ kind: 'company', id: row.id, values: { company_name: row.company_name, manager_name: row.manager_name, address: row.address, contact_person: row.contact_person, contact_number: row.contact_number } })}
+                        aria-label={`Edit ${row.company_name}`}
+                        className="text-[13px] font-medium text-[#f54a00] hover:underline"
+                      >
+                        Edit
+                      </button>
                     </div>
                   ))}
                   {clientRows.length === 0 && (
@@ -394,7 +478,9 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
               <span className="text-[#525252]">
                 {tab === 'employees'
                   ? `${employeeRows.length} of ${employeeCount} employee(s)`
-                  : `${clientRows.length} of ${clientCount} client/factory(ies)`}
+                  : tab === 'companies'
+                    ? `${clientRows.length} of ${clientCount} client/factory(ies)`
+                    : `${positionRows.length} position(s)`}
               </span>
             </div>
           </section>
