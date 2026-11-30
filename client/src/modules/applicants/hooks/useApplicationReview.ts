@@ -4,6 +4,7 @@ import {
   fetchApplicationForReview,
   updateApplicationData,
   decideApplication,
+  rejectApplicationDocument,
 } from '../api/applicant.api'
 import type { ApplicationCorrectionPayload } from '../api/applicant.api'
 
@@ -61,6 +62,19 @@ export function useUpdateApplicationData() {
 }
 
 /** Mutation to approve or reject an application. */
+export function useRejectApplicationDocument() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ applicantId, documentId, reason }: { applicantId: string; documentId: string; reason: string }) => {
+      const result = await rejectApplicationDocument(applicantId, documentId, reason)
+      if (!result.success) throw new Error(result.error || 'Failed to reject document.')
+    },
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: [...APPLICATION_REVIEW_QUERY_KEY, vars.applicantId] })
+    },
+  })
+}
+
 export function useDecideApplication() {
   const queryClient = useQueryClient()
   return useMutation({

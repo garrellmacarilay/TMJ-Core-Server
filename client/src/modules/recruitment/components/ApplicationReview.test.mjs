@@ -23,6 +23,7 @@ const result = await build({
           export const useApplicationForReview = () => ({ data: null, refetch() {} })
           export const useUpdateApplicationData = () => ({ isPending: false, mutateAsync: async () => ({}) })
           export const useDecideApplication = () => ({ isPending: false, mutateAsync: async () => ({}) })
+          export const useRejectApplicationDocument = () => ({ isPending: false, mutate() {} })
         `
         : args.path.includes('useRole')
           ? 'export const useRole = () => ({ data: globalThis.applicationRole })'
@@ -101,7 +102,7 @@ test('Applicants exposes loading, empty, and error states without demo data', ()
   delete globalThis.applicationRole
 })
 
-test('Applicant review includes the four Figma states and an honest document-rejection boundary', () => {
+test('Applicant review includes the four Figma states and a persisted document rejection', () => {
   assert.match(source, /applicant-review-6636/)
   assert.match(source, /Documents Uploaded/)
   assert.match(source, /Profile Details/)
@@ -109,6 +110,9 @@ test('Applicant review includes the four Figma states and an honest document-rej
   assert.match(source, /Preview not available — use Download to view the full file/)
   assert.match(source, /Reject Document/)
   assert.match(source, /A reason is required when rejecting a document\./)
-  assert.match(source, /Document-level rejection is not connected to an approved server workflow\. No changes were saved\./)
+  assert.doesNotMatch(source, /not connected to an approved server workflow/)
+  assert.match(source, /rejectDocumentMutation\.mutate\(\s*\{ applicantId: selectedId, documentId: rejectDocument\.id, reason \}/)
+  assert.match(source, /document\.review_status === 'Rejected'/)
+  assert.match(source, /detail\?\.status === 'Pending' && \(/)
   assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
 })

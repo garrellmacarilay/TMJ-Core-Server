@@ -43,6 +43,7 @@ async (page) => {
     category, document_name: documentName, original_filename: filename, file_type: fileType, file_size: fileSize,
     uploaded_at: '2026-06-03T08:00:00Z', preview_url: 'data:application/pdf;base64,JVBERi0xLjQKJcTl8uXrCg==',
   }));
+  const documentRejections = [];
   const detail = {
     ...applications[0], profile_id: applications[0].profile.id,
     profile: { ...applications[0].profile, email: 'michael.torres@example.test' },
@@ -76,6 +77,14 @@ async (page) => {
     if (path === '/api/applicants/review/application-1/decision' && route.request().method() === 'POST') {
       decisions.push(route.request().postDataJSON());
       return route.fulfill({ json: { success: true, data: { application_no: 'APP-2026-1', status: 'Approved' } } });
+    }
+    const documentReject = path.match(/^\/api\/applicants\/review\/application-1\/documents\/([^/]+)\/reject$/);
+    if (documentReject && route.request().method() === 'POST') {
+      const body = route.request().postDataJSON();
+      documentRejections.push({ id: documentReject[1], ...body });
+      const rejected = documents.find(document => document.id === documentReject[1]);
+      Object.assign(rejected, { review_status: 'Rejected', rejection_reason: body.reason });
+      return route.fulfill({ json: { success: true, data: { id: rejected.id, review_status: 'Rejected', rejection_reason: body.reason } } });
     }
     if (path === '/api/applicants/review/application-1') return route.fulfill({ json: { success: true, data: detail } });
     if (path === '/api/applicants/review') return queueFails
@@ -164,7 +173,8 @@ async (page) => {
   await previewDialog.getByRole('button', { name: 'Close', exact: true }).click();
   await documentsDialog.waitFor();
 
-  await documentsDialog.getByRole('button', { name: 'Reject', exact: true }).first().click();
+  const firstDocumentName = documents[0].original_filename;
+  await documentsDialog.getByRole('button', { name: `Reject ${firstDocumentName}` }).click();
   const rejectDocumentDialog = page.getByRole('dialog', { name: 'Reject Document' });
   const documentReason = rejectDocumentDialog.getByRole('textbox', { name: 'Reason for rejection' });
   await documentReason.waitFor();
@@ -174,10 +184,12 @@ async (page) => {
   await rejectDocumentDialog.getByText('A reason is required when rejecting a document.', { exact: true }).waitFor();
   await documentReason.fill('The scan is blurry. Please upload a clearer copy.');
   await rejectDocumentDialog.getByRole('button', { name: 'Reject Document', exact: true }).click();
-  await rejectDocumentDialog.getByText('Document-level rejection is not connected to an approved server workflow. No changes were saved.', { exact: true }).waitFor();
+  await page.getByText(`${firstDocumentName} was rejected.`, { exact: true }).waitFor();
+  check(documentRejections.length === 1 && documentRejections[0].id === documents[0].id && documentRejections[0].reason === 'The scan is blurry. Please upload a clearer copy.', 'Document rejection did not POST the trimmed reason for the selected document');
   check(decisions.length === 1, 'Document rejection incorrectly submitted a whole-application decision');
+  await documentsDialog.getByText('Rejected', { exact: true }).waitFor();
+  check(await documentsDialog.getByRole('button', { name: `Reject ${firstDocumentName}` }).count() === 0, 'Rejected document can be rejected again');
   await page.screenshot({ path: '.playwright-cli/staff-applicant-document-reject.png', fullPage: true });
-  await rejectDocumentDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await documentsDialog.getByRole('button', { name: 'Close uploaded documents' }).click();
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -222,5 +234,5 @@ async (page) => {
   check(decisions.length === 1, 'Queue failure submitted an application decision');
   await page.screenshot({ path: '.playwright-cli/staff-applicants-queue-error.png', fullPage: true });
   check(errors.length === 0, `Browser errors: ${errors.join('; ')}`);
-  console.log(JSON.stringify({ passed: ['server role gate', 'Figma applicant queue', 'Figma applicant review', 'uploaded documents dialog', 'document preview', 'document rejection boundary', 'live-queue failure error state', 'local assets', 'approve dialog geometry', 'reject reason validation', 'mobile containment', 'no runtime errors'], images: images.length, demoDocuments: documents.length }));
+  console.log(JSON.stringify({ passed: ['server role gate', 'Figma applicant queue', 'Figma applicant review', 'uploaded documents dialog', 'document preview', 'persisted document rejection', 'live-queue failure error state', 'local assets', 'approve dialog geometry', 'reject reason validation', 'mobile containment', 'no runtime errors'], images: images.length, demoDocuments: documents.length }));
 }

@@ -6,6 +6,7 @@ import {
   useApplicationForReview,
   useUpdateApplicationData,
   useDecideApplication,
+  useRejectApplicationDocument,
 } from '@/modules/applicants/hooks/useApplicationReview'
 import {
   EDUCATION_LEVELS,
@@ -68,6 +69,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
 
   const updateMutation = useUpdateApplicationData()
   const decideMutation = useDecideApplication()
+  const rejectDocumentMutation = useRejectApplicationDocument()
 
   const applications = queueData?.data ?? []
   const totalCount = queueData?.count ?? 0
@@ -403,7 +405,11 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
                       <img src={`${applicantReviewAssets}document.svg`} alt="" className="size-[18px] shrink-0" />
                       <span className="min-w-0 flex-1 truncate text-[13px]">{document.original_filename}</span>
                       <button type="button" onClick={() => setPreviewDocument(document)} aria-haspopup="dialog" className="shrink-0 text-[13px] font-medium text-[#f54a00] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">View</button>
-                      <button type="button" onClick={() => { setRejectDocument(document); setDocumentRejectionReason(''); setDocumentRejectionError(null) }} aria-haspopup="dialog" className="shrink-0 text-[13px] font-medium text-[#e7000b] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b91c1c]">Reject</button>
+                      {document.review_status === 'Rejected' ? (
+                        <span title={document.rejection_reason ?? undefined} className="shrink-0 rounded bg-red-50 px-2 py-0.5 text-[11px] font-medium text-[#b91c1c]">Rejected</span>
+                      ) : detail?.status === 'Pending' && (
+                        <button type="button" onClick={() => { setRejectDocument(document); setDocumentRejectionReason(''); setDocumentRejectionError(null) }} aria-haspopup="dialog" aria-label={`Reject ${document.original_filename}`} className="shrink-0 text-[13px] font-medium text-[#e7000b] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b91c1c]">Reject</button>
+                      )}
                     </div>
                   ))}
                   {group.documents.length === 0 && <p className="rounded-lg border border-dashed border-[#e2e8f0] px-3 py-2.5 text-[13px] text-[#737373]">No documents uploaded</p>}
@@ -443,18 +449,33 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
                   className="h-20 resize-none rounded-lg border border-[#e2e8f0] px-3 py-2.5 text-[13px] font-normal outline-none placeholder:text-[#737373] focus:border-[#e7000b] focus:ring-2 focus:ring-[#e7000b]/20"
                 />
               </label>
-              <p className="text-xs text-[#525252]">The applicant will see this note and be asked to re-upload this document.</p>
+              <p className="text-xs text-[#525252]">The reason is saved with the document and recorded in the audit log.</p>
               {documentRejectionError && (
-                <p role="alert" className={`rounded-lg px-3 py-2 text-xs ${documentRejectionReason.trim() ? 'bg-amber-50 text-amber-800' : 'bg-red-50 text-[#b91c1c]'}`}>{documentRejectionError}</p>
+                <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-[#b91c1c]">{documentRejectionError}</p>
               )}
               <div className="flex h-12 gap-3">
                 <button type="button" onClick={() => { setRejectDocument(null); setDocumentRejectionError(null) }} className="flex h-12 w-[140px] items-center justify-center rounded-[10px] text-base font-medium hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">Cancel</button>
                 <button
                   type="button"
-                  onClick={() => setDocumentRejectionError(documentRejectionReason.trim() ? 'Document-level rejection is not connected to an approved server workflow. No changes were saved.' : 'A reason is required when rejecting a document.')}
-                  className="h-12 min-w-0 flex-1 rounded-[10px] bg-[#e7000b] text-[15px] font-medium text-white hover:bg-[#c9000a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b91c1c]"
+                  disabled={rejectDocumentMutation.isPending}
+                  onClick={() => {
+                    const reason = documentRejectionReason.trim()
+                    if (!reason) return setDocumentRejectionError('A reason is required when rejecting a document.')
+                    if (!selectedId) return
+                    rejectDocumentMutation.mutate(
+                      { applicantId: selectedId, documentId: rejectDocument.id, reason },
+                      {
+                        onSuccess: () => {
+                          setSuccessMsg(`${rejectDocument.original_filename} was rejected.`)
+                          setRejectDocument(null)
+                        },
+                        onError: (error) => setDocumentRejectionError(error.message),
+                      }
+                    )
+                  }}
+                  className="h-12 min-w-0 flex-1 rounded-[10px] bg-[#e7000b] text-[15px] font-medium text-white hover:bg-[#c9000a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b91c1c] disabled:opacity-60"
                 >
-                  Reject Document
+                  {rejectDocumentMutation.isPending ? 'Rejecting…' : 'Reject Document'}
                 </button>
               </div>
             </div>

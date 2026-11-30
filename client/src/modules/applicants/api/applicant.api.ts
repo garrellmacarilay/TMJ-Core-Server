@@ -146,6 +146,9 @@ export interface ReviewDocument {
   file_size: number | null
   uploaded_at: string
   preview_url: string | null
+  review_status?: 'Submitted' | 'Verified' | 'Rejected' | 'Superseded'
+  rejection_reason?: string | null
+  reviewed_at?: string | null
 }
 
 export interface ApplicationReviewDetail {
@@ -245,6 +248,24 @@ export async function updateApplicationData(
 }
 
 /** Approve or reject an application (audited; notifies the applicant). */
+/** HR Staff: reject one current document of a pending application with a reason. */
+export async function rejectApplicationDocument(
+  applicantId: string,
+  documentId: string,
+  reason: string
+): Promise<{ success: boolean; error?: string }> {
+  const headers = await authHeaders()
+  const res = await fetch(
+    `${API_BASE}/applicants/review/${encodeURIComponent(applicantId)}/documents/${encodeURIComponent(documentId)}/reject`,
+    { method: 'POST', headers, body: JSON.stringify({ reason }) }
+  )
+  const data = await res.json().catch(() => null)
+  if (!res.ok) {
+    return { success: false, error: data?.code || data?.error || `Request failed (${res.status})` }
+  }
+  return { success: true }
+}
+
 export async function decideApplication(
   applicantId: string,
   decision: 'Approved' | 'Rejected',
