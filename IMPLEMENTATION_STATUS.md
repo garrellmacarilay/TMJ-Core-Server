@@ -88,6 +88,13 @@ are still pending for most items (see `.agent/state.json`).
 
 ## Next task
 
+Notifications API (2026-11-30): self-scoped only, guarded by the existing `notifications:self` permission
+plus the `notifications_*_own` RLS policies; no RBAC or schema change. The popover maps `notification_type`
+Approval/Decline to Documents, Expiration/Reminder to Compliance, and Deployment to Dispatch. This also fixes the
+worker view, which matched strings ("document", "dispatch") that the enum never contains.
+Verified with unit tests and the mocked `notifications-popover.browser.js` (all 4 roles); not checked against
+the live Supabase project.
+
 Non-gated options: (a) per-document rejection endpoint for Applicant Review (writes to applicant
-documents; check whether it touches the compliance/RBAC governed categories first); (b) notification list/unread/mark-all endpoints
-for staff roles (uses existing `notifications` table; still needs a decision on who can read which rows).
+documents; check whether it touches the compliance/RBAC governed categories first); (b) generate notifications
+from more real events (contract expiry, document review), which depends on the open `compliance_status` trigger decision.
