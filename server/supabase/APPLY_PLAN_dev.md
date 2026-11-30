@@ -1,4 +1,4 @@
-# Dev database — migration apply plan (APPROVED by Gar 2026-11-30; Gar applies)
+# Dev database — migration apply plan (APPROVED by Gar 2026-11-30; APPLIED 2026-11-30)
 
 Target: the Supabase project in `server/.env` (confirmed **dev** by Gar, 2026-11-30).
 
@@ -59,3 +59,30 @@ database password in the repo. Either:
   `employees.archived_at`, `applicant_documents.review_status`, `deployment_contract_extensions`.
 - Log in as the seeded demo accounts and walk: Deployment Records list, archive/restore, extend,
   Applicant Review, applicant portal.
+
+## Result — applied 2026-11-30 (dev, project `uglqkrgqtjmkrmqvzfez` / TMJ_Core)
+
+Applied by Claude through the Supabase connector, one migration per call, with Gar's approval in chat.
+All 12 succeeded; no errors. (Two earlier manual attempts never reached TMJ_Core: the first rolled back on
+`42501 must be owner of table objects`, fixed in `00002`; the second was not visible in TMJ_Core.)
+
+Verified afterwards:
+- Database: 4/4 new columns present, 26 public tables, one `submit_application(jsonb)` and one
+  `submit_worker_requirement(uuid,uuid)`; `applicant_documents` has only the three least-privilege policies.
+- Demo merge: `DEMO-EMP-001` folded into `TMJ-DEMO-WORKER` (employees 11 → 10, its deployment moved, 3 total);
+  no duplicate profiles remain.
+- API (after `notify pgrst, 'reload schema'`): all 11 PostgREST probes pass, including the
+  `profiles!profile_id` / `profiles!archived_by` embeds; an unhinted `profiles!inner` embed now returns
+  PGRST201, confirming the hint fix was required. The server's deployment-list, archived-list, and analytics
+  query shapes all run.
+
+Migration history caveat: the connector recorded these under new versions (`20261130130624` …
+`20261130131215`), not the repo filenames. `supabase db push` would therefore see the repo files as
+unapplied; do not run it against TMJ_Core without reconciling the history first.
+
+Security advisor (post-apply):
+- `public.rls_auto_enable()` — pre-existing, not from this repo — is a SECURITY DEFINER function executable
+  by `anon`. Recommend revoking EXECUTE from anon/authenticated (governed; awaiting Gar).
+- Leaked-password protection is disabled in Supabase Auth (governed setting; awaiting Gar).
+- Expected/intended: `test_connection` RLS without policies; the three RPCs callable by signed-in users
+  (each checks the caller's role internally).

@@ -125,6 +125,13 @@ archive/restore/extension, the `archived_at` list filter) needs those migrations
 governed, separately-approved step. Until then the Deployment Records list errors against this database
 (`employees.archived_at` does not exist).
 
+**Resolved (2026-11-30):** with Gar's approval, all 12 migrations were applied to the dev project
+`uglqkrgqtjmkrmqvzfez` (TMJ_Core) through the Supabase connector, with no errors. Database and API checks
+pass, and the server's list, archived-list and analytics queries run. Details, the migration-history
+caveat (`supabase db push` would re-run them), and two governed security-advisor findings
+(`rls_auto_enable()` executable by anon; leaked-password protection off) are in
+`server/supabase/APPLY_PLAN_dev.md`. Not yet done: signed-in end-to-end checks with the demo accounts.
+
 **Embed disambiguation (`92854f4`):** `worker_integrity` adds `employees.archived_by` as a second FK to `profiles`,
 which makes PostgREST reject unhinted `profiles` embeds from `employees` (PGRST201). All six employee→profile
 embeds now use `profiles!profile_id`; verified against the current database, and a test guards it.
