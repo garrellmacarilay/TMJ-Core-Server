@@ -78,7 +78,15 @@ are still pending for most items (see `.agent/state.json`).
 
 `?` = node mapping inferred from the prompt's grouping, not yet verified in Figma.
 
-## Gated items needing Gar's decision
+## Decisions 2026-11-30 (Gar, in chat)
+
+- Archive / restore / contract-extension endpoints: **build now** on the TMJ-121 schema and permissions.
+- Contract Renewals: **switch** to `requirePermission('contracts:view')` (Owner, Manager, Staff).
+- `pending-review/00004`, `00005`: **retire** as superseded by TMJ-121; **draft** (not apply) the 00002 ordering fix.
+- Applicant re-upload: **draft** a server-side versioned re-upload endpoint. Applicant notifications: **not approved**.
+- Still undecided: Dispatch Slip/Form flow, `compliance_status` auto-trigger.
+
+## Gated items needing Gar's decision (original list)
 
 1. Archive-restore, archived list, and contract-extension endpoints (TMJ-107 kept these as proposals).
 2. Opening Contract Renewals to Manager and Staff (RBAC change; TMJ-121 approval mentions it, but the route still says Owner-only).
