@@ -6,6 +6,7 @@ import { workerRouter } from './modules/employees/routes/worker.routes'
 import { errorMiddleware } from './shared/middleware/error.middleware'
 import { marketingRouter } from './modules/marketing/routes/marketing.routes'
 import { notificationRouter } from './modules/notifications/routes/notification.routes'
+import { catalogRouter } from './modules/employees/routes/catalog.routes'
 
 // Multer has no project-level TypeScript declarations, so keep its small
 // CommonJS boundary here while the typed upload shape lives in the applicant
@@ -30,6 +31,10 @@ app.get('/api/hello', (_req: Request, res: Response) => {
 // Mount Auth routes under /api
 app.use('/api/public', marketingRouter)
 app.use('/api', authRouter)
+
+// Client factory / position catalogue (HR Staff). Mounted before workerRouter
+// so '/employees/:id' never captures '/employees/catalog/...'.
+app.use('/api/employees/catalog', catalogRouter)
 
 // Self-service notifications for every authenticated non-Applicant role.
 app.use('/api/notifications', notificationRouter)

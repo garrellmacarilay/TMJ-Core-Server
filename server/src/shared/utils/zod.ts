@@ -144,6 +144,23 @@ export const contractExtensionSchema = z.object({
   reason: z.string().trim().min(1, 'A reason is required to extend a contract.').max(500),
 })
 
+const optionalText = (max: number) =>
+  z.string().trim().max(max).transform((value) => value || null).nullable().optional()
+
+export const clientCompanySchema = z.object({
+  company_name: z.string().trim().min(1, 'Company name is required.').max(255),
+  manager_name: optionalText(255),
+  address: optionalText(1000),
+  contact_person: optionalText(255),
+  contact_number: optionalText(50),
+})
+
+export const positionSchema = z.object({
+  name: z.string().trim().min(1, 'Position name is required.').max(255),
+  description: optionalText(1000),
+  active: z.boolean().optional(),
+})
+
 export const documentRejectionSchema = z.object({
   reason: z.string().trim().min(1, 'A reason is required when rejecting a document.').max(500),
 })
