@@ -4,7 +4,7 @@ import { HrController } from '../controllers/hr.controller'
 import { IdCardController } from '../controllers/id-card.controller'
 import { CoeController } from '../controllers/coe.controller'
 import { authenticate } from '../../../shared/middleware/auth.middleware'
-import { requireRole } from '../../../shared/middleware/role.middleware'
+import { requirePermission, requireRole } from '../../../shared/middleware/role.middleware'
 
 export const workerRouter = Router()
 const controller = new WorkerController()
@@ -31,9 +31,9 @@ workerRouter.get('/employees/compliance/overview', requireRole(deploymentRoles),
 workerRouter.get('/employees/compliance/alerts', requireRole(deploymentRoles), hrController.complianceAlerts)
 // US-4.5: analytics dashboard (literal segment — precedes '/employees/:id').
 workerRouter.get('/employees/analytics', requireRole(analyticsRoles), hrController.analytics)
-// TMJ-119: the Contract Renewals drill-down is exclusive to the Agency Owner.
-// Managers keep the shared analytics KPI, but cannot open this dedicated view.
-workerRouter.get('/employees/contract-renewals', requireRole('Owner'), hrController.contractRenewals)
+// TMJ-121 matrix (Gar, 2026-11-30): Contract Renewals is read-only for every
+// role holding contracts:view — Owner, HR Manager, HR Staff.
+workerRouter.get('/employees/contract-renewals', requirePermission('contracts:view'), hrController.contractRenewals)
 workerRouter.get('/employees/reference', requireRole(deploymentRoles), hrController.reference)
 // US-3.9: Master Lists (literal segments — must precede '/employees/:id').
 workerRouter.get('/employees/master/employees', requireRole('HR Staff'), hrController.employeeMasterList)

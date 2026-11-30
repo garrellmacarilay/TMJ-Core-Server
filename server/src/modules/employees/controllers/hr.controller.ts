@@ -157,11 +157,12 @@ export class HrController {
 
   /**
    * GET /api/employees/contract-renewals
-   * Agency Owner-only read projection for the Contract Renewals drill-down.
+   * Read projection for the Contract Renewals drill-down (contracts:view:
+   * Owner, HR Manager, HR Staff).
    *
    * Reuses the approved analytics calculation so the dedicated screen cannot
    * drift from the dashboard's 30–60 day renewal list. The route applies the
-   * Owner role boundary; this handler performs no write or audit mutation.
+   * permission boundary; this handler performs no write or audit mutation.
    */
   contractRenewals = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
