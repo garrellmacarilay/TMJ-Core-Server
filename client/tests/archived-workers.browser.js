@@ -1,5 +1,5 @@
 // Run with Vite on port 5173: playwright-cli -s=archived-workers-check run-code --filename=client/tests/archived-workers.browser.js
-// Synthetic session and API responses only; no live worker mutation or database write.
+// Synthetic session and API responses only; mutations hit mocked routes, never a database.
 async (page) => {
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   const errors = [];
@@ -18,7 +18,7 @@ async (page) => {
   const records = [
     ['worker-1', 'EMP-1044', 'Pedro', 'Santos', '2026-07-20T00:00:00.000Z'],
     ['worker-2', 'EMP-1050', 'Antonio', 'Reyes', '2026-07-12T00:00:00.000Z'],
-  ].map(([id, employeeNo, firstName, lastName, updatedAt]) => ({
+  ].map(([id, employeeNo, firstName, lastName, updatedAt], index) => ({
     id,
     employee_id: id,
     employee_no: employeeNo,
@@ -34,9 +34,20 @@ async (page) => {
     created_by: null,
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: updatedAt,
+    archived_at: updatedAt,
+    archive_reason: index === 0 ? 'Contract completed' : 'Resigned',
+    archived_by_name: 'Carlo Ramirez',
     requirements: summary,
     compliance: 'Pending',
   }));
+  let activeRecords = [{
+    ...records[0], id: 'worker-3', employee_id: 'worker-3', employee_no: 'EMP-1060',
+    profile: { id: 'profile-worker-3', first_name: 'Maria', middle_name: null, last_name: 'Cruz', status: 'Active' },
+    company_name: 'Acme Plant', status: 'Regular', contract_end: '2026-12-31',
+    archived_at: null, archive_reason: null, archived_by_name: null,
+  }];
+  let archivedRecords = records;
+  const mutations = [];
   const analytics = {
     total_workers: 2,
     active_workers: 0,
@@ -63,7 +74,23 @@ async (page) => {
     if (path.endsWith('/employees/analytics')) return route.fulfill({ json: { success: true, data: analytics } });
     if (path.endsWith('/employees/compliance/alerts')) return route.fulfill({ json: { success: true, data: { alerts: [], unresolved_count: 0 } } });
     if (path.endsWith('/employees/reference')) return route.fulfill({ json: { success: true, data: { companies: [], positions: [], requirements: [] } } });
-    if (path === '/api/employees') return route.fulfill({ json: { success: true, data: { data: records, count: records.length } } });
+    const method = route.request().method();
+    const workerAction = path.match(/^\/api\/employees\/([^/]+)\/(archive|restore|contract-extensions)$/);
+    if (workerAction && method !== 'GET') {
+      const [, id, action] = workerAction;
+      mutations.push({ id, action, body: route.request().postDataJSON?.() ?? null });
+      if (action === 'archive') {
+        const worker = activeRecords.find(record => record.employee_id === id);
+        activeRecords = activeRecords.filter(record => record.employee_id !== id);
+        archivedRecords = [...archivedRecords, { ...worker, status: 'Ended', archived_at: '2026-11-30T00:00:00.000Z', archive_reason: route.request().postDataJSON().reason, archived_by_name: 'Carlo Ramirez' }];
+      }
+      if (action === 'restore') archivedRecords = archivedRecords.filter(record => record.employee_id !== id);
+      return route.fulfill({ status: action === 'contract-extensions' ? 201 : 200, json: { success: true, data: {} } });
+    }
+    if (path === '/api/employees') {
+      const list = new URL(route.request().url()).searchParams.get('archived') === 'true' ? archivedRecords : activeRecords;
+      return route.fulfill({ json: { success: true, data: { data: list, count: list.length } } });
+    }
     return route.fulfill({ json: { success: true, data: {} } });
   });
   await page.addInitScript(({ user }) => {
@@ -83,12 +110,43 @@ async (page) => {
   const addBox = await addButton.boundingBox();
   check(archivedBox && addBox && archivedBox.x < addBox.x, 'Archived workers button must sit left of Add Record.');
   check(await archivedButton.locator('img').getAttribute('src') === '/images/archived-workers-4041/archive.svg', 'Archive button must use the local Figma icon.');
+
+  // Extend Contract (Figma 10:5048) posts the new end date and a required reason.
+  await page.getByRole('button', { name: 'Actions for Maria' }).click();
+  await page.getByRole('button', { name: 'Extend Contract', exact: true }).click();
+  const extendDialog = page.getByRole('dialog', { name: 'Extend Contract' });
+  await extendDialog.waitFor();
+  check(await extendDialog.getByText('Dec 31, 2026', { exact: true }).isVisible(), 'Extend dialog must show the current end date.');
+  await extendDialog.getByLabel('New End Date').fill('2027-06-30');
+  await extendDialog.getByRole('button', { name: 'Extend Contract', exact: true }).click();
+  await extendDialog.getByText('A reason is required to extend a contract.', { exact: true }).waitFor();
+  check(mutations.length === 0, 'Extension without a reason must not be submitted.');
+  await extendDialog.getByLabel('Reason').fill('Client requested continued deployment');
+  await extendDialog.getByRole('button', { name: 'Extend Contract', exact: true }).click();
+  await page.getByText("Maria Cruz's contract now ends 2027-06-30.", { exact: true }).waitFor();
+  check(mutations[0]?.action === 'contract-extensions' && mutations[0].body.new_contract_end === '2027-06-30' && mutations[0].body.reason === 'Client requested continued deployment', 'Extension did not POST the new date and reason.');
+
+  // Archive requires a reason and is a soft archive.
+  await page.getByRole('button', { name: 'Actions for Maria' }).click();
+  await page.getByRole('button', { name: 'Archive', exact: true }).click();
+  const archiveDialog = page.getByRole('dialog', { name: 'Archive this record?' });
+  await archiveDialog.waitFor();
+  check(await archiveDialog.getByText(/permanently|can't be undone/i).count() === 0, 'Archive dialog must not promise a permanent delete.');
+  await archiveDialog.getByRole('button', { name: 'Archive Record' }).click();
+  await archiveDialog.getByText('A reason is required to archive a worker.', { exact: true }).waitFor();
+  await archiveDialog.getByLabel('Reason for archiving').fill('Contract completed');
+  await archiveDialog.getByRole('button', { name: 'Archive Record' }).click();
+  await page.getByText('Maria Cruz was archived.', { exact: true }).waitFor();
+  check(mutations[1]?.action === 'archive' && mutations[1].body.reason === 'Contract completed', 'Archive did not PATCH the reason.');
   await archivedButton.click();
 
   await page.getByRole('heading', { name: 'Archived Workers', exact: true }).waitFor();
   await page.getByRole('cell', { name: 'Pedro Santos EMP-1044' }).waitFor();
   check(await page.getByRole('columnheader').allTextContents().then(values => values.join('|')) === 'WORKER|CLIENT|REASON|ARCHIVED ON|ARCHIVED BY|Actions', 'Archived worker headers do not match Figma.');
   check(await page.getByText('Delta Foods Inc.').count() === 2, 'Expected both archived worker rows.');
+  check(await page.getByRole('cell', { name: 'Maria Cruz EMP-1060' }).count() === 1, 'Newly archived worker must appear in Archived Workers.');
+  check(await page.getByRole('cell', { name: 'Resigned', exact: true }).count() === 1, 'Archive reason must be shown.');
+  check(await page.getByRole('cell', { name: 'Carlo Ramirez', exact: true }).count() === 3, 'Archiver must be shown.');
 
   const assetChecks = await page.locator('img[src^="/images/archived-workers-4041/"]').evaluateAll(images => images.map(image => ({
     src: image.getAttribute('src'),
@@ -116,8 +174,10 @@ async (page) => {
   await page.screenshot({ path: '.playwright-cli/archived-workers-mobile.png' });
 
   await page.setViewportSize({ width: 1440, height: 1024 });
-  await page.getByRole('button', { name: 'Restore' }).first().click();
-  await page.getByText(/no approved restore endpoint exists/i).waitFor();
+  await page.getByRole('button', { name: 'Restore Pedro Santos' }).click();
+  await page.getByText('Pedro Santos was restored. Edit their record to assign a new deployment.', { exact: true }).waitFor();
+  check(mutations.some(mutation => mutation.action === 'restore' && mutation.id === 'worker-1'), 'Restore did not PATCH the selected worker.');
+  await page.getByRole('cell', { name: 'Pedro Santos EMP-1044' }).waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Back to Deployment Records' }).click();
   await page.getByRole('heading', { name: 'Deployment Records', exact: true }).waitFor();
   check(errors.length === 0, `Runtime errors: ${errors.join(' | ')}`);

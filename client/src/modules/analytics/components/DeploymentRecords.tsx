@@ -4,7 +4,6 @@ import {
   useHrRecords,
   useCreateHrRecord,
   useUpdateHrRecord,
-  useArchiveHrRecord,
   useUpdateHrRequirement,
   useHrReference,
   useHrRecord
@@ -16,6 +15,8 @@ import AlertBanner from '@/shared/components/AlertBanner'
 import IdCardPreviewModal from '@/modules/employees/components/IdCardPreviewModal'
 import CoePreviewModal from '@/modules/employees/components/CoePreviewModal'
 import ProfileMenu from '@/shared/components/ProfileMenu'
+import ArchiveWorkerModal from './ArchiveWorkerModal'
+import ExtendContractModal from './ExtendContractModal'
 
 const logoImage = '/images/archived-workers-4041/logo.png'
 const profileImage = '/images/archived-workers-4041/profile.png'
@@ -115,7 +116,9 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   const { data: referenceData } = useHrReference()
   const { data: detailRecord, isError: detailError } = useHrRecord(selectedId)
 
-  const archiveMutation = useArchiveHrRecord()
+  const [archiveTarget, setArchiveTarget] = useState<{ employee_id: string; employee_no: string; name: string } | null>(null)
+  const [extendTarget, setExtendTarget] = useState<{ employee_id: string; name: string; company_name: string | null; contract_end: string } | null>(null)
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
   const records = recordsData?.data ?? []
   const totalCount = recordsData?.count ?? 0
@@ -132,20 +135,17 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
     setShowModal(true)
   }
 
-  const handleArchive = async (record: HrDeploymentRecordWithRequirements) => {
-    // US-3.11: records are never deleted — archiving soft-deletes (profile
-    // Inactive + deployment Ended) and the audit trail keeps the history.
-    if (!window.confirm(`Archive "${record.profile?.first_name} ${record.profile?.last_name}" (Employee No: ${record.employee_no})?\n\nThe record is not deleted — it moves to the archived (Inactive) list and stays in the audit history.`)) return
-    try {
-      const result = await archiveMutation.mutateAsync(record.employee_id)
-      if (result.error) {
-        setErrorMsg(result.error)
-      } else {
-        refetchRecords()
-      }
-    } catch (e: any) {
-      setErrorMsg(e.message || 'Failed to archive record')
-    }
+  const workerName = (record: HrDeploymentRecordWithRequirements) =>
+    [record.profile?.first_name, record.profile?.last_name].filter(Boolean).join(' ') || record.employee_no
+
+  // US-3.11: archiving is soft (TMJ-121 archived_at); the modal requires a reason.
+  const handleArchive = (record: HrDeploymentRecordWithRequirements) => {
+    setArchiveTarget({ employee_id: record.employee_id, employee_no: record.employee_no, name: workerName(record) })
+  }
+
+  const handleExtend = (record: HrDeploymentRecordWithRequirements) => {
+    if (!record.contract_end) return
+    setExtendTarget({ employee_id: record.employee_id, name: workerName(record), company_name: record.company_name, contract_end: record.contract_end })
   }
 
   const handleView = (record: HrDeploymentRecordWithRequirements) => {
@@ -227,6 +227,17 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
           </header>
 
           {errorMsg && <AlertBanner variant="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
+          {successMsg && <AlertBanner variant="success" message={successMsg} onDismiss={() => setSuccessMsg(null)} />}
+          <ArchiveWorkerModal
+            worker={archiveTarget}
+            onClose={() => setArchiveTarget(null)}
+            onArchived={(name) => { setArchiveTarget(null); setSuccessMsg(`${name} was archived.`) }}
+          />
+          <ExtendContractModal
+            worker={extendTarget}
+            onClose={() => setExtendTarget(null)}
+            onExtended={(name, end) => { setExtendTarget(null); setSuccessMsg(`${name}'s contract now ends ${end}.`) }}
+          />
 
           <div className="flex h-12 flex-wrap items-center gap-3 py-3">
             <label className="flex h-8 w-[280px] items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-2.5">
@@ -344,6 +355,15 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                             >
                               Edit
                             </button>
+                            {record.status !== 'Ended' && record.contract_end && (
+                              <button
+                                type="button"
+                                className="w-full rounded px-2 py-1.5 text-left hover:bg-[#f8f8f8]"
+                                onClick={() => { setOpenMenuId(null); handleExtend(record) }}
+                              >
+                                Extend Contract
+                              </button>
+                            )}
                             <button
                               type="button"
                               className="w-full rounded px-2 py-1.5 text-left text-[#db2626] hover:bg-[#fef2f2]"

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { useHrRecords } from '@/modules/employees/hooks/useHrRecords'
+import { useHrRecords, useRestoreHrRecord } from '@/modules/employees/hooks/useHrRecords'
 import AlertBanner from '@/shared/components/AlertBanner'
 import ProfileMenu from '@/shared/components/ProfileMenu'
 import './ArchivedWorkers.css'
@@ -26,11 +26,18 @@ interface ArchivedWorkersProps {
 
 export default function ArchivedWorkers({ user, onLogout, onNavigate }: ArchivedWorkersProps) {
   const [collapsed, setCollapsed] = useState(false)
-  const [restoreNotice, setRestoreNotice] = useState<string | null>(null)
-  const { data, isLoading, isError, refetch } = useHrRecords({ limit: 1000 })
-  const archivedRecords = (data?.data ?? []).filter(
-    (record) => record.profile?.status === 'Inactive' || record.status === 'Ended'
-  )
+  const [restoreNotice, setRestoreNotice] = useState<{ variant: 'success' | 'error'; message: string } | null>(null)
+  const { data, isLoading, isError, refetch } = useHrRecords({ archived: true, limit: 1000 })
+  const restore = useRestoreHrRecord()
+  const archivedRecords = data?.data ?? []
+
+  const handleRestore = (employeeId: string, workerName: string) => {
+    setRestoreNotice(null)
+    restore.mutate(employeeId, {
+      onSuccess: () => setRestoreNotice({ variant: 'success', message: `${workerName} was restored. Edit their record to assign a new deployment.` }),
+      onError: (error) => setRestoreNotice({ variant: 'error', message: error.message }),
+    })
+  }
   const displayName = user.user_metadata?.full_name || 'Carlo Ramirez'
 
   return (
@@ -99,8 +106,8 @@ export default function ArchivedWorkers({ user, onLogout, onNavigate }: Archived
           <div aria-live="polite">
             {restoreNotice && (
               <AlertBanner
-                variant="info"
-                message={restoreNotice}
+                variant={restoreNotice.variant}
+                message={restoreNotice.message}
                 onDismiss={() => setRestoreNotice(null)}
               />
             )}
@@ -157,9 +164,10 @@ export default function ArchivedWorkers({ user, onLogout, onNavigate }: Archived
                     const workerName = [record.profile?.first_name, record.profile?.middle_name, record.profile?.last_name]
                       .filter(Boolean)
                       .join(' ') || 'Unnamed Worker'
-                    const archivedOn = record.updated_at
-                      ? archivedDateFormatter.format(new Date(record.updated_at))
+                    const archivedOn = record.archived_at
+                      ? archivedDateFormatter.format(new Date(record.archived_at))
                       : 'Not recorded'
+                    const restoring = restore.isPending && restore.variables === record.employee_id
 
                     return (
                       <tr key={record.employee_id} className="h-[67px] border-t border-[#e2e8f0] text-[13px]">
@@ -168,17 +176,19 @@ export default function ArchivedWorkers({ user, onLogout, onNavigate }: Archived
                           <span className="mt-0.5 block text-xs text-[#525252]">{record.employee_no}</span>
                         </td>
                         <td className="px-3">{record.company_name || 'Not recorded'}</td>
-                        <td className="px-3 text-[#525252]">Not recorded</td>
+                        <td className="px-3 text-[#525252]">{record.archive_reason || 'Not recorded'}</td>
                         <td className="px-3">{archivedOn}</td>
-                        <td className="px-3 text-[#525252]">Not recorded</td>
+                        <td className="px-3 text-[#525252]">{record.archived_by_name || 'Not recorded'}</td>
                         <td className="px-6 text-right">
                           <button
                             type="button"
-                            onClick={() => setRestoreNotice(`Restore is not available yet for ${workerName}; no approved restore endpoint exists.`)}
-                            className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-lg px-3.5 font-medium text-[#b83800] hover:bg-[#fff7f3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
+                            onClick={() => handleRestore(record.employee_id, workerName)}
+                            disabled={restore.isPending}
+                            aria-label={`Restore ${workerName}`}
+                            className="inline-flex h-[38px] items-center justify-center gap-1.5 rounded-lg px-3.5 font-medium text-[#b83800] hover:bg-[#fff7f3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00] disabled:opacity-60"
                           >
                             <img src={`${assets}/restore.svg`} alt="" className="h-[15px] w-[15px]" />
-                            Restore
+                            {restoring ? 'Restoring…' : 'Restore'}
                           </button>
                         </td>
                       </tr>

@@ -12,12 +12,15 @@ test('HR Manager deployment records exposes archived workers navigation', () => 
   assert.match(deploymentSource, /archived-workers-4041\/archive\.svg/)
 })
 
-test('archived workers renders truthful read-only archive data', () => {
-  assert.match(archivedSource, /record\.profile\?\.status === 'Inactive'/)
-  assert.match(archivedSource, /record\.status === 'Ended'/)
+test('archived workers lists server-archived records and restores them for real', () => {
+  assert.match(archivedSource, /useHrRecords\(\{ archived: true, limit: 1000 \}\)/)
+  assert.doesNotMatch(archivedSource, /record\.profile\?\.status === 'Inactive'|no approved restore endpoint exists/)
+  assert.match(archivedSource, /record\.archive_reason/)
+  assert.match(archivedSource, /record\.archived_at/)
+  assert.match(archivedSource, /record\.archived_by_name/)
+  assert.match(archivedSource, /restore\.mutate\(employeeId/)
   assert.match(archivedSource, /No archived workers found\./)
-  assert.match(archivedSource, /no approved restore endpoint exists/)
-  assert.doesNotMatch(archivedSource, /useMutation|archiveHrRecord|\bfetch\(/)
+  assert.doesNotMatch(archivedSource, /\bfetch\(/)
 })
 
 test('archived workers page keeps native navigation and table semantics', () => {
