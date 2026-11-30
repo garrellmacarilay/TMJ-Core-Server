@@ -333,7 +333,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                       <div className="relative">
                         <button
                           type="button"
-                          aria-label={`Actions for ${record.profile?.first_name}`}
+                          aria-label={`Actions for ${workerName(record)} (${record.employee_no})`}
                           onClick={() => setOpenMenuId(openMenuId === record.employee_id ? null : record.employee_id)}
                           className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[#f2f2f2]"
                         >

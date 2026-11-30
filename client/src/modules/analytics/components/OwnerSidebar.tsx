@@ -75,6 +75,7 @@ export default function OwnerSidebar({ activePage, onLogout, onNavigate, user, r
               onClick={() => onNavigate(label)}
               className={`owner-sidebar__nav-button ${active ? 'is-active' : ''}`}
               aria-current={active ? 'page' : undefined}
+              aria-label={label /* labels are hidden when collapsed or narrow */}
             >
               <img src={icon(active)} alt="" className="owner-sidebar__nav-icon" />
               {!collapsed && <span className="whitespace-nowrap">{label}</span>}
