@@ -23,6 +23,11 @@ test('applicant self reads run under the caller token, not the revoked anon clie
   assert.match(serviceSource, /async listDocuments\(userId: string, accessToken: string\)[\s\S]*?\.eq\('is_current', true\)/)
 })
 
+test('applicant profile exposes own application status and only rejection remarks', () => {
+  assert.match(serviceSource, /\.select\('id, application_no, status, date_applied, remarks'\)\s*\.eq\('profile_id', userId\)/)
+  assert.match(serviceSource, /remarks: applicant\.status === 'Rejected' \? applicant\.remarks \?\? null : null/)
+})
+
 test('multipart parsing is limited to the Applicant upload endpoint', () => {
   assert.match(
     appSource,

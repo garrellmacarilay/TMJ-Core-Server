@@ -499,7 +499,7 @@ export class ApplicantService {
 
     const { data: applicant, error: applicantError } = await client
       .from('applicants')
-      .select('id')
+      .select('id, application_no, status, date_applied, remarks')
       .eq('profile_id', userId)
       .single()
 
@@ -514,6 +514,16 @@ export class ApplicantService {
       last_name: profile.last_name,
       email: '',
       applicant_id: applicant?.id ?? null,
+      application: applicant
+        ? {
+            application_no: applicant.application_no,
+            status: applicant.status as ApplicationStatus,
+            date_applied: applicant.date_applied ?? null,
+            // Only the rejection reason is meant for the applicant (it is also
+            // sent in the decision notification); other HR remarks stay internal.
+            remarks: applicant.status === 'Rejected' ? applicant.remarks ?? null : null,
+          }
+        : null,
     }
   }
 

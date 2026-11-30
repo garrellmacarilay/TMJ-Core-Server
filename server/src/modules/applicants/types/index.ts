@@ -114,6 +114,13 @@ export interface ApplicantProfile {
   last_name: string
   email: string
   applicant_id?: string | null
+  /** The applicant's own submitted application, if any. */
+  application?: {
+    application_no: string
+    status: ApplicationStatus
+    date_applied: string | null
+    remarks: string | null
+  } | null
 }
 
 // --- US-3.4 HR Staff application review -------------------------------------
