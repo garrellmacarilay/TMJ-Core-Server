@@ -35,7 +35,13 @@ are still pending for most items (see `.agent/state.json`).
   from Figma 10:4538 in `client/public/images/deployment-records-4538/`. No remote icon URLs remain.
   Still open: icons are per-screen folders, not a central `<Icon>` component; some duplicate SVGs across folders.
   Not yet checked visually in a browser.
-- **Synthetic data**: `recruitment/data/syntheticApplicant.ts` is still imported by ApplicationReview (TMJ-121 scope: remove).
+- **Synthetic data**: Removed 2026-11-30 (`3aa8947`). ApplicationReview no longer falls back to a demo
+  "Michael Torres" when the queue fails; it shows the error state. Real applicants show initials instead of
+  stock Figma photos (`applicants-6583/applicant-*.png` are now unused).
+- **B2 previews**: HR review now signs `storage_provider = 'b2'` documents with B2 (`1c743f3`); older Supabase
+  Storage assets still use Supabase signing.
+- **Browser test caveat**: on this machine `client/tests/staff-applicants.browser.js` fails its pixel-geometry
+  checks (240px sidebar, 70px row, collapse icon size) on the old code as well. The behavior checks pass when those are skipped.
 - **Pending-review migrations** (not applied): `00004_generated_documents_rls.sql`, `00005_no_hard_delete_records.sql`.
 
 ## Module matrix
@@ -66,7 +72,7 @@ are still pending for most items (see `.agent/state.json`).
 | Staff | Generate ID | Modal | 10:7166? | Done (IdCardPreviewModal) | Done (`/employees/:id/id-card`) | |
 | Staff | Dispatch Slip / Dispatch Form | Modal + Page | 10:7273, 10:5742? | Missing | Missing | Gated: "Dispatch issuance and Dispatch Form flow unresolved" (TMJ-114) |
 | Staff | Applicants + Approve/Reject | Page + Modals | 10:6583, 6572, 6560 | Done (TMJ-116) | Done (`/applicants/review*`) | |
-| Staff | Applicant Review + doc modals | Page + Modals | 10:6636, 6923, 7122, 7143 | Partial: uses synthetic fixture | Partial: no per-document reject endpoint | Doc preview still uses Supabase Storage signing, not B2 |
+| Staff | Applicant Review + doc modals | Page + Modals | 10:6636, 6923, 7122, 7143 | Done (live data only) | Partial: no per-document reject endpoint | Previews signed via B2 for B2 assets |
 | Applicant | Application Form 1/2, Upload, Review & Submit | Pages + Modals | 10:1603, 10:1986 | Done (ApplicantApplicationForm, TMJ-031) | Done (`/applicants/me`, upload, submit) | Upload now B2 (`eede0d1`) |
 | Applicant | Applicant Portal | Page | not linked | Partial | Partial (`/applicants/me`) | Resubmission after doc rejection missing |
 
@@ -82,6 +88,6 @@ are still pending for most items (see `.agent/state.json`).
 
 ## Next task
 
-Non-gated options: (a) remove the synthetic applicant fixture from ApplicationReview and switch
-document previews to B2 signed URLs (TMJ-121 scope); (b) notification list/unread/mark-all endpoints
+Non-gated options: (a) per-document rejection endpoint for Applicant Review (writes to applicant
+documents; check whether it touches the compliance/RBAC governed categories first); (b) notification list/unread/mark-all endpoints
 for staff roles (uses existing `notifications` table; still needs a decision on who can read which rows).
