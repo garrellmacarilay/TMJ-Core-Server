@@ -670,6 +670,7 @@
 .owner-notifications__item {
   display: flex;
   width: 100%;
+  box-sizing: border-box;
   flex-direction: column;
   gap: 10px;
   padding: 10px;
@@ -780,6 +781,7 @@
 
 .owner-notifications__detail {
   width: 100%;
+  box-sizing: border-box;
   min-height: 54px;
   padding: 10px 12px;
   margin: 0;
