@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+
+const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8')
+
+test('Admin deployment records keeps the supplied Figma states truthful and local', () => {
+  const records = read('./DeploymentRecords.tsx')
+  const filters = read('./DeploymentRecordsFilterModal.tsx')
+  const actions = read('./DeploymentRecordActionsMenu.tsx')
+  const archive = read('./ArchiveWorkerModal.tsx')
+  const extension = read('./ExtendContractModal.tsx')
+  const sources = [records, filters, actions, archive, extension].join('\n')
+
+  assert.match(records, /userRole === 'HR Manager' \|\| userRole === 'HR Staff'/)
+  assert.match(records, /<DeploymentRecordsFilterModal/)
+  assert.match(records, /<DeploymentRecordActionsMenu/)
+  assert.match(records, /Open a worker record to view its authoritative audit history\./)
+  assert.doesNotMatch(records, /ComplianceProgress|accessed worker record for/)
+  assert.match(filters, />Filter Records</)
+  assert.match(filters, />Apply Filters</)
+  assert.match(actions, /Edit Record/)
+  assert.match(actions, /Extend Contract/)
+  assert.match(actions, /Archive Record/)
+  assert.match(archive, />Archive this record\?</)
+  assert.match(archive, /documents, compliance history, and past contracts will be kept/i)
+  assert.match(extension, /The new end date must be after the current end date/)
+  assert.match(extension, /A reason is required to extend a contract/)
+  assert.doesNotMatch(sources, /figma\.com\/api\/mcp\/asset/)
+})
