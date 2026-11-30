@@ -6,6 +6,7 @@ async page => {
   let submittedPayload = null
   let uploadCount = 0
   let portalApplicantId = null
+  let portalApplication = null
   const portalDocument = (document_name, review_status = 'Submitted', rejection_reason = null) => ({
     id: `portal-${document_name}`, document_name, original_filename: `${document_name}.pdf`,
     uploaded_at: '2026-11-30T08:00:00Z', review_status, rejection_reason, reviewed_at: null,
@@ -54,6 +55,7 @@ async page => {
             last_name: 'Applicant',
             email: user.email,
             applicant_id: portalApplicantId,
+            application: portalApplication,
           },
         },
       })
@@ -342,7 +344,7 @@ async page => {
   await portalHeading.waitFor()
   const portalLogo = page.locator('.applicant-status-portal__brand img')
   const portalLogOut = page.getByRole('button', { name: 'Log Out' })
-  const statusCard = page.locator('.applicant-status-card')
+  const statusCard = page.locator('.applicant-status-card[aria-labelledby="document-status-title"]')
   check(await page.locator('.applicant-status-portal__brand span').getByText('TMJ Manpower Services', { exact: true }).isVisible(), 'Applicant portal brand is missing')
   check(await page.getByText('Track the status of your application here', { exact: true }).isVisible(), 'Applicant portal guidance is missing')
   check(await page.getByRole('heading', { name: 'Document Status' }).isVisible(), 'Document Status card is missing')
@@ -381,6 +383,7 @@ async page => {
     ? portalDocument('NBI Clearance', 'Rejected', 'The scan is blurry. Please provide a clearer copy.')
     : document)
   portalApplicantId = 'application-fixture'
+  portalApplication = { application_no: 'APP-2026-0001', status: 'Rejected', date_applied: '2026-11-30', remarks: 'Required clearances are incomplete.' }
   await page.setViewportSize({ width: 1440, height: 1026 })
   await page.reload()
   await page.getByText('Action needed', { exact: true }).waitFor()
@@ -388,6 +391,11 @@ async page => {
   check(await legalGroup.count() === 1 && (await legalGroup.locator('.applicant-status-card__name').innerText()) === 'Legal Requirements', 'Rejected NBI Clearance must flag only the Legal Requirements group')
   check(await legalGroup.getByText('The scan is blurry. Please provide a clearer copy.', { exact: true }).isVisible(), 'Rejection reason is not shown to the applicant')
   check(await page.getByText('Uploaded', { exact: true }).count() === 4, 'Groups without rejections must keep their Uploaded status')
+  const applicationStatus = page.locator('.applicant-application-status')
+  await applicationStatus.waitFor()
+  check(await applicationStatus.getByText('Not approved', { exact: true }).isVisible(), 'Rejected application status badge is missing')
+  check(await applicationStatus.getByText('Application No. APP-2026-0001', { exact: true }).isVisible(), 'Application number is missing from the portal')
+  check((await applicationStatus.locator('.applicant-application-status__remarks').innerText()).includes('Required clearances are incomplete.'), 'Application rejection reason is not shown')
   await page.screenshot({ path: '.playwright-cli/applicant-status-portal-rejected.png', fullPage: true })
   check(errors.length === 0, `Browser errors: ${errors.join('; ')}`)
 
@@ -410,6 +418,7 @@ async page => {
       'Figma applicant status portal',
       'Figma Applicant Portal mobile layout',
       'rejected document reason in portal',
+      'application decision and reason in portal',
       'approved profile fields',
       'mobile containment',
       'no runtime errors',

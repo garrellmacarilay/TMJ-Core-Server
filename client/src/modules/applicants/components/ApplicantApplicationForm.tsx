@@ -7,6 +7,7 @@ import {
   fetchMyProfile,
   submitApplication,
   uploadFile,
+  type ApplicantProfile,
   type MyApplicationDocument,
 } from '../api/applicant.api'
 import { useApplicationForm } from '../hooks/useApplicationForm'
@@ -82,6 +83,13 @@ const DOCUMENT_REQUIREMENT_GROUPS: DocumentRequirementGroup[] = [
   },
 ]
 
+const APPLICATION_STATUS_PRESENTATION: Record<NonNullable<ApplicantProfile['application']>['status'], { label: string; message: string }> = {
+  Pending: { label: 'Under review', message: 'TMJ HR is reviewing your application.' },
+  Approved: { label: 'Approved', message: 'Your application has been approved.' },
+  Rejected: { label: 'Not approved', message: 'Your application was not approved.' },
+  Hired: { label: 'Hired', message: 'You have been hired.' },
+}
+
 const GROUP_STATUS_PRESENTATION: Record<GroupStatus, { label: string; icon: string }> = {
   rejected: { label: 'Action needed', icon: '/images/applicant-review-6636/reject-document.svg' },
   verified: { label: 'Verified', icon: '/images/applicant-review-6636/done.svg' },
@@ -122,6 +130,7 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
   const [hasCertifiedApplication, setHasCertifiedApplication] = useState(false)
   const [myDocuments, setMyDocuments] = useState<MyApplicationDocument[] | null>(null)
   const [myDocumentsError, setMyDocumentsError] = useState('')
+  const [myApplication, setMyApplication] = useState<ApplicantProfile['application']>(null)
 
   useEffect(() => {
     if (!applicationComplete) return
@@ -129,6 +138,10 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
     fetchMyDocuments()
       .then((documents) => { if (active) setMyDocuments(documents) })
       .catch(() => { if (active) setMyDocumentsError('Your document status could not be loaded. Please refresh the page.') })
+    // Re-read so a just-submitted application shows its server-side status.
+    fetchMyProfile()
+      .then((applicantProfile) => { if (active) setMyApplication(applicantProfile?.application ?? null) })
+      .catch(() => { /* the status card stays hidden; document status still loads */ })
     return () => { active = false }
   }, [applicationComplete])
 
@@ -298,6 +311,17 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
             <h1 id="applicant-status-title">Hi, {portalFirstName} <span aria-hidden="true">👋</span></h1>
             <p>Track the status of your application here</p>
           </header>
+          {myApplication && (
+            <section className={`applicant-status-card applicant-application-status applicant-application-status--${myApplication.status.toLowerCase()}`} aria-labelledby="application-status-title">
+              <div className="applicant-status-card__row">
+                <h2 id="application-status-title">Application Status</h2>
+                <span className="applicant-application-status__badge">{APPLICATION_STATUS_PRESENTATION[myApplication.status].label}</span>
+              </div>
+              <p className="applicant-application-status__meta">Application No. {myApplication.application_no}</p>
+              <p className="applicant-application-status__message">{APPLICATION_STATUS_PRESENTATION[myApplication.status].message}</p>
+              {myApplication.remarks && <p className="applicant-application-status__remarks"><strong>Reason:</strong> {myApplication.remarks}</p>}
+            </section>
+          )}
           <section className="applicant-status-card" aria-labelledby="document-status-title">
             <h2 id="document-status-title">Document Status</h2>
             {myDocumentsError && <p role="alert" className="applicant-status-card__message">{myDocumentsError}</p>}

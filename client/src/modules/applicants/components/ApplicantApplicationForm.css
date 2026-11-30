@@ -878,6 +878,47 @@
   font-size: 12px;
 }
 
+.applicant-application-status {
+  padding-bottom: 22px;
+}
+
+.applicant-application-status h2 {
+  margin: 0;
+}
+
+.applicant-application-status p {
+  margin: 8px 0 0;
+  color: #525252;
+  font-size: 13px;
+}
+
+.applicant-application-status__badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.applicant-application-status--approved .applicant-application-status__badge,
+.applicant-application-status--hired .applicant-application-status__badge {
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.applicant-application-status--rejected .applicant-application-status__badge {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.applicant-application-status p.applicant-application-status__remarks {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
 .applicant-status-portal__logout:focus-visible {
   outline: 3px solid rgba(245, 74, 0, 0.28);
   outline-offset: 3px;

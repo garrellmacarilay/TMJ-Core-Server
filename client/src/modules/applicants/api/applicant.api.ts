@@ -30,6 +30,13 @@ export interface ApplicantProfile {
   last_name: string
   email: string
   applicant_id: string | null
+  application?: {
+    application_no: string
+    status: 'Pending' | 'Approved' | 'Rejected' | 'Hired'
+    date_applied: string | null
+    /** Present only for Rejected applications. */
+    remarks: string | null
+  } | null
 }
 
 interface ApiResponse<T> {
