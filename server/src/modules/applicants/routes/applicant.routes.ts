@@ -28,5 +28,6 @@ applicantRouter.get('/review', requireRole('HR Staff'), controller.listForReview
 applicantRouter.get('/review/:id', requireRole('HR Staff'), controller.getForReview)
 applicantRouter.put('/review/:id', requireRole('HR Staff'), controller.updateApplication)
 applicantRouter.post('/review/:id/decision', requireRole('HR Staff'), controller.decideApplication)
+applicantRouter.post('/review/:id/documents/:documentId/reject', requireRole('HR Staff'), controller.rejectDocument)
 
 export default applicantRouter

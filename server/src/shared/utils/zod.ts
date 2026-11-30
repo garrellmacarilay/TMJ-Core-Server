@@ -130,5 +130,9 @@ export const applicationDecisionSchema = z
     { message: 'A reason is required when rejecting an application.', path: ['remarks'] }
   )
 
+export const documentRejectionSchema = z.object({
+  reason: z.string().trim().min(1, 'A reason is required when rejecting a document.').max(500),
+})
+
 export type UpdateApplicationInput = z.infer<typeof updateApplicationSchema>
 export type ApplicationDecisionInput = z.infer<typeof applicationDecisionSchema>

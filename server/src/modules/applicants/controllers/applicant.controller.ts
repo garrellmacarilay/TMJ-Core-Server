@@ -4,6 +4,7 @@ import {
   submitApplicationSchema,
   updateApplicationSchema,
   applicationDecisionSchema,
+  documentRejectionSchema,
 } from '../../../shared/utils/zod'
 import { AuthenticatedRequest, sendSuccess, sendError } from '../../../shared/utils/http'
 import { getRequestIp } from '../../../shared/utils/audit'
@@ -208,6 +209,41 @@ export class ApplicantController {
     } catch (err: any) {
       if (err?.message?.includes('already')) {
         sendError(res, err.message, 409)
+        return
+      }
+      next(err)
+    }
+  }
+
+  /** POST /api/applicants/review/:id/documents/:documentId/reject
+   *  Reject one current document with a required reason. Audited. */
+  rejectDocument = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = documentRejectionSchema.safeParse(req.body)
+      if (!parsed.success) {
+        sendError(res, 'Validation failed.', 400, parsed.error.issues.map((e) => e.message).join('; '))
+        return
+      }
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+      const applicantId = req.params.id as string
+      const documentId = req.params.documentId as string
+      if (!uuid.test(applicantId) || !uuid.test(documentId)) {
+        sendError(res, 'Invalid application or document id.', 400)
+        return
+      }
+
+      const result = await this.applicantService.rejectDocument({
+        accessToken: req.accessToken!,
+        applicantId,
+        documentId,
+        actingProfileId: req.hrProfileId!,
+        ipAddress: getRequestIp(req),
+        reason: parsed.data.reason,
+      })
+      sendSuccess(res, result)
+    } catch (err: any) {
+      if (err?.status === 404 || err?.status === 409) {
+        sendError(res, err.message, err.status)
         return
       }
       next(err)

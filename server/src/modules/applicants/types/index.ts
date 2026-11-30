@@ -83,6 +83,10 @@ export interface ApplicantDocument {
   bucket: string | null
   storage_path: string | null
   uploaded_at: string
+  is_current?: boolean
+  review_status?: 'Submitted' | 'Verified' | 'Rejected' | 'Superseded'
+  rejection_reason?: string | null
+  reviewed_at?: string | null
 }
 
 export interface ApplicantStageHistory {

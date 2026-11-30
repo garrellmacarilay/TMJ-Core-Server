@@ -129,7 +129,7 @@ export class ApplicantService {
          legal_information:applicant_legal_information!left(*),
          educational_background:applicant_educational_background!left(*),
          employment_history:applicant_employment_history!left(*),
-         documents:applicant_documents!left(id, applicant_id, requirement_id, file_asset_id, category, document_name, original_filename, file_type, file_size, uploaded_at),
+         documents:applicant_documents!left(id, applicant_id, requirement_id, file_asset_id, category, document_name, original_filename, file_type, file_size, uploaded_at, is_current, review_status, rejection_reason, reviewed_at),
          stage_history:applicant_stage_history!left(stage, started_at, completed_at, remarks, created_by)`
       )
       .eq('id', applicantId)
@@ -141,7 +141,8 @@ export class ApplicantService {
     }
 
     const row = data as any
-    const docs = (row.documents || []) as ApplicantDocument[]
+    // Superseded upload versions stay in the table for audit but are not reviewed.
+    const docs = ((row.documents || []) as ApplicantDocument[]).filter((doc) => doc.is_current !== false)
 
     // personal_information is keyed by profile_id (indirect relationship — no
     // FK from applicants, so PostgREST cannot embed it). Fetch it separately.
@@ -595,6 +596,64 @@ export class ApplicantService {
       status: result.status as ApplicationStatus,
       submitted_at: result.submitted_at,
     }
+  }
+
+  /**
+   * Reject one current document of a pending application (US-3.4 document
+   * review). Runs as the HR caller so the `applicant_documents_update_staff`
+   * RLS policy applies. The application status itself is not changed.
+   */
+  async rejectDocument(params: {
+    accessToken: string
+    applicantId: string
+    documentId: string
+    actingProfileId: string
+    ipAddress?: string
+    reason: string
+  }): Promise<{ id: string; review_status: 'Rejected'; rejection_reason: string; reviewed_at: string }> {
+    const fail = (status: number, message: string) => Object.assign(new Error(message), { status })
+    const client = this.hrClient(params.accessToken)
+
+    const { data: doc, error } = await client
+      .from('applicant_documents')
+      .select('id, applicant_id, document_name, is_current, review_status, rejection_reason, applicant:applicants!inner(status, application_no)')
+      .eq('id', params.documentId)
+      .eq('applicant_id', params.applicantId)
+      .maybeSingle()
+    if (error) throw new Error(error.message)
+    if (!doc) throw fail(404, 'Document not found for this application.')
+
+    const applicant = Array.isArray((doc as any).applicant) ? (doc as any).applicant[0] : (doc as any).applicant
+    if (applicant?.status !== 'Pending') throw fail(409, 'Only documents of pending applications can be reviewed.')
+    if (!doc.is_current) throw fail(409, 'This document has been replaced by a newer upload.')
+    if (doc.review_status === 'Rejected') throw fail(409, 'This document is already rejected.')
+
+    const reviewedAt = new Date().toISOString()
+    const { data: updated, error: updateError } = await client
+      .from('applicant_documents')
+      .update({
+        review_status: 'Rejected',
+        rejection_reason: params.reason,
+        reviewed_by: params.actingProfileId,
+        reviewed_at: reviewedAt,
+      })
+      .eq('id', params.documentId)
+      .eq('review_status', doc.review_status) // no lost update if another reviewer acted first
+      .select('id')
+    if (updateError) throw new Error(updateError.message)
+    if (!updated?.length) throw fail(409, 'The document was changed by another reviewer. Reload and try again.')
+
+    await writeAuditLog({
+      profileId: params.actingProfileId,
+      module: 'applications',
+      action: 'Update',
+      oldValues: { document_id: doc.id, application_no: applicant.application_no, review_status: doc.review_status, rejection_reason: doc.rejection_reason },
+      newValues: { document_id: doc.id, application_no: applicant.application_no, review_status: 'Rejected', rejection_reason: params.reason },
+      ipAddress: params.ipAddress,
+      accessToken: params.accessToken,
+    })
+
+    return { id: doc.id, review_status: 'Rejected', rejection_reason: params.reason, reviewed_at: reviewedAt }
   }
 
   /**
