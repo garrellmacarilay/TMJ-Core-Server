@@ -5,6 +5,7 @@ import { applicantRouter } from './modules/applicants/routes/applicant.routes'
 import { workerRouter } from './modules/employees/routes/worker.routes'
 import { errorMiddleware } from './shared/middleware/error.middleware'
 import { marketingRouter } from './modules/marketing/routes/marketing.routes'
+import { notificationRouter } from './modules/notifications/routes/notification.routes'
 
 // Multer has no project-level TypeScript declarations, so keep its small
 // CommonJS boundary here while the typed upload shape lives in the applicant
@@ -29,6 +30,9 @@ app.get('/api/hello', (_req: Request, res: Response) => {
 // Mount Auth routes under /api
 app.use('/api/public', marketingRouter)
 app.use('/api', authRouter)
+
+// Self-service notifications for every authenticated non-Applicant role.
+app.use('/api/notifications', notificationRouter)
 
 // Mount Applicant routes under /api/applicants
 app.use('/api/applicants', applicantRouter)
