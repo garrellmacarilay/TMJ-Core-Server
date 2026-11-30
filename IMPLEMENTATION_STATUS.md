@@ -72,9 +72,9 @@ are still pending for most items (see `.agent/state.json`).
 | Staff | Generate ID | Modal | 10:7166? | Done (IdCardPreviewModal) | Done (`/employees/:id/id-card`) | |
 | Staff | Dispatch Slip / Dispatch Form | Modal + Page | 10:7273, 10:5742? | Missing | Missing | Gated: "Dispatch issuance and Dispatch Form flow unresolved" (TMJ-114) |
 | Staff | Applicants + Approve/Reject | Page + Modals | 10:6583, 6572, 6560 | Done (TMJ-116) | Done (`/applicants/review*`) | |
-| Staff | Applicant Review + doc modals | Page + Modals | 10:6636, 6923, 7122, 7143 | Done (live data; document reject persisted, `f734fcf`) | Done: `POST /api/applicants/review/:id/documents/:documentId/reject` (`39cc81a`) | Applicant cannot see the rejection yet (portal row) |
+| Staff | Applicant Review + doc modals | Page + Modals | 10:6636, 6923, 7122, 7143 | Done (live data; document reject persisted, `f734fcf`) | Done: `POST /api/applicants/review/:id/documents/:documentId/reject` (`39cc81a`) | Applicant sees rejection in portal (`1b5b713`) |
 | Applicant | Application Form 1/2, Upload, Review & Submit | Pages + Modals | 10:1603, 10:1986 | Done (ApplicantApplicationForm, TMJ-031) | Done (`/applicants/me`, upload, submit) | Upload now B2 (`eede0d1`) |
-| Applicant | Applicant Portal | Page | not linked | Partial: does not call `/applicants/me/documents` or show review status | Partial (`/applicants/me`, `/me/documents` returns `review_status`/`rejection_reason`) | Show rejection reasons; re-upload needs a new version row + supersede, but applicants have no INSERT grant on `applicant_documents`, so it needs a server/RPC path (check governed scope) |
+| Applicant | Applicant Portal | Page | 10:7794 | Partial: per-group status from real review data and rejection reasons (`1b5b713`) | Done for reads; `/me` and `/me/documents` fixed to use the caller token (`1bd0d92`) | Re-upload after rejection: needs a new version row + supersede, but applicants have no INSERT grant on `applicant_documents`, so it needs a server/RPC path (check governed scope). Application-level status/decision not shown |
 
 `?` = node mapping inferred from the prompt's grouping, not yet verified in Figma.
 
@@ -111,6 +111,13 @@ fresh database it would skip the new columns and then fail. The configured datab
 **Dev-server rendering:** the staff-applicants browser screenshots render partly unstyled (tiny sidebar,
 unstyled buttons). That probably explains the pixel-geometry check failures, rather than display scaling. Not investigated.
 
-Non-gated options: (a) Applicant Portal: show document review status and rejection reasons
-(read-only, endpoint already exists); (b) fix the decision notification insert server-side; (c) generate notifications
+**Applicant portal (2026-11-30):** `/api/applicants/me` and `/me/documents` used the shared anon client.
+TMJ-121 revoked all anon access to `profiles` and `applicants`, so against the real database real applicants would
+get "profile could not be loaded" and never reach the portal. Fixed by reading with the applicant's token
+(the `*_select_own` policies apply). The portal used to show a hardcoded "Uploaded" for every group; it now
+derives Uploaded / Verified / Action needed / Not uploaded from current documents. `applicant-application-form.browser.js`
+passes in full, after updating its stale "Hi, Demo" expectation to the email-prefix greeting from `cd433fe`.
+
+Non-gated options: (a) fix the decision notification insert server-side; (b) show the application-level
+decision (Approved/Rejected + remarks) in the portal; (c) generate notifications
 from more real events (contract expiry, document review), which depends on the open `compliance_status` trigger decision.
