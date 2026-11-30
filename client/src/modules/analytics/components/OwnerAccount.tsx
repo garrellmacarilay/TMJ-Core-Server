@@ -1,27 +1,31 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
-import ProfileMenu from '@/shared/components/ProfileMenu'
+import { supabase } from '@/shared/config/supabase'
+import AlertBanner from '@/shared/components/AlertBanner'
 import OwnerSidebar from './OwnerSidebar'
 
 const assetRoot = '/images/owner-account'
-const portalAssetRoot = '/images/owner-portal'
-const managerAssetRoot = '/images/manager-dashboard'
+const API_BASE = import.meta.env.VITE_API_URL || '/api'
+const MY_PROFILE_QUERY_KEY = ['my-profile'] as const
 
 type AccountRole = 'Employee' | 'HR Manager' | 'HR Staff' | 'Owner'
 
-const accountNavigation: Record<AccountRole, Array<[string, string]>> = {
-  Employee: [['Dashboard', '/images/worker-portal/dashboard.svg']],
-  'HR Manager': [
-    ['Dashboard', `${managerAssetRoot}/dashboard.svg`],
-    ['Deployment Records', `${managerAssetRoot}/application-review.svg`],
-    ['User Accounts', `${managerAssetRoot}/accounts.svg`],
-    ['Reports', `${managerAssetRoot}/reports.svg`],
-  ],
-  'HR Staff': [
-    ['Dashboard', `${managerAssetRoot}/dashboard.svg`],
-    ['Records', `${managerAssetRoot}/application-review.svg`],
-    ['Applicants', `${managerAssetRoot}/accounts.svg`],
-  ],
-  Owner: [],
+interface MyProfile {
+  first_name: string
+  middle_name: string | null
+  last_name: string
+}
+
+async function authorizedFetch(path: string, init: RequestInit = {}) {
+  const token = (await supabase.auth.getSession()).data.session?.access_token
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  })
+  const body = await res.json().catch(() => null)
+  if (!res.ok || body?.success === false) throw new Error(body?.error || `Request failed (${res.status})`)
+  return body
 }
 
 interface OwnerAccountProps {
@@ -32,14 +36,65 @@ interface OwnerAccountProps {
   user: User
 }
 
-/** Shared non-Applicant account page, based on the Figma 10:3627 presentation. */
+/**
+ * Shared non-Applicant account page (Figma 10:3627). Users can change their own
+ * name (PATCH /api/auth/me, account:self) and password. Other personal and
+ * emergency-contact data is maintained by HR Staff and shown read-only here.
+ */
 export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Owner', user }: OwnerAccountProps) {
+  const queryClient = useQueryClient()
   const metadata = user.user_metadata
-  const metadataName = [metadata?.first_name, metadata?.last_name].filter(Boolean).join(' ')
   const roleLabel = role === 'Owner' ? 'Agency Owner' : role === 'Employee' ? 'Deployed Worker' : role
-  const displayName = metadata?.full_name || metadataName || user.email?.split('@')[0] || roleLabel
-  const personalFields = [
-    { id: 'owner-full-name', label: 'Full Name', value: displayName },
+
+  const profile = useQuery({
+    queryKey: MY_PROFILE_QUERY_KEY,
+    queryFn: async () => (await authorizedFetch('/auth/me')).data as MyProfile,
+  })
+  const [names, setNames] = useState({ first_name: '', middle_name: '', last_name: '' })
+  const [notice, setNotice] = useState<{ variant: 'success' | 'error'; message: string } | null>(null)
+  useEffect(() => {
+    if (profile.data) {
+      setNames({
+        first_name: profile.data.first_name ?? '',
+        middle_name: profile.data.middle_name ?? '',
+        last_name: profile.data.last_name ?? '',
+      })
+    }
+  }, [profile.data])
+
+  const saveNames = useMutation({
+    mutationFn: () => authorizedFetch('/auth/me', { method: 'PATCH', body: JSON.stringify(names) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: MY_PROFILE_QUERY_KEY })
+      setNotice({ variant: 'success', message: 'Your name was updated.' })
+    },
+    onError: (error) => setNotice({ variant: 'error', message: error.message }),
+  })
+
+  const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' })
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const changePassword = useMutation({
+    mutationFn: async () => {
+      if (!user.email) throw new Error('This account has no email address to verify against.')
+      // Confirm the current password before replacing it.
+      const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: passwords.current })
+      if (verifyError) throw new Error('Current password is incorrect.')
+      const { error: updateError } = await supabase.auth.updateUser({ password: passwords.next })
+      if (updateError) throw new Error(updateError.message)
+      await authorizedFetch('/change-password', { method: 'POST' })
+    },
+    onSuccess: () => {
+      setPasswords({ current: '', next: '', confirm: '' })
+      setNotice({ variant: 'success', message: 'Your password was changed.' })
+    },
+    onError: (error) => setPasswordError(error.message),
+  })
+
+  const fullName = profile.data
+    ? [profile.data.first_name, profile.data.middle_name, profile.data.last_name].filter(Boolean).join(' ')
+    : metadata?.full_name || user.email?.split('@')[0] || roleLabel
+
+  const hrManagedFields = [
     { id: 'owner-email', label: 'Email Address', value: user.email || '' },
     { id: 'owner-phone', label: 'Phone Number', value: user.phone || metadata?.phone_number || metadata?.phone || '' },
     { id: 'owner-employee-id', label: 'Employee ID', value: metadata?.employee_id || '' },
@@ -57,34 +112,30 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Own
     { id: 'owner-emergency-address', label: 'Address', value: metadata?.emergency_contact_address || '' },
   ]
 
+  const submitNames = (event: FormEvent) => {
+    event.preventDefault()
+    setNotice(null)
+    if (!names.first_name.trim() || !names.last_name.trim()) {
+      setNotice({ variant: 'error', message: 'First and last name are required.' })
+      return
+    }
+    saveNames.mutate()
+  }
+
+  const submitPassword = (event: FormEvent) => {
+    event.preventDefault()
+    setNotice(null)
+    setPasswordError(null)
+    if (!passwords.current || !passwords.next || !passwords.confirm) return setPasswordError('Please fill in all password fields.')
+    if (passwords.next.length < 8) return setPasswordError('New password must be at least 8 characters.')
+    if (passwords.next !== passwords.confirm) return setPasswordError('New passwords do not match.')
+    if (passwords.next === passwords.current) return setPasswordError('Choose a password different from the current one.')
+    changePassword.mutate()
+  }
+
   return (
     <div className="owner-portal owner-account">
-      {role === 'Owner' ? (
-        <OwnerSidebar activePage={null} onLogout={onLogout} onNavigate={onNavigate} user={user} />
-      ) : (
-        <aside className="owner-sidebar">
-          <div className="owner-sidebar__brand">
-            <img src={`${portalAssetRoot}/logo.png`} alt="TMJ Manpower" className="owner-sidebar__logo" />
-            <span className="owner-sidebar__brand-name">TMJ Manpower</span>
-          </div>
-          <nav className="owner-sidebar__nav" aria-label={`${roleLabel} navigation`}>
-            {accountNavigation[role].map(([label, icon]) => (
-              <button key={label} type="button" onClick={() => onNavigate(label)} className="owner-sidebar__nav-button">
-                <img src={icon} alt="" className="owner-sidebar__nav-icon" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </nav>
-          <div className="flex-1" />
-          <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="owner-sidebar__profile">
-            <img src={`${portalAssetRoot}/profile.png`} alt="" className="owner-sidebar__profile-image" />
-            <span className="owner-sidebar__profile-copy">
-              <strong>{displayName}</strong>
-              <span>{roleLabel}</span>
-            </span>
-          </ProfileMenu>
-        </aside>
-      )}
+      <OwnerSidebar role={role} activePage={null} onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
       <main className="owner-account__main">
         <div className="owner-account__content">
@@ -95,10 +146,14 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Own
             <h1>My Account</h1>
           </header>
 
+          <div aria-live="polite">
+            {notice && <AlertBanner variant={notice.variant} message={notice.message} onDismiss={() => setNotice(null)} />}
+          </div>
+
           <section aria-labelledby="owner-account-profile-heading" className="owner-account__card owner-account__profile-card">
             <img src={`${assetRoot}/account-avatar.png`} alt="" className="owner-account__avatar" />
             <div className="owner-account__identity">
-              <h2 id="owner-account-profile-heading">{displayName}</h2>
+              <h2 id="owner-account-profile-heading">{fullName}</h2>
               <span className="owner-account__role">
                 <img src={`${assetRoot}/role-badge.svg`} alt="" />
                 {roleLabel}
@@ -109,68 +164,72 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Own
             </button>
           </section>
 
-          <p id="owner-account-readonly-note" className="sr-only">
-            Account details are shown from the authenticated profile. Editing is not available on this screen.
+          <p id="owner-account-hr-note" className="text-xs text-[#525252]">
+            Fields marked "Managed by HR" are maintained by TMJ HR Staff. Contact HR to correct them.
           </p>
 
-          <section aria-labelledby="owner-personal-heading" className="owner-account__card owner-account__section">
+          <form onSubmit={submitNames} aria-labelledby="owner-personal-heading" className="owner-account__card owner-account__section">
             <h2 id="owner-personal-heading">Personal Information</h2>
             <div className="owner-account__fields">
-              {personalFields.map((field) => (
-                <label key={field.id} className="owner-account__field" htmlFor={field.id}>
-                  <span>{field.label}</span>
+              {([['owner-first-name', 'First Name', 'first_name'], ['owner-middle-name', 'Middle Name', 'middle_name'], ['owner-last-name', 'Last Name', 'last_name']] as const).map(([id, label, key]) => (
+                <label key={id} className="owner-account__field" htmlFor={id}>
+                  <span>{label}</span>
                   <input
-                    id={field.id}
-                    value={String(field.value)}
-                    placeholder="Not provided"
-                    readOnly
-                    aria-describedby="owner-account-readonly-note"
+                    id={id}
+                    value={names[key]}
+                    maxLength={100}
+                    disabled={profile.isLoading}
+                    required={key !== 'middle_name'}
+                    onChange={(event) => setNames((current) => ({ ...current, [key]: event.target.value }))}
                   />
                 </label>
               ))}
+              {hrManagedFields.map((field) => (
+                <label key={field.id} className="owner-account__field" htmlFor={field.id}>
+                  <span>{field.label} <small className="text-[#737373]">(Managed by HR)</small></span>
+                  <input id={field.id} value={String(field.value)} placeholder="Not provided" readOnly aria-describedby="owner-account-hr-note" />
+                </label>
+              ))}
             </div>
-            <button type="button" disabled className="owner-account__action">Save Personal Info</button>
-          </section>
+            {profile.isError && <p role="alert" className="text-xs text-[#b91c1c]">Your profile could not be loaded. Refresh to try again.</p>}
+            <button type="submit" disabled={saveNames.isPending || profile.isLoading || profile.isError} className="owner-account__action">
+              {saveNames.isPending ? 'Saving…' : 'Save Personal Info'}
+            </button>
+          </form>
 
           <section aria-labelledby="owner-emergency-heading" className="owner-account__card owner-account__section">
-            <h2 id="owner-emergency-heading">Emergency Contact</h2>
+            <h2 id="owner-emergency-heading">Emergency Contact <small className="text-[#737373]">(Managed by HR)</small></h2>
             <div className="owner-account__fields">
               {emergencyFields.map((field) => (
                 <label key={field.id} className="owner-account__field" htmlFor={field.id}>
                   <span>{field.label}</span>
-                  <input
-                    id={field.id}
-                    value={String(field.value)}
-                    placeholder="Not provided"
-                    readOnly
-                    aria-describedby="owner-account-readonly-note"
-                  />
+                  <input id={field.id} value={String(field.value)} placeholder="Not provided" readOnly aria-describedby="owner-account-hr-note" />
                 </label>
               ))}
             </div>
-            <button type="button" disabled className="owner-account__action owner-account__action--wide">
-              Save Emergency Contact
-            </button>
           </section>
 
-          <section aria-labelledby="owner-security-heading" className="owner-account__card owner-account__section">
+          <form onSubmit={submitPassword} aria-labelledby="owner-security-heading" className="owner-account__card owner-account__section">
             <h2 id="owner-security-heading">Security</h2>
             <div className="owner-account__fields">
               <label className="owner-account__field owner-account__field--wide" htmlFor="owner-current-password">
                 <span>Current Password</span>
-                <input id="owner-current-password" type="password" placeholder="••••••••" readOnly aria-describedby="owner-account-readonly-note" />
+                <input id="owner-current-password" type="password" autoComplete="current-password" value={passwords.current} onChange={(event) => setPasswords((p) => ({ ...p, current: event.target.value }))} />
               </label>
               <label className="owner-account__field" htmlFor="owner-new-password">
                 <span>New Password</span>
-                <input id="owner-new-password" type="password" placeholder="Enter new password" readOnly aria-describedby="owner-account-readonly-note" />
+                <input id="owner-new-password" type="password" autoComplete="new-password" minLength={8} placeholder="At least 8 characters" value={passwords.next} onChange={(event) => setPasswords((p) => ({ ...p, next: event.target.value }))} />
               </label>
               <label className="owner-account__field" htmlFor="owner-confirm-password">
                 <span>Confirm New Password</span>
-                <input id="owner-confirm-password" type="password" placeholder="Re-enter new password" readOnly aria-describedby="owner-account-readonly-note" />
+                <input id="owner-confirm-password" type="password" autoComplete="new-password" placeholder="Re-enter new password" value={passwords.confirm} onChange={(event) => setPasswords((p) => ({ ...p, confirm: event.target.value }))} />
               </label>
             </div>
-            <button type="button" disabled className="owner-account__action">Update Password</button>
-          </section>
+            {passwordError && <p role="alert" className="text-xs text-[#b91c1c]">{passwordError}</p>}
+            <button type="submit" disabled={changePassword.isPending} className="owner-account__action">
+              {changePassword.isPending ? 'Updating…' : 'Update Password'}
+            </button>
+          </form>
         </div>
       </main>
     </div>

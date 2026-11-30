@@ -16,17 +16,21 @@ test('owner account renders the Figma sections and local assets', () => {
   assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
 })
 
-test('owner account shows authenticated data without inventing persistence', () => {
-  assert.match(source, /user\.user_metadata/)
-  assert.match(source, /user\.email/)
-  assert.match(source, /readOnly/)
-  assert.match(source, /disabled/)
-  assert.doesNotMatch(source, /updateUser|from\(['"]profiles['"]\)|fetch\(/)
+test('owner account edits only own name and password; HR-maintained data stays read-only', () => {
+  assert.match(source, /authorizedFetch\('\/auth\/me', \{ method: 'PATCH', body: JSON\.stringify\(names\) \}\)/)
+  assert.match(source, /signInWithPassword\(\{ email: user\.email, password: passwords\.current \}\)/)
+  assert.match(source, /updateUser\(\{ password: passwords\.next \}\)/)
+  assert.match(source, /authorizedFetch\('\/change-password', \{ method: 'POST' \}\)/)
+  assert.match(source, /passwords\.next\.length < 8/)
+  assert.match(source, /\(Managed by HR\)/)
+  assert.match(source, /readOnly aria-describedby="owner-account-hr-note"/)
+  // No direct table writes from the browser; all persistence goes through the API.
+  assert.doesNotMatch(source, /from\(['"](?:profiles|personal_information)['"]\)/)
 })
 
 test('owner account uses accessible labels and responsive portal styles', () => {
   assert.match(source, /htmlFor=\{field\.id\}/)
-  assert.match(source, /aria-describedby="owner-account-readonly-note"/)
+  assert.match(source, /aria-describedby="owner-account-hr-note"/)
   assert.match(source, /aria-label=\{`Back to \$\{roleLabel\} dashboard`\}/)
   assert.match(styles, /\.owner-account__fields/)
   assert.match(styles, /\.owner-account__back:focus-visible/)

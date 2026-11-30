@@ -7,7 +7,7 @@ const ownerAssets = '/images/owner-portal'
 const managerAssets = '/images/manager-dashboard'
 const staffAssets = '/images/applicants-6583'
 
-export type SidebarRole = 'Owner' | 'HR Manager' | 'HR Staff'
+export type SidebarRole = 'Owner' | 'HR Manager' | 'HR Staff' | 'Employee'
 
 /** Fixed, ordered primary navigation per role (master prompt §7). Child pages
  *  such as Contract Renewals keep their parent item active instead of adding one. */
@@ -27,12 +27,16 @@ const NAVIGATION: Record<SidebarRole, { label: string; icon: (active: boolean) =
     { label: 'Records', icon: () => `${staffAssets}/records.svg` },
     { label: 'Applicants', icon: () => `${staffAssets}/applicants.svg` },
   ],
+  Employee: [
+    { label: 'Dashboard', icon: () => '/images/worker-portal/dashboard.svg' },
+  ],
 }
 
 const ROLE_LABEL: Record<SidebarRole, string> = {
   Owner: 'Agency Owner',
   'HR Manager': 'HR Manager',
   'HR Staff': 'HR Staff',
+  Employee: 'Deployed Worker',
 }
 
 interface OwnerSidebarProps {
