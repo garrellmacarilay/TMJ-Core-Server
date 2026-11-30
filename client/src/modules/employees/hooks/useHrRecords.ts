@@ -9,6 +9,11 @@ import {
   restoreHrRecord,
   extendHrContract,
   fetchContractExtensions,
+  createClientCompany,
+  updateClientCompany,
+  fetchCatalogPositions,
+  createPosition,
+  updatePosition,
   updateHrRequirement,
   fetchIdCardPreview,
   generateIdCardPdf,
@@ -20,7 +25,7 @@ import {
   fetchComplianceAlerts,
   fetchAnalyticsDashboard,
 } from '../api/hr.api'
-import type { ComplianceBadge, EmployeeSortColumn, ClientSortColumn, ComplianceAlert } from '../api/hr.api'
+import type { ComplianceBadge, EmployeeSortColumn, ClientSortColumn, ComplianceAlert, ClientCompanyInput, PositionInput } from '../api/hr.api'
 
 export const HR_RECORDS_QUERY_KEY = ['hr-deployment-records'] as const
 export const HR_RECORD_QUERY_KEY = ['hr-deployment-record'] as const
@@ -483,3 +488,30 @@ export function useClientMaster(params: {
   })
 }
 
+
+export const CATALOG_POSITIONS_QUERY_KEY = ['hr-catalog-positions'] as const
+
+/** All positions, including inactive ones (HR Staff catalogue). */
+export function useCatalogPositions(enabled = true) {
+  return useQuery({ queryKey: CATALOG_POSITIONS_QUERY_KEY, queryFn: fetchCatalogPositions, enabled })
+}
+
+/** Create or update a client factory or position; refreshes every list that shows them. */
+export function useSaveCatalogEntry() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (entry:
+      | { kind: 'company'; id?: string; values: ClientCompanyInput }
+      | { kind: 'position'; id?: string; values: PositionInput & { name?: string } }) => {
+      if (entry.kind === 'company') {
+        return entry.id ? updateClientCompany(entry.id, entry.values) : createClientCompany(entry.values)
+      }
+      return entry.id ? updatePosition(entry.id, entry.values) : createPosition({ ...entry.values, name: entry.values.name ?? '' })
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: HR_CLIENT_MASTER_QUERY_KEY })
+      queryClient.invalidateQueries({ queryKey: CATALOG_POSITIONS_QUERY_KEY })
+      queryClient.invalidateQueries({ queryKey: HR_REFERENCE_QUERY_KEY })
+    },
+  })
+}

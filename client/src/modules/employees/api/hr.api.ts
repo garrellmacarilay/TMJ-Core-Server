@@ -765,3 +765,52 @@ export async function fetchClientMaster(params: {
   return { success: true, data: data.data }
 }
 
+
+// ---------------------------------------------------------------------------
+// Client factory / position catalogue (HR Staff, catalog:manage)
+// ---------------------------------------------------------------------------
+
+export interface ClientCompanyInput {
+  company_name: string
+  manager_name?: string | null
+  address?: string | null
+  contact_person?: string | null
+  contact_number?: string | null
+}
+
+export interface CatalogPosition {
+  id: string
+  name: string
+  description: string | null
+  active: boolean
+}
+
+export interface PositionInput {
+  name?: string
+  description?: string | null
+  active?: boolean
+}
+
+export function createClientCompany(input: ClientCompanyInput) {
+  return sendHrMutation('catalog/companies', 'POST', input)
+}
+
+export function updateClientCompany(id: string, input: Partial<ClientCompanyInput>) {
+  return sendHrMutation(`catalog/companies/${encodeURIComponent(id)}`, 'PATCH', input)
+}
+
+export async function fetchCatalogPositions(): Promise<CatalogPosition[]> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/catalog/positions`, { headers })
+  const data = await res.json().catch(() => null)
+  if (!res.ok || !data?.success) throw new Error(data?.error || `Request failed (${res.status})`)
+  return data.data ?? []
+}
+
+export function createPosition(input: PositionInput & { name: string }) {
+  return sendHrMutation('catalog/positions', 'POST', input)
+}
+
+export function updatePosition(id: string, input: PositionInput) {
+  return sendHrMutation(`catalog/positions/${encodeURIComponent(id)}`, 'PATCH', input)
+}
