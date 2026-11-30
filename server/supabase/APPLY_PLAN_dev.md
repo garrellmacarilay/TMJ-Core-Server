@@ -82,7 +82,7 @@ unapplied; do not run it against TMJ_Core without reconciling the history first.
 
 Security advisor (post-apply):
 - `public.rls_auto_enable()` — pre-existing, not from this repo — is a SECURITY DEFINER function executable
-  by `anon`. Recommend revoking EXECUTE from anon/authenticated (governed; awaiting Gar).
+  by `anon`. Gar reviewed and chose to leave it as is (2026-11-30).
 - Leaked-password protection is disabled in Supabase Auth (governed setting; awaiting Gar).
 - Expected/intended: `test_connection` RLS without policies; the three RPCs callable by signed-in users
   (each checks the caller's role internally).
