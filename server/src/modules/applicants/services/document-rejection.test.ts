@@ -15,7 +15,7 @@ test('document rejection requires a trimmed reason of at most 500 characters', (
 test('rejectDocument is HR-Staff-only, scoped, guarded, and audited', () => {
   const service = readFileSync(join(__dirname, 'applicant.service.ts'), 'utf8')
   const routes = readFileSync(join(__dirname, '../routes/applicant.routes.ts'), 'utf8')
-  const body = service.slice(service.indexOf('async rejectDocument('), service.indexOf('async listDocuments('))
+  const body = service.slice(service.indexOf('async rejectDocument('), service.indexOf('async replaceRejectedDocument('))
   assert.match(routes, /post\('\/review\/:id\/documents\/:documentId\/reject', requireRole\('HR Staff'\), controller\.rejectDocument\)/)
   assert.match(body, /this\.hrClient\(params\.accessToken\)/)
   assert.doesNotMatch(body, /getSupabaseAdmin/)

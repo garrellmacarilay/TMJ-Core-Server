@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { ApplicantController } from '../controllers/applicant.controller'
 import { authenticate } from '../../../shared/utils/http'
-import { requireRole } from '../../../shared/middleware/role.middleware'
+import { requirePermission, requireRole } from '../../../shared/middleware/role.middleware'
 
 export const applicantRouter = Router()
 const controller = new ApplicantController()
@@ -11,6 +11,8 @@ applicantRouter.use(authenticate)
 
 applicantRouter.get('/me', controller.getProfile)
 applicantRouter.get('/me/documents', controller.listDocuments)
+// DRAFT (approved to draft 2026-11-30): applicant replaces a rejected document.
+applicantRouter.post('/me/documents/:documentId/replace', requirePermission('applications:self'), controller.replaceDocument)
 
 // File upload: the route expects a multipart form with a `file` field.
 // Multer should be mounted at the top-level app (see app.ts) under the

@@ -215,6 +215,33 @@ export class ApplicantController {
     }
   }
 
+  /** POST /api/applicants/me/documents/:documentId/replace  { file_asset_id }
+   *  DRAFT: replace the applicant's own current Rejected document. */
+  replaceDocument = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+      const documentId = req.params.documentId as string
+      const fileAssetId = req.body?.file_asset_id
+      if (!uuid.test(documentId) || typeof fileAssetId !== 'string' || !uuid.test(fileAssetId)) {
+        sendError(res, 'Invalid document or file id.', 400)
+        return
+      }
+      const result = await this.applicantService.replaceRejectedDocument({
+        userId: req.userId!,
+        accessToken: req.accessToken!,
+        documentId,
+        fileAssetId,
+      })
+      sendSuccess(res, result, 201)
+    } catch (err: any) {
+      if (err?.status >= 400 && err?.status < 500) {
+        sendError(res, err.message, err.status)
+        return
+      }
+      next(err)
+    }
+  }
+
   /** POST /api/applicants/review/:id/documents/:documentId/reject
    *  Reject one current document with a required reason. Audited. */
   rejectDocument = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {

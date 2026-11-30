@@ -668,6 +668,97 @@ export class ApplicantService {
   }
 
   /**
+   * DRAFT (approved to draft by Gar 2026-11-30; merge needs approval).
+   * Replace one of the applicant's own Rejected documents with a newly
+   * uploaded private-B2 file. The old row is kept as Superseded history and
+   * the new row links to it via supersedes_document_id.
+   *
+   * Ownership and state are read with the applicant's token (RLS
+   * `applicant_documents_select_own`); the two writes use the service role
+   * because applicants have no INSERT/UPDATE on applicant_documents.
+   * ponytail: two writes compensated in code, not one transaction; upgrade
+   * path is a SECURITY DEFINER RPC (governed migration).
+   */
+  async replaceRejectedDocument(params: {
+    userId: string
+    accessToken: string
+    documentId: string
+    fileAssetId: string
+  }): Promise<{ id: string; version_number: number; review_status: 'Submitted' }> {
+    const fail = (status: number, message: string) => Object.assign(new Error(message), { status })
+    const caller = this.hrClient(params.accessToken)
+
+    const { data: doc, error } = await caller
+      .from('applicant_documents')
+      .select('id, applicant_id, requirement_id, category, document_name, version_number, is_current, review_status, applicant:applicants!inner(profile_id, status, application_no)')
+      .eq('id', params.documentId)
+      .maybeSingle()
+    if (error) throw new Error(error.message)
+    const applicant = doc && (Array.isArray((doc as any).applicant) ? (doc as any).applicant[0] : (doc as any).applicant)
+    if (!doc || applicant?.profile_id !== params.userId) throw fail(404, 'Document not found.')
+    if (applicant.status !== 'Pending') throw fail(409, 'Documents can only be replaced while the application is pending.')
+    if (!doc.is_current || doc.review_status !== 'Rejected') throw fail(409, 'Only the current rejected version of a document can be replaced.')
+
+    const { data: asset, error: assetError } = await caller
+      .from('file_assets')
+      .select('id, original_filename, file_type, file_size, storage_provider, uploaded_by')
+      .eq('id', params.fileAssetId)
+      .maybeSingle()
+    if (assetError) throw new Error(assetError.message)
+    if (!asset || asset.uploaded_by !== params.userId || asset.storage_provider !== 'b2') {
+      throw fail(400, 'Upload the replacement file first.')
+    }
+
+    const admin = getSupabaseAdmin()
+    const { data: used } = await admin.from('applicant_documents').select('id').eq('file_asset_id', asset.id).limit(1)
+    if (used?.length) throw fail(409, 'This file has already been submitted.')
+
+    // Retire the rejected version first: the partial unique index allows one
+    // current row per (applicant, requirement).
+    const { data: retired, error: retireError } = await admin
+      .from('applicant_documents')
+      .update({ is_current: false, review_status: 'Superseded' })
+      .eq('id', doc.id)
+      .eq('is_current', true)
+      .eq('review_status', 'Rejected')
+      .select('id')
+    if (retireError) throw new Error(retireError.message)
+    if (!retired?.length) throw fail(409, 'The document changed while you were uploading. Reload and try again.')
+
+    const nextVersion = doc.version_number + 1
+    const { data: created, error: insertError } = await admin
+      .from('applicant_documents')
+      .insert({
+        applicant_id: doc.applicant_id,
+        requirement_id: doc.requirement_id,
+        file_asset_id: asset.id,
+        category: doc.category,
+        document_name: doc.document_name,
+        original_filename: asset.original_filename,
+        file_type: asset.file_type,
+        file_size: asset.file_size,
+        version_number: nextVersion,
+        supersedes_document_id: doc.id,
+      })
+      .select('id')
+      .single()
+    if (insertError || !created) {
+      await admin.from('applicant_documents').update({ is_current: true, review_status: 'Rejected' }).eq('id', doc.id)
+      throw new Error(insertError?.message || 'Could not save the replacement document.')
+    }
+
+    await writeAuditLog({
+      profileId: params.userId,
+      module: 'applications',
+      action: 'Update',
+      oldValues: { document_id: doc.id, application_no: applicant.application_no, review_status: 'Rejected', version_number: doc.version_number },
+      newValues: { document_id: created.id, application_no: applicant.application_no, review_status: 'Submitted', version_number: nextVersion, supersedes_document_id: doc.id },
+      accessToken: params.accessToken,
+    })
+    return { id: created.id, version_number: nextVersion, review_status: 'Submitted' }
+  }
+
+  /**
    * List the authenticated applicant's uploaded documents.
    */
   async listDocuments(userId: string, accessToken: string): Promise<ApplicantDocument[]> {
