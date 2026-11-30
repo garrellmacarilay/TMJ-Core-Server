@@ -72,9 +72,9 @@ are still pending for most items (see `.agent/state.json`).
 | Staff | Generate ID | Modal | 10:7166? | Done (IdCardPreviewModal) | Done (`/employees/:id/id-card`) | |
 | Staff | Dispatch Slip / Dispatch Form | Modal + Page | 10:7273, 10:5742? | Missing | Missing | Gated: "Dispatch issuance and Dispatch Form flow unresolved" (TMJ-114) |
 | Staff | Applicants + Approve/Reject | Page + Modals | 10:6583, 6572, 6560 | Done (TMJ-116) | Done (`/applicants/review*`) | |
-| Staff | Applicant Review + doc modals | Page + Modals | 10:6636, 6923, 7122, 7143 | Done (live data only) | Partial: no per-document reject endpoint | Previews signed via B2 for B2 assets |
+| Staff | Applicant Review + doc modals | Page + Modals | 10:6636, 6923, 7122, 7143 | Done (live data; document reject persisted, `f734fcf`) | Done: `POST /api/applicants/review/:id/documents/:documentId/reject` (`39cc81a`) | Applicant cannot see the rejection yet (portal row) |
 | Applicant | Application Form 1/2, Upload, Review & Submit | Pages + Modals | 10:1603, 10:1986 | Done (ApplicantApplicationForm, TMJ-031) | Done (`/applicants/me`, upload, submit) | Upload now B2 (`eede0d1`) |
-| Applicant | Applicant Portal | Page | not linked | Partial | Partial (`/applicants/me`) | Resubmission after doc rejection missing |
+| Applicant | Applicant Portal | Page | not linked | Partial: does not call `/applicants/me/documents` or show review status | Partial (`/applicants/me`, `/me/documents` returns `review_status`/`rejection_reason`) | Show rejection reasons; re-upload needs a new version row + supersede, but applicants have no INSERT grant on `applicant_documents`, so it needs a server/RPC path (check governed scope) |
 
 `?` = node mapping inferred from the prompt's grouping, not yet verified in Figma.
 
@@ -95,6 +95,22 @@ worker view, which matched strings ("document", "dispatch") that the enum never 
 Verified with unit tests and the mocked `notifications-popover.browser.js` (all 4 roles); not checked against
 the live Supabase project.
 
-Non-gated options: (a) per-document rejection endpoint for Applicant Review (writes to applicant
-documents; check whether it touches the compliance/RBAC governed categories first); (b) generate notifications
+Document rejection (2026-11-30): HR Staff only, uses existing columns and the
+`applicant_documents_update_staff` RLS policy. Only current documents of Pending applications; it does not
+change the application status. Optimistic check on `review_status`; audited. No applicant notification is
+sent: Applicants lack `notifications:self`, and HR-caller inserts into `notifications` are blocked by the
+TMJ-121 RLS. The existing application-decision notification in `decideApplication` hits the same block and
+silently logs an error, which is a pre-existing bug to fix with a server-side insert.
+
+**Migration-ordering risk (governed, not fixed):** `00002_applicant_documents.sql` creates
+`applicant_documents` without the review columns and creates a policy named `applicant_documents_select_own`.
+The later lifecycle migration uses `CREATE TABLE IF NOT EXISTS` and `CREATE POLICY` with the same name, so on a
+fresh database it would skip the new columns and then fail. The configured database does have the columns
+(read-only probe, 2026-11-30), so it was set up differently. Needs a reviewed fix before any fresh environment.
+
+**Dev-server rendering:** the staff-applicants browser screenshots render partly unstyled (tiny sidebar,
+unstyled buttons). That probably explains the pixel-geometry check failures, rather than display scaling. Not investigated.
+
+Non-gated options: (a) Applicant Portal: show document review status and rejection reasons
+(read-only, endpoint already exists); (b) fix the decision notification insert server-side; (c) generate notifications
 from more real events (contract expiry, document review), which depends on the open `compliance_status` trigger decision.
