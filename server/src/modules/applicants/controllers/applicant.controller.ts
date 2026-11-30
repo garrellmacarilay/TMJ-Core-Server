@@ -21,7 +21,7 @@ export class ApplicantController {
         sendError(res, 'Authentication required.', 401)
         return
       }
-      const profile = await this.applicantService.getApplicantProfile(req.userId)
+      const profile = await this.applicantService.getApplicantProfile(req.userId, req.accessToken)
       sendSuccess(res, profile ?? null)
     } catch (err) {
       next(err)
@@ -93,15 +93,15 @@ export class ApplicantController {
     }
   }
 
-  /** GET /api/applicants/:id/documents
-   *  List the logged-in applicant's uploaded documents (HR override). */
+  /** GET /api/applicants/me/documents
+   *  The logged-in applicant's current documents with their review status. */
   listDocuments = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!req.userId) {
+      if (!req.userId || !req.accessToken) {
         sendError(res, 'Authentication required.', 401)
         return
       }
-      const documents = await this.applicantService.listDocuments(req.userId)
+      const documents = await this.applicantService.listDocuments(req.userId, req.accessToken)
       sendSuccess(res, documents)
     } catch (err) {
       next(err)

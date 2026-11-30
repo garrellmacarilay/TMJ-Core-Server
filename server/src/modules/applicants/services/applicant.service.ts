@@ -1,4 +1,3 @@
-import { supabase } from '../../../config/supabase'
 import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
 import {
   ApplicantProfile,
@@ -483,8 +482,11 @@ export class ApplicantService {
    * row has not been created yet (i.e. the application form has not been
    * submitted).
    */
-  async getApplicantProfile(userId: string): Promise<ApplicantProfile | null> {
-    const { data: profile, error: profileError } = await supabase
+  async getApplicantProfile(userId: string, accessToken: string): Promise<ApplicantProfile | null> {
+    // Caller-token client: TMJ-121 revoked all anon access to profiles/applicants,
+    // and the *_select_own RLS policies scope these reads to the applicant.
+    const client = this.hrClient(accessToken)
+    const { data: profile, error: profileError } = await client
       .from('profiles')
       .select('id, first_name, middle_name, last_name, facebook_id')
       .eq('id', userId)
@@ -496,7 +498,7 @@ export class ApplicantService {
 
     if (!profile) return null
 
-    const { data: applicant, error: applicantError } = await supabase
+    const { data: applicant, error: applicantError } = await client
       .from('applicants')
       .select('id')
       .eq('profile_id', userId)
@@ -659,12 +661,14 @@ export class ApplicantService {
   /**
    * List the authenticated applicant's uploaded documents.
    */
-  async listDocuments(userId: string): Promise<ApplicantDocument[]> {
-    const profile = await this.getApplicantProfile(userId)
-    const { data, error } = await supabase
+  async listDocuments(userId: string, accessToken: string): Promise<ApplicantDocument[]> {
+    const profile = await this.getApplicantProfile(userId, accessToken)
+    if (!profile?.applicant_id) return []
+    const { data, error } = await this.hrClient(accessToken)
       .from('applicant_documents')
-      .select('*')
-      .eq('applicant_id', profile?.applicant_id ?? '')
+      .select('id, applicant_id, requirement_id, category, document_name, original_filename, file_type, file_size, uploaded_at, is_current, review_status, rejection_reason, reviewed_at')
+      .eq('applicant_id', profile.applicant_id)
+      .eq('is_current', true)
       .order('uploaded_at', { ascending: false })
 
     if (error) {

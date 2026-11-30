@@ -17,6 +17,12 @@ test('HR review previews sign B2 assets and tolerate signing failures', () => {
   assert.match(serviceSource, /createPrivateDownloadUrl\(asset\.storage_path, asset\.original_filename\)\.catch\(\(\) => null\)/)
 })
 
+test('applicant self reads run under the caller token, not the revoked anon client', () => {
+  assert.doesNotMatch(serviceSource, /import \{ supabase \} from '\.\.\/\.\.\/\.\.\/config\/supabase'/)
+  assert.match(serviceSource, /async getApplicantProfile\(userId: string, accessToken: string\)[\s\S]{0,300}this\.hrClient\(accessToken\)/)
+  assert.match(serviceSource, /async listDocuments\(userId: string, accessToken: string\)[\s\S]*?\.eq\('is_current', true\)/)
+})
+
 test('multipart parsing is limited to the Applicant upload endpoint', () => {
   assert.match(
     appSource,
