@@ -56,8 +56,8 @@ are still pending for most items (see `.agent/state.json`).
 | Manager | Dashboard | Page | not linked | Done (ManagerDashboard) | Done (analytics) | |
 | Manager | Contract Renewal | Page | not linked | Partial | Gated | Same role-guard issue as Owner |
 | Manager | Deployment Records | Page | 10:4972 … 10:4997 | Partial (DeploymentRecords) | Partial: list/create/update/archive exist | Filters/sort/pagination server-side unverified |
-| Manager | Archived Workers + Restore | Page + Modal | 10:4450 group | Partial (ArchivedWorkers) | Missing: no restore or archived-list endpoint | Gated (TMJ-107: Gar kept backend as proposal) |
-| Manager | Extend Contract | Modal | 10:5010/5030 | Partial | Missing: `deployment_contract_extensions` table exists, no route | Gated (TMJ-107) |
+| Manager/Staff | Archive + Archived Workers + Restore | Page + Modals | 10:4041, 10:4418 | Done: reason-required archive modal, archived list with reason/date/archiver, working restore (`301f89a`, `bff331b`) | Done: `PATCH /employees/:id/archive`, `/restore`, `GET /employees?archived=true` (`92854f4`, `67502c5`) | Needs TMJ-121 `worker_integrity` migration in the database. Figma 10:4418 says "permanent delete"; replaced with soft-archive copy per US-3.11 |
+| Manager/Staff | Extend Contract | Modal | 10:5048 | Done (`fe4bf03`, `bff331b`) | Done: `POST/GET /employees/:id/contract-extensions` (`92854f4`) | Needs the same migration. Figma marks the reason optional; the TMJ-121 schema requires it. Two writes with compensation, not one transaction (`ponytail:` note) |
 | Manager | User Accounts + Add/Edit | Page + Modals | 10:3941, 3891, 3916 | Done (UserAccounts) | Done (`/auth/users*`, `users:manage`) | Icons remote |
 | Manager | Reports | Page | 10:4103 | Partial (OwnerReports role=HR Manager) | Partial | Same as Owner reports |
 | Worker | Dashboard | Page | 10:2608 | Done (WorkerDashboardView) | Done (`/worker/dashboard`) | |
@@ -113,8 +113,20 @@ silently logs an error, which is a pre-existing bug to fix with a server-side in
 **Migration-ordering risk (governed, not fixed):** `00002_applicant_documents.sql` creates
 `applicant_documents` without the review columns and creates a policy named `applicant_documents_select_own`.
 The later lifecycle migration uses `CREATE TABLE IF NOT EXISTS` and `CREATE POLICY` with the same name, so on a
-fresh database it would skip the new columns and then fail. The configured database does have the columns
-(read-only probe, 2026-11-30), so it was set up differently. Needs a reviewed fix before any fresh environment.
+fresh database it would skip the new columns and then fail. Needs a reviewed fix before any fresh environment.
+
+**Correction (2026-11-30):** an earlier note here said the configured database had the review columns. That
+came from `head` probes, which report success even for missing tables. Full read-only queries show the database
+in `server/.env` has **only `00001` and `00003`**: no `00002` (applicant documents and intake tables), no
+`20261117` (blood type / trainings), and **no TMJ-121 migration at all**. So most TMJ-121-era code on this
+branch (B2 `file_assets` columns, applicant document lifecycle, document rejection, applicant portal documents,
+archive/restore/extension, the `archived_at` list filter) needs those migrations applied first. That is a
+governed, separately-approved step. Until then the Deployment Records list errors against this database
+(`employees.archived_at` does not exist).
+
+**Embed disambiguation (`92854f4`):** `worker_integrity` adds `employees.archived_by` as a second FK to `profiles`,
+which makes PostgREST reject unhinted `profiles` embeds from `employees` (PGRST201). All six employee→profile
+embeds now use `profiles!profile_id`; verified against the current database, and a test guards it.
 
 **Dev-server rendering:** the staff-applicants browser screenshots render partly unstyled (tiny sidebar,
 unstyled buttons). That probably explains the pixel-geometry check failures, rather than display scaling. Not investigated.
