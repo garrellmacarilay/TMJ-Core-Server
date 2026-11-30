@@ -18,6 +18,8 @@ import ProfileMenu from '@/shared/components/ProfileMenu'
 import ArchiveWorkerModal from './ArchiveWorkerModal'
 import ExtendContractModal from './ExtendContractModal'
 import DeploymentRecordSelect from './DeploymentRecordSelect'
+import DeploymentRecordsFilterModal from './DeploymentRecordsFilterModal'
+import DeploymentRecordActionsMenu from './DeploymentRecordActionsMenu'
 
 const logoImage = '/images/archived-workers-4041/logo.png'
 const profileImage = '/images/archived-workers-4041/profile.png'
@@ -35,8 +37,13 @@ const pendingIcon = '/images/deployment-records-4538/pending.svg'
 const traineeIcon = '/images/deployment-records-4538/trainee.svg'
 const failedIcon = '/images/deployment-records-4538/failed.svg'
 const menuIcon = '/images/deployment-records-4538/menu.svg'
-const bulletIcon = '/images/deployment-records-4538/bullet.svg'
 const factoryIcon = '/images/manager-dashboard/factory.svg'
+const paginationIcons = [
+  '/images/deployment-records-4538/first-page.svg',
+  '/images/deployment-records-4538/previous-page.svg',
+  '/images/deployment-records-4538/next-page.svg',
+  '/images/deployment-records-4538/last-page.svg',
+]
 
 type RecordStatus = 'Regular' | 'Trainee'
 type ViewState = 'list' | 'detail'
@@ -60,18 +67,6 @@ function StatusPill({ type, value }: { type: 'deployment' | 'compliance'; value:
   )
 }
 
-function ComplianceProgress({ total, verified }: { total: number; verified: number }) {
-  const pct = total > 0 ? Math.round((verified / total) * 100) : 0
-  return (
-    <div className="flex items-center gap-3">
-      <div className="h-2 w-16 min-w-[40px] rounded bg-[#e2e8f0] overflow-hidden">
-        <div className="h-full rounded bg-[#17a34a] transition-all" style={{ width: `${pct}%` }} />
-      </div>
-      <span className="text-xs text-[#525252]">{verified}/{total}</span>
-    </div>
-  )
-}
-
 interface DeploymentRecordsProps {
   user: User
   onLogout: () => void
@@ -90,27 +85,18 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create')
   const [editingRecord, setEditingRecord] = useState<HrDeploymentRecordWithRequirements | null>(null)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [showFilters, setShowFilters] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  const { data: userRole } = useRole()
-  const portalRole = userRole === 'HR Manager' ? 'HR Manager' : 'HR Staff'
-  const navigation = portalRole === 'HR Manager'
-    ? [
-        ['Dashboard', dashboardIcon],
-        ['Deployment Records', deploymentIcon],
-        ['User Accounts', accountsIcon],
-        ['Reports', reportsIcon],
-      ]
-    : [
-        ['Dashboard', dashboardIcon],
-        ['Records', deploymentIcon],
-        ['Applicants', accountsIcon],
-      ]
+  const { data: userRole, isLoading: roleLoading } = useRole()
+  const portalRole = userRole === 'HR Manager' || userRole === 'HR Staff' ? userRole : null
   const displayName = user.user_metadata?.full_name || 'Carlo Ramirez'
 
   const {
     data: recordsData,
     isLoading: recordsLoading,
+    isError: recordsError,
     refetch: refetchRecords,
   } = useHrRecords({ search, status: statusFilter, company_id: companyFilter, compliance: (complianceFilter || undefined) as ComplianceBadge | undefined, limit: 50 })
 
@@ -123,6 +109,27 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
 
   const records = recordsData?.data ?? []
   const totalCount = recordsData?.count ?? 0
+
+  if (!portalRole) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f5f5f5] font-sans text-sm text-[#525252]">
+        {roleLoading ? 'Loading deployment records…' : 'Unable to resolve this portal role.'}
+      </div>
+    )
+  }
+
+  const navigation = portalRole === 'HR Manager'
+    ? [
+        ['Dashboard', dashboardIcon],
+        ['Deployment Records', deploymentIcon],
+        ['User Accounts', accountsIcon],
+        ['Reports', reportsIcon],
+      ]
+    : [
+        ['Dashboard', dashboardIcon],
+        ['Records', deploymentIcon],
+        ['Applicants', accountsIcon],
+      ]
 
   const handleCreate = () => {
     setModalMode('create')
@@ -213,7 +220,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
               <p className="mt-1 text-sm text-[#525252]">Track worker requirements, compliance, and contract status</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              {userRole === 'HR Manager' && (
+              {portalRole === 'HR Manager' && (
                 <button
                   type="button"
                   onClick={() => onNavigate('Archived Workers')}
@@ -239,8 +246,22 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
             onClose={() => setExtendTarget(null)}
             onExtended={(name, end) => { setExtendTarget(null); setSuccessMsg(`${name}'s contract now ends ${end}.`) }}
           />
+          <DeploymentRecordsFilterModal
+            open={showFilters}
+            status={statusFilter}
+            compliance={complianceFilter}
+            companyId={companyFilter}
+            companies={referenceData?.companies ?? []}
+            onClose={() => setShowFilters(false)}
+            onApply={(filters) => {
+              setStatusFilter(filters.status)
+              setComplianceFilter(filters.compliance)
+              setCompanyFilter(filters.companyId)
+              setShowFilters(false)
+            }}
+          />
 
-          <div className="flex h-12 flex-wrap items-center gap-3 py-3">
+          <div className="flex min-h-12 flex-wrap items-center gap-3 px-4 py-2">
             <label className="flex h-8 w-[280px] items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-2.5">
               <img src={searchIcon} alt="" className="h-4 w-4" />
               <input
@@ -250,48 +271,14 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                 className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#525252]"
               />
             </label>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9 rounded-lg border border-[#e2e8f0] bg-white px-2.5 text-[13px] outline-none focus:border-[#f54a00]"
-              aria-label="Filter by employment status"
-            >
-              <option value="">All statuses</option>
-              <option value="Trainee">Trainee</option>
-              <option value="Regular">Regular</option>
-            </select>
-            <select
-              value={companyFilter}
-              onChange={(e) => setCompanyFilter(e.target.value)}
-              className="h-9 max-w-[220px] rounded-lg border border-[#e2e8f0] bg-white px-2.5 text-[13px] outline-none focus:border-[#f54a00]"
-              aria-label="Filter by client factory"
-            >
-              <option value="">All factories</option>
-              {referenceData?.companies.map((c) => (
-                <option key={c.id} value={c.id}>{c.company_name}</option>
-              ))}
-            </select>
-            <select
-              value={complianceFilter}
-              onChange={(e) => setComplianceFilter(e.target.value)}
-              className="h-9 rounded-lg border border-[#e2e8f0] bg-white px-2.5 text-[13px] outline-none focus:border-[#f54a00]"
-              aria-label="Filter by compliance status"
-            >
-              <option value="">All compliance</option>
-              <option value="Compliant">Compliant</option>
-              <option value="Pending">Pending</option>
-              <option value="At Risk">At Risk</option>
-              <option value="Failed">Failed</option>
-            </select>
             <div className="flex-1" />
             <button
               type="button"
-              onClick={() => { setStatusFilter(''); setCompanyFilter(''); setComplianceFilter('') }}
-              disabled={!statusFilter && !companyFilter && !complianceFilter}
-              className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium ${(!statusFilter && !companyFilter && !complianceFilter) ? 'border-[#e2e8f0] text-[#a3a3a3] cursor-not-allowed' : 'border-[#f54a00] text-[#f54a00] hover:bg-[#feefe9]'}`}
+              onClick={() => setShowFilters(true)}
+              className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00] ${statusFilter || companyFilter || complianceFilter ? 'border-[#f54a00] bg-[#feefe9] text-[#f54a00]' : 'border-[#e2e8f0] text-black hover:bg-white'}`}
             >
               <img src={filterIcon} alt="" className="h-4 w-4" />
-              Reset Filters
+              Filters
             </button>
           </div>
 
@@ -301,35 +288,52 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                 <div className="flex h-64 items-center justify-center">
                   <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" />
                 </div>
+              ) : recordsError ? (
+                <div className="flex h-64 flex-col items-center justify-center gap-3 px-6 text-center" role="alert">
+                  <p className="text-sm font-medium text-[#db2626]">Deployment records could not be loaded.</p>
+                  <button type="button" onClick={() => refetchRecords()} className="rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 text-[13px] font-medium hover:bg-[#f8f8f8]">Try again</button>
+                </div>
               ) : (
                 <div className="min-w-[960px]">
-                  <div className="grid h-[45px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center bg-[#f9f9f9] px-5 text-[11px] font-medium text-[#525252]">
-                    <span />
+                  <div className="grid h-[45px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center justify-between bg-[#f9f9f9] px-5 text-[11px] font-medium text-[#525252]">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all deployment records"
+                      checked={records.length > 0 && records.every((record) => selectedIds.has(record.employee_id))}
+                      onChange={(event) => setSelectedIds(event.target.checked ? new Set(records.map((record) => record.employee_id)) : new Set())}
+                      className="h-[18px] w-[18px] rounded border-[#e2e8f0] accent-[#f54a00]"
+                    />
                     {['WORKER', 'FACTORY', 'STATUS', 'COMPLIANCE', 'CONTRACT ENDS', ''].map((heading) => (
                       <span key={heading}>{heading}</span>
                     ))}
                   </div>
                   {records.map((record) => (
-                    <div key={record.employee_id} className="grid h-[66px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
-                      <span className="h-[18px] w-[18px] rounded border-[1.4px] border-[#e2e8f0] bg-white" />
-                      <div className="flex flex-col gap-0.5">
-                        <strong className="text-sm font-medium">
+                    <div key={record.employee_id} className="grid h-[66px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center justify-between border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${workerName(record)} (${record.employee_no})`}
+                        checked={selectedIds.has(record.employee_id)}
+                        onChange={(event) => setSelectedIds((current) => {
+                          const next = new Set(current)
+                          if (event.target.checked) next.add(record.employee_id)
+                          else next.delete(record.employee_id)
+                          return next
+                        })}
+                        className="h-[18px] w-[18px] rounded border-[#e2e8f0] accent-[#f54a00]"
+                      />
+                      <button type="button" onClick={() => handleView(record)} className="flex flex-col gap-0.5 text-left focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#f54a00]">
+                        <strong className="text-sm font-medium text-black hover:text-[#f54a00]">
                           {record.profile?.first_name} {record.profile?.last_name}
                         </strong>
                         <span className="text-xs text-[#525252]">{record.employee_no}</span>
-                      </div>
+                      </button>
                       <span className="w-[170px] rounded-[14px] border border-[#e2e8f0] px-2.5 py-1 text-center text-xs text-[#525252] truncate">
                         {record.company_name || 'Unassigned'}
                       </span>
                       <StatusPill type="deployment" value={record.employment_status} />
-                      <div className="flex items-center gap-2">
-                        <ComplianceProgress total={record.requirements.total} verified={record.requirements.verified} />
-                        <StatusPill type="compliance" value={record.compliance} />
-                      </div>
-                      <span className={`text-[13px] ${record.requirements.expired > 0 || record.requirements.expiring_soon > 0 ? 'font-medium text-[#db2626]' : 'text-[#525252]'}`}>
+                      <StatusPill type="compliance" value={record.compliance} />
+                      <span className="text-[13px] text-black">
                         {record.contract_end ? new Date(record.contract_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
-                        {record.requirements.expired > 0 && <span className="ml-1">· {record.requirements.expired} expired</span>}
-                        {record.requirements.expiring_soon > 0 && <span className="ml-1">· {record.requirements.expiring_soon} expiring</span>}
                       </span>
                       <div className="relative">
                         <button
@@ -341,38 +345,13 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                           <img src={menuIcon} alt="" className="h-[18px] w-[18px]" />
                         </button>
                         {openMenuId === record.employee_id && (
-                          <div className="absolute right-0 top-8 z-10 w-32 rounded-lg border border-[#e2e8f0] bg-white p-1 text-xs shadow-lg">
-                            <button
-                              type="button"
-                              className="w-full rounded px-2 py-1.5 text-left hover:bg-[#f8f8f8]"
-                              onClick={() => { setOpenMenuId(null); handleView(record) }}
-                            >
-                              View record
-                            </button>
-                            <button
-                              type="button"
-                              className="w-full rounded px-2 py-1.5 text-left hover:bg-[#f8f8f8]"
-                              onClick={() => { setOpenMenuId(null); handleEdit(record) }}
-                            >
-                              Edit
-                            </button>
-                            {record.status !== 'Ended' && record.contract_end && (
-                              <button
-                                type="button"
-                                className="w-full rounded px-2 py-1.5 text-left hover:bg-[#f8f8f8]"
-                                onClick={() => { setOpenMenuId(null); handleExtend(record) }}
-                              >
-                                Extend Contract
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className="w-full rounded px-2 py-1.5 text-left text-[#db2626] hover:bg-[#fef2f2]"
-                              onClick={() => { setOpenMenuId(null); handleArchive(record) }}
-                            >
-                              Archive
-                            </button>
-                          </div>
+                          <DeploymentRecordActionsMenu
+                            workerLabel={`${workerName(record)} (${record.employee_no})`}
+                            canExtend={record.status !== 'Ended' && Boolean(record.contract_end)}
+                            onEdit={() => { setOpenMenuId(null); handleEdit(record) }}
+                            onExtend={() => { setOpenMenuId(null); handleExtend(record) }}
+                            onArchive={() => { setOpenMenuId(null); handleArchive(record) }}
+                          />
                         )}
                       </div>
                     </div>
@@ -380,25 +359,27 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                   {records.length === 0 && (
                     <div className="py-12 text-center text-[#525252]">No deployment records found.</div>
                   )}
+                  <div className="flex h-[46px] items-center justify-between border-t border-[#e2e8f0] px-5 text-xs">
+                    <span className="text-[#525252]">{selectedIds.size} of {totalCount} row(s) selected.</span>
+                    <div className="flex items-center gap-6">
+                      <span className="font-medium text-black">Page 1 of 1</span>
+                      <div className="flex gap-1.5">
+                        {paginationIcons.map((icon) => (
+                          <button key={icon} type="button" disabled aria-label="Pagination unavailable on the only page" className="flex h-7 w-7 items-center justify-center rounded-md border border-[#eceef1] opacity-50">
+                            <img src={icon} alt="" className="h-3.5 w-3.5" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
-            </div>
-            <div className="flex h-[46px] items-center justify-between border-t border-[#e2e8f0] px-5 py-3 text-xs">
-              <span className="text-[#525252]">{records.length} of {totalCount} record(s)</span>
             </div>
           </section>
 
           <section className="mt-4 flex flex-col gap-3.5 rounded-xl border border-[#e2e8f0] bg-white px-6 py-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
             <h2 className="text-lg font-medium">Activity Log</h2>
-            {records.slice(0, 3).map((record) => (
-              <div key={record.employee_id} className="flex min-h-[30px] items-center gap-2.5 py-2">
-                <img src={bulletIcon} alt="" className="h-1.5 w-1.5" />
-                <p className="flex-1 text-[13px]">
-                  <strong className="font-medium">{displayName}</strong> accessed worker record for {record.profile?.first_name} {record.profile?.last_name}
-                </p>
-                <span className="text-xs text-[#525252]">{record.updated_at ? new Date(record.updated_at).toLocaleDateString() : 'recently'}</span>
-              </div>
-            ))}
+            <p className="py-2 text-[13px] text-[#525252]">Open a worker record to view its authoritative audit history.</p>
           </section>
         </div>
       </main>
