@@ -46,7 +46,6 @@ export class ApplicantController {
       const documentName = req.body?.document_name ?? file.originalname
       const result = await this.applicantService.registerUpload({
         userId: req.userId,
-        accessToken: req.accessToken,
         file,
         documentName,
       })

@@ -1,5 +1,5 @@
-import { createClient } from '@supabase/supabase-js'
 import { supabase } from '../../../config/supabase'
+import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
 import {
   ApplicantProfile,
   SubmitApplicationRequest,
@@ -12,6 +12,11 @@ import {
 } from '../types'
 import { callSubmitApplication } from '../../../shared/utils/rpc'
 import { writeAuditLog } from '../../../shared/utils/audit'
+import {
+  createPrivateDownloadUrl,
+  deletePrivateFile,
+  uploadPrivateFile,
+} from '../../../shared/storage/b2'
 
 export interface ApplicantUploadFile {
   buffer: Buffer
@@ -507,61 +512,48 @@ export class ApplicantService {
   }
 
   /**
-   * Upload a single file to the applicant-documents storage bucket and return
-   * the resulting `file_asset` id plus the signed download URL.
+   * Upload a single file to private B2 storage, persist its authoritative
+   * metadata, and return a short-lived download URL.
    */
   async registerUpload(params: {
     userId: string
-    accessToken: string
     file: ApplicantUploadFile
     documentName: string
   }): Promise<{ fileAssetId: string; signedUrl: string }> {
-    const url = process.env.SUPABASE_URL
-    const key = process.env.SUPABASE_ANON_KEY
-    if (!url || !key) {
-      throw new Error('Missing SUPABASE_URL or SUPABASE_ANON_KEY environment variables')
+    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(params.file.mimetype)) {
+      throw new Error('Only PDF, JPG, and PNG documents are allowed.')
     }
-    const callerClient = createClient(url, key, {
-      global: { headers: { Authorization: `Bearer ${params.accessToken}` } },
+
+    const uploaded = await uploadPrivateFile({
+      ownerId: params.userId,
+      scope: 'applicants',
+      category: params.documentName,
+      buffer: params.file.buffer,
+      contentType: params.file.mimetype as 'application/pdf' | 'image/jpeg' | 'image/png',
     })
-    const storagePath = `${params.userId}/${crypto.randomUUID()}`
-
-    // Upload the raw file bytes to the private bucket.
-    const storage = callerClient.storage.from('applicant-documents')
-    const { error: uploadError } = await storage.upload(storagePath, params.file.buffer, {
-      upsert: false,
-      contentType: params.file.mimetype,
-    })
-
-    if (uploadError) {
-      throw new Error(uploadError.message)
-    }
-
-    const { data: signed, error: signedError } = await storage.createSignedUrl(storagePath, 3600)
-    if (signedError) {
-      await storage.remove([storagePath])
-      throw new Error(signedError.message)
-    }
-
-    const { data: asset, error: assetError } = await callerClient
+    const admin = getSupabaseAdmin()
+    const { data: asset, error: assetError } = await admin
       .from('file_assets')
       .insert({
         uploaded_by: params.userId,
         original_filename: params.file.originalname,
         file_type: params.file.mimetype,
         file_size: params.file.size,
-        bucket: 'applicant-documents',
-        storage_path: storagePath,
+        bucket: uploaded.bucket,
+        storage_path: uploaded.key,
+        storage_provider: 'b2',
+        checksum_sha256: uploaded.checksumSha256,
         resource_type: 'applicant_document',
       })
       .select('id')
       .single()
     if (assetError) {
-      await storage.remove([storagePath])
+      await deletePrivateFile(uploaded.key)
       throw new Error(assetError.message)
     }
 
-    return { fileAssetId: asset.id, signedUrl: signed.signedUrl }
+    const signedUrl = await createPrivateDownloadUrl(uploaded.key, params.file.originalname)
+    return { fileAssetId: asset.id, signedUrl }
   }
 
   /**

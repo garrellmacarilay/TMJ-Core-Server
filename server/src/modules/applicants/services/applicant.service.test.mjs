@@ -6,11 +6,10 @@ const serviceSource = readFileSync(new URL('./applicant.service.ts', import.meta
 const appSource = readFileSync(new URL('../../../app.ts', import.meta.url), 'utf8')
 
 test('Applicant uploads use the Multer buffer and original file metadata', () => {
-  assert.match(serviceSource, /Authorization: `Bearer \$\{params\.accessToken\}`/)
-  assert.match(serviceSource, /\.upload\(storagePath, params\.file\.buffer,/)
+  assert.match(serviceSource, /await uploadPrivateFile\(\{[\s\S]*?buffer: params\.file\.buffer,/)
   assert.match(serviceSource, /original_filename: params\.file\.originalname/)
   assert.match(serviceSource, /file_type: params\.file\.mimetype/)
-  assert.match(serviceSource, /await storage\.remove\(\[storagePath\]\)/)
+  assert.match(serviceSource, /await deletePrivateFile\(uploaded\.key\)/)
 })
 
 test('multipart parsing is limited to the Applicant upload endpoint', () => {
