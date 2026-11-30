@@ -19,20 +19,9 @@ import type {
 import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
 import { useRole } from '@/modules/auth/hooks/useRole'
-import {
-  SYNTHETIC_APPLICATION,
-  SYNTHETIC_APPLICATION_DETAIL,
-  SYNTHETIC_APPLICATION_ID,
-} from '@/modules/recruitment/data/syntheticApplicant'
 
 const applicantsAssets = '/images/applicants-6583/'
 const applicantReviewAssets = '/images/applicant-review-6636/'
-const applicantAvatars = [
-  `${applicantsAssets}applicant-michael.png`,
-  `${applicantsAssets}applicant-grace.png`,
-  `${applicantsAssets}applicant-daniel.png`,
-  `${applicantsAssets}applicant-jasmine.png`,
-]
 
 type ViewState = 'queue' | 'review'
 
@@ -59,7 +48,6 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
 
   const displayName = user.user_metadata?.full_name || 'HR Staff'
   const { data: userRole } = useRole(user.id)
-  const selectedIsSynthetic = selectedId === SYNTHETIC_APPLICATION_ID
 
   const {
     data: queueData,
@@ -75,15 +63,14 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
     isLoading: detailLoading,
     isError: detailError,
     refetch: refetchDetail,
-  } = useApplicationForReview(viewState === 'review' && !selectedIsSynthetic ? selectedId : null)
-  const detail = selectedIsSynthetic ? SYNTHETIC_APPLICATION_DETAIL : detailData ?? null
+  } = useApplicationForReview(viewState === 'review' ? selectedId : null)
+  const detail = detailData ?? null
 
   const updateMutation = useUpdateApplicationData()
   const decideMutation = useDecideApplication()
 
-  const usingSyntheticApplicant = queueError && userRole === 'HR Staff'
-  const applications = usingSyntheticApplicant ? [SYNTHETIC_APPLICATION] : queueData?.data ?? []
-  const totalCount = usingSyntheticApplicant ? 1 : queueData?.count ?? 0
+  const applications = queueData?.data ?? []
+  const totalCount = queueData?.count ?? 0
   const selectedApplication = applications.find((application) => application.id === selectedId)
   const selectedApplicantName = detail
     ? `${detail.profile.first_name} ${detail.profile.last_name}`
@@ -151,10 +138,6 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
 
   const handleDecision = async () => {
     if (!selectedId || !decisionModal) return
-    if (selectedIsSynthetic) {
-      setDecisionError('Demo applicants cannot be approved or rejected.')
-      return
-    }
     if (decisionModal === 'Rejected' && !rejectReason.trim()) {
       setDecisionError('A reason is required when rejecting an application.')
       return
@@ -208,10 +191,10 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
             {!collapsed && <span className="hidden min-w-0 flex-1 whitespace-nowrap md:block">{label}</span>}
             {!collapsed && label === 'Applicants' && (
               <span
-                aria-label={queueLoading ? 'Loading pending applications' : usingSyntheticApplicant ? '1 demo pending application' : queueError ? 'Application count unavailable' : `${totalCount} pending applications`}
+                aria-label={queueLoading ? 'Loading pending applications' : queueError ? 'Application count unavailable' : `${totalCount} pending applications`}
                 className="hidden min-w-[20px] items-center justify-center rounded-[10px] bg-[#e7000b] px-[7px] py-0.5 text-[11px] font-medium text-white md:flex"
               >
-                {queueLoading ? '…' : usingSyntheticApplicant ? 1 : queueError ? '!' : totalCount}
+                {queueLoading ? '…' : queueError ? '!' : totalCount}
               </span>
             )}
           </button>
@@ -300,10 +283,9 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
         {sidebarNav}
         <main className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto px-4 pb-8 pt-8 sm:px-8 md:pt-10 lg:px-10">
           {successMsg && <AlertBanner variant="success" message={successMsg} onDismiss={() => setSuccessMsg(null)} />}
-          {selectedIsSynthetic && <AlertBanner variant="warning" message="Demo data: Michael Torres is shown because live applications are unavailable. Review actions are disabled." />}
-          {detailError && !selectedIsSynthetic && <AlertBanner variant="error" message="Failed to load application details." onDismiss={() => setViewState('queue')} />}
+          {detailError && <AlertBanner variant="error" message="Failed to load application details." onDismiss={() => setViewState('queue')} />}
 
-          {(!selectedIsSynthetic && detailLoading) || !detail ? (
+          {detailLoading || !detail ? (
             <div role="status" className="flex h-64 items-center justify-center">
               <span className="size-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" />
               <span className="sr-only">Loading applicant review</span>
@@ -383,10 +365,8 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
               <div className="flex min-h-[62px] flex-wrap items-start justify-between gap-3">
                 <button type="button" onClick={() => setViewState('queue')} className="flex h-12 w-[200px] items-center justify-center rounded-[10px] px-5 text-[15px] font-medium text-[#f54a00] hover:bg-[#feefe9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">Back to Applications</button>
                 <div className="flex flex-wrap justify-end gap-3">
-                  <button type="button" onClick={() => setShowEditModal(true)} disabled={detail.status !== 'Pending' || selectedIsSynthetic} title={selectedIsSynthetic ? 'Demo applicants cannot be edited' : undefined} className="h-12 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium disabled:opacity-50">Edit Application Data</button>
-                  {selectedIsSynthetic ? (
-                    <p className="self-center text-sm font-medium text-amber-700">Demo applicant — decisions are disabled.</p>
-                  ) : detail.status === 'Pending' ? (
+                  <button type="button" onClick={() => setShowEditModal(true)} disabled={detail.status !== 'Pending'} className="h-12 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium disabled:opacity-50">Edit Application Data</button>
+                  {detail.status === 'Pending' ? (
                     <>
                       <button type="button" onClick={() => { setDecisionError(null); setRejectReason(''); setDecisionModal('Rejected') }} className="h-12 rounded-[10px] border border-[#d4161c] bg-white px-4 text-[13px] font-medium text-[#d4161c]">Reject Application</button>
                       <button type="button" onClick={() => { setDecisionError(null); setDecisionModal('Approved') }} className="h-12 rounded-[10px] bg-[#17a34a] px-4 text-[13px] font-medium text-white">Approve Application</button>
@@ -561,28 +541,25 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
         </header>
 
         {successMsg && <AlertBanner variant="success" message={successMsg} onDismiss={() => setSuccessMsg(null)} />}
-        {usingSyntheticApplicant && <AlertBanner variant="warning" message="Live applications are unavailable. Showing demo data for Michael Torres; approval and rejection are disabled." />}
 
         <section aria-labelledby="applications-list-heading" aria-busy={queueLoading} className="w-full overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
           <h2 id="applications-list-heading" className="flex h-[35px] items-center bg-[#f9f9f9] px-4 text-[11px] font-medium text-[#525252] sm:px-6">APPLICANT</h2>
           {queueLoading && <div role="status" className="flex h-64 items-center justify-center"><span className="size-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" /><span className="sr-only">Loading applications</span></div>}
-          {queueError && !usingSyntheticApplicant && (
+          {queueError && (
             <div role="alert" className="flex min-h-40 flex-col items-center justify-center gap-3 px-6 text-center text-sm text-[#525252]">
               <p>Unable to load pending applications.</p>
               <button type="button" onClick={() => void refetchQueue()} className="rounded-lg border border-[#e2e8f0] bg-white px-4 py-2 font-medium text-[#0d0d0d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700]">Retry</button>
             </div>
           )}
-          {!queueLoading && (!queueError || usingSyntheticApplicant) && applications.map((application, index) => {
+          {!queueLoading && !queueError && applications.map((application) => {
             const applicantName = `${application.profile.first_name} ${application.profile.last_name}`
-            const isSyntheticApplication = application.id === SYNTHETIC_APPLICATION_ID
             return (
               <article key={application.id} className="flex min-h-[70px] flex-col justify-between gap-3 border-b border-[#e2e8f0] px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:px-6 sm:py-2">
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <img src={applicantAvatars[index % applicantAvatars.length]} alt="" width="40" height="40" className="size-10 shrink-0 rounded-full object-cover" />
+                  <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#feefe9] text-sm font-medium text-[#b83700]">{`${application.profile.first_name.charAt(0)}${application.profile.last_name.charAt(0)}`.toUpperCase()}</span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="truncate text-sm font-medium leading-normal">{applicantName}</h3>
-                      {isSyntheticApplication && <span className="shrink-0 rounded bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">Demo data</span>}
                     </div>
                     <p className="mt-0.5 text-xs leading-normal text-[#525252]">
                       Submitted {application.date_applied ? new Date(application.date_applied).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'date unavailable'}
@@ -595,8 +572,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
                     type="button"
                     aria-haspopup="dialog"
                     aria-label={`Approve ${applicantName}`}
-                    disabled={decideMutation.isPending || isSyntheticApplication}
-                    title={isSyntheticApplication ? 'Demo applicants cannot be approved' : undefined}
+                    disabled={decideMutation.isPending}
                     onClick={() => { setSelectedId(application.id); setDecisionError(null); setDecisionModal('Approved') }}
                     className="flex h-10 min-w-[104px] items-center justify-center gap-1.5 rounded-lg bg-[#17a34a] px-4 text-[13px] font-medium text-white hover:bg-[#13863d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#13863d] disabled:opacity-50 sm:w-[110px]"
                   >
@@ -607,8 +583,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
                     type="button"
                     aria-haspopup="dialog"
                     aria-label={`Reject ${applicantName}`}
-                    disabled={decideMutation.isPending || isSyntheticApplication}
-                    title={isSyntheticApplication ? 'Demo applicants cannot be rejected' : undefined}
+                    disabled={decideMutation.isPending}
                     onClick={() => { setSelectedId(application.id); setRejectReason(''); setDecisionError(null); setDecisionModal('Rejected') }}
                     className="flex h-10 min-w-[96px] items-center justify-center gap-1.5 rounded-lg border border-[#d4161c] bg-white px-4 text-[13px] font-medium text-[#d4161c] hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4161c] disabled:opacity-50 sm:w-[100px]"
                   >
@@ -619,7 +594,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
               </article>
             )
           })}
-          {!queueLoading && (!queueError || usingSyntheticApplicant) && applications.length === 0 && <p role="status" className="flex min-h-40 items-center justify-center px-6 text-center text-sm text-[#525252]">No pending applications.</p>}
+          {!queueLoading && !queueError && applications.length === 0 && <p role="status" className="flex min-h-40 items-center justify-center px-6 text-center text-sm text-[#525252]">No pending applications.</p>}
         </section>
       </main>
       {decisionDialog}

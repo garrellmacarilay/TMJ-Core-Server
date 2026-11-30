@@ -5,7 +5,6 @@ async (page) => {
   const errors = [];
   const decisions = [];
   let queueFails = false;
-  let demoDetailRequests = 0;
   page.on('pageerror', error => errors.push(error.message));
   const user = { id: '00000000-0000-4000-8000-000000000116', aud: 'authenticated', role: 'authenticated', email: 'staff@example.test', app_metadata: {}, user_metadata: { full_name: 'Maria Santos' }, created_at: '2026-01-01T00:00:00Z' };
   const applications = [
@@ -79,10 +78,6 @@ async (page) => {
       return route.fulfill({ json: { success: true, data: { application_no: 'APP-2026-1', status: 'Approved' } } });
     }
     if (path === '/api/applicants/review/application-1') return route.fulfill({ json: { success: true, data: detail } });
-    if (path === '/api/applicants/review/demo-michael-torres') {
-      demoDetailRequests += 1;
-      return route.fulfill({ status: 500, json: { success: false, error: 'Demo records must not call the API.' } });
-    }
     if (path === '/api/applicants/review') return queueFails
       ? route.fulfill({ status: 503, json: { success: false, error: 'Applicant service unavailable.' } })
       : route.fulfill({ json: { success: true, data: { data: applications, count: applications.length } } });
@@ -199,7 +194,6 @@ async (page) => {
   check(invalidImages.length === 0, `An Applicants asset is missing, empty, or remote: ${JSON.stringify(invalidImages)}`);
   for (const [asset, width, height] of [
     ['logo.png', 36, 36], ['dashboard.svg', 20, 20], ['records.svg', 20, 20], ['applicants.svg', 22, 22], ['profile.png', 32, 32],
-    ['applicant-michael.png', 40, 40], ['applicant-grace.png', 40, 40], ['applicant-daniel.png', 40, 40], ['applicant-jasmine.png', 40, 40],
     ['approve.svg', 15, 15], ['reject.svg', 15, 15], ['collapse.svg', 14, 14],
   ]) {
     const rendered = images.find(image => image.src.endsWith(`/applicants-6583/${asset}`));
@@ -221,19 +215,12 @@ async (page) => {
   await page.reload();
   await page.getByRole('heading', { name: 'Welcome back, Maria' }).waitFor();
   await page.getByRole('button', { name: 'Applicants', exact: true }).click();
-  await page.getByText('Live applications are unavailable. Showing demo data for Michael Torres; approval and rejection are disabled.', { exact: true }).waitFor({ timeout: 20000 });
-  check(await page.getByText('Demo data', { exact: true }).count() === 1, 'Synthetic applicant is not labeled as demo data');
-  check(await page.getByLabel('1 demo pending application').count() === 1, 'Synthetic pending badge is missing');
-  check(await page.getByRole('button', { name: 'Approve Michael Torres' }).isDisabled(), 'Synthetic applicant can be approved');
-  check(await page.getByRole('button', { name: 'Reject Michael Torres' }).isDisabled(), 'Synthetic applicant can be rejected');
-  await page.screenshot({ path: '.playwright-cli/staff-applicants-fallback-queue.png', fullPage: true });
-  await page.getByRole('button', { name: 'Review Michael Torres' }).click();
-  await page.getByText('Demo data: Michael Torres is shown because live applications are unavailable. Review actions are disabled.', { exact: true }).waitFor();
-  check(await page.getByText('michael.torres@example.test', { exact: true }).count() === 1, 'Synthetic fallback review details are missing');
-  check(await page.getByText('Demo applicant — decisions are disabled.', { exact: true }).count() === 1, 'Synthetic review decision boundary is missing');
-  check(demoDetailRequests === 0, 'Synthetic fallback attempted to fetch a live applicant detail');
-  check(decisions.length === 1, 'Synthetic fallback submitted an application decision');
-  await page.screenshot({ path: '.playwright-cli/staff-applicants-fallback.png', fullPage: true });
+  await page.getByText('Unable to load pending applications.', { exact: true }).waitFor({ timeout: 20000 });
+  check(await page.getByLabel('Application count unavailable').count() === 1, 'Queue failure badge is missing');
+  check(await page.getByText('Michael Torres', { exact: true }).count() === 0, 'Queue failure still shows applicant rows');
+  check(await page.getByText('Demo data', { exact: true }).count() === 0, 'Queue failure shows demo data');
+  check(decisions.length === 1, 'Queue failure submitted an application decision');
+  await page.screenshot({ path: '.playwright-cli/staff-applicants-queue-error.png', fullPage: true });
   check(errors.length === 0, `Browser errors: ${errors.join('; ')}`);
-  console.log(JSON.stringify({ passed: ['server role gate', 'Figma applicant queue', 'synthetic demo applicant', 'Figma applicant review', 'uploaded documents dialog', 'document preview', 'document rejection boundary', 'live-queue failure fallback', 'synthetic mutation boundary', 'local assets', 'approve dialog geometry', 'reject reason validation', 'mobile containment', 'no runtime errors'], images: images.length, demoDocuments: documents.length }));
+  console.log(JSON.stringify({ passed: ['server role gate', 'Figma applicant queue', 'Figma applicant review', 'uploaded documents dialog', 'document preview', 'document rejection boundary', 'live-queue failure error state', 'local assets', 'approve dialog geometry', 'reject reason validation', 'mobile containment', 'no runtime errors'], images: images.length, demoDocuments: documents.length }));
 }

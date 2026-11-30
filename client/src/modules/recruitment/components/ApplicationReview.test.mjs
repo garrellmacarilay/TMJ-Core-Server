@@ -81,19 +81,19 @@ test('HR Staff Applicants matches Figma 10:6583 with live pending data and local
   assert.match(html, /Review Michael Torres/)
   assert.match(html, /Approve Michael Torres/)
   assert.match(html, /Reject Michael Torres/)
-  assert.match(html, /applicants-6583\/applicant-michael\.png/)
+  assert.match(html, />MT<\/span>/)
+  assert.doesNotMatch(html, /applicant-(michael|grace|daniel|jasmine)\.png/)
   assert.match(html, /applicants-6583\/approve\.svg/)
   assert.match(html, /applicants-6583\/reject\.svg/)
   assert.doesNotMatch(html, /figma\.com\/api\/mcp\/asset|Application Review<\/h1>|APPLICATION NO\.|DOCUMENTS/)
 })
 
-test('Applicants exposes loading, empty, manager-error, and Staff demo-fallback states', () => {
+test('Applicants exposes loading, empty, and error states without demo data', () => {
   assert.match(render({ isLoading: true }), /Loading applications/)
-  const fallback = render({ isError: true, refetch() {} })
-  assert.match(fallback, /Live applications are unavailable\. Showing demo data for Michael Torres/)
-  assert.match(fallback, /Demo data/)
-  assert.match(fallback, /1 demo pending application/)
-  assert.match(fallback, /Approve Michael Torres[^>]*disabled|disabled[^>]*Approve Michael Torres/)
+  const failed = render({ isError: true, refetch() {} })
+  assert.match(failed, /Unable to load pending applications/)
+  assert.match(failed, /Application count unavailable/)
+  assert.doesNotMatch(failed, /Michael Torres|Demo data|demo pending/)
   assert.match(render({ isError: true, refetch() {} }, 'HR Manager'), /Unable to load pending applications/)
   assert.match(render({ data: { data: [], count: 0 } }), /No pending applications/)
   delete globalThis.applicationQueue
