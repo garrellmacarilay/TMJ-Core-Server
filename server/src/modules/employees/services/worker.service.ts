@@ -125,6 +125,10 @@ export function deriveComplianceBadge(summary: HrRequirementSummary): Compliance
   return 'Compliant'
 }
 
+function httpError(status: number, message: string) {
+  return Object.assign(new Error(message), { status })
+}
+
 export class WorkerService {
   /**
    * Fetch complete dashboard data for a worker
@@ -333,12 +337,14 @@ export class WorkerService {
      *  on read (see `deriveComplianceBadge`) — there is no stored column to
      *  query — so this filter is applied in JS over the fetched rows. */
     compliance?: ComplianceBadge
+    /** true: only archived workers; otherwise archived workers are excluded. */
+    archived?: boolean
     limit?: number
     offset?: number
   }): Promise<{ data: HrDeploymentRecordWithRequirements[]; count: number | null }> {
     const client = this.hrClient(params.accessToken)
 
-    const { search, status, company_id, compliance, limit = 50, offset = 0 } = params
+    const { search, status, company_id, compliance, archived = false, limit = 50, offset = 0 } = params
 
     // Build the base query with the employee + profile + deployment + company
     // joins that the management view needs. `deployment!left` so employees
@@ -346,8 +352,8 @@ export class WorkerService {
     // US-3.9 wants the list of ALL employees); the latest deployment is
     // resolved in the mapping below.
     let query = client.from('employees').select(
-      `id, profile_id, employee_no, employment_status, atm_account_no, hired_at, created_at, updated_at, position_id, applicant_id,
-       profiles!inner(first_name, middle_name, last_name, status),
+      `id, profile_id, employee_no, employment_status, atm_account_no, hired_at, created_at, updated_at, position_id, applicant_id, archived_at, archive_reason,
+       profiles!profile_id!inner(first_name, middle_name, last_name, status),
        deployment!left(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
        employee_requirements(id, status, issue_date, expiration_date)`,
       { count: 'exact' }
@@ -364,6 +370,9 @@ export class WorkerService {
     if (status) {
       query = query.eq('employment_status', status)
     }
+
+    // TMJ-121 archive state lives on employees.archived_at.
+    query = archived ? query.not('archived_at', 'is', null) : query.is('archived_at', null)
 
     if (company_id) {
       query = query.eq('deployment.company_id', company_id)
@@ -415,6 +424,8 @@ export class WorkerService {
         created_at: deployment?.created_at || row.created_at,
         updated_at: deployment?.updated_at || row.updated_at,
         employment_status: row.employment_status,
+        archived_at: row.archived_at ?? null,
+        archive_reason: row.archive_reason ?? null,
         requirements: summary,
         compliance: deriveComplianceBadge(summary),
       } as HrDeploymentRecordWithRequirements
@@ -542,7 +553,7 @@ export class WorkerService {
     // embed alias rules apply (alias must not appear in foreignTable paths).
     let query = client.from('employees').select(
       `id, profile_id, employee_no, employment_status, created_at, updated_at,
-       profiles!inner(first_name, middle_name, last_name, status),
+       profiles!profile_id!inner(first_name, middle_name, last_name, status),
        deployment!left(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
        employee_requirements(id, requirement_id, status, issue_date, expiration_date, requirement:requirements!inner(name))`,
       { count: 'exact' }
@@ -651,8 +662,8 @@ export class WorkerService {
     const { data: roster, error: rosterError } = await client
       .from('employees')
       .select(
-        `id, employee_no, created_at,
-         profiles!inner(status, first_name, middle_name, last_name),
+        `id, employee_no, created_at, archived_at,
+         profiles!profile_id!inner(status, first_name, middle_name, last_name),
          deployment(id, department, company_id, company:client_companies(company_name), contract_end, status, created_at),
          employee_requirements(status, expiration_date)`
       )
@@ -759,7 +770,7 @@ export class WorkerService {
     for (const row of roster || []) {
       total_workers++
       const profile = row.profiles as any
-      const isActive = profile?.status === 'Active'
+      const isActive = profile?.status === 'Active' && !row.archived_at
       if (isActive) active_workers++
 
       const deployments: any[] = row.deployment || []
@@ -820,7 +831,7 @@ export class WorkerService {
       const end = monthEnds[i]
       let count = 0
       for (const row of roster || []) {
-        if ((row.profiles as any)?.status === 'Active' && (earliestWorkerActivity.get(row.id) ?? Infinity) <= end) count++
+        if ((row.profiles as any)?.status === 'Active' && !row.archived_at && (earliestWorkerActivity.get(row.id) ?? Infinity) <= end) count++
       }
       trendMonths[i].active_workers = count
     }
@@ -895,7 +906,7 @@ export class WorkerService {
       .from('employees')
       .select(
         `id, profile_id, employee_no, employment_status, atm_account_no, vaccine, hired_at, created_at, updated_at, position_id, applicant_id,
-         profiles!inner(first_name, middle_name, last_name),
+         profiles!profile_id!inner(first_name, middle_name, last_name),
          government_identifiers(sss_number, philhealth_number, pagibig_number, tin_number),
          personal_information(birth_date, birth_place, gender, civil_status, citizenship, religion, address, contact_number, father_name, mother_name, emergency_contact, emergency_contact_number),
          deployment(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
@@ -1140,7 +1151,7 @@ export class WorkerService {
     const client = this.hrClient(accessToken)
 
     // Capture old employee values for the audit log.
-    const { data: oldEmployee } = await client.from('employees').select('*, profiles(first_name, middle_name, last_name)').eq('id', employeeId).single()
+    const { data: oldEmployee } = await client.from('employees').select('*, profiles!profile_id(first_name, middle_name, last_name)').eq('id', employeeId).single()
     const { data: oldDeployment } = await client.from('deployment').select('*').eq('employee_id', employeeId).order('created_at', { ascending: false }).limit(1).single()
 
     // Update employee row if employment status changed.
@@ -1183,13 +1194,67 @@ export class WorkerService {
     }
   }
 
-  /** Archive (soft-delete) a deployment record.
+  /** Archive a worker (US-3.11: soft, history-preserving).
    *
-   * Per the PRD (US-3.11/3.12), HR Staff update records rather than hard-deleting.
-   * We mark the employee profile as 'Inactive' and the deployment status as 'Ended'.
-   * The audit log records the action with before-values captured.
+   * TMJ-121 stores archive state on employees.archived_at/archived_by/
+   * archive_reason. Only the CURRENT deployment row is ended; earlier rows
+   * are history and stay untouched. Profile status (the login account) is
+   * account management and is not changed here.
    */
   async archiveDeploymentRecord(params: {
+    accessToken: string
+    employeeId: string
+    actingProfileId: string
+    reason: string
+    ipAddress?: string
+  }): Promise<{ archived_at: string }> {
+    const { accessToken, employeeId, actingProfileId, reason, ipAddress } = params
+    const client = this.hrClient(accessToken)
+
+    const { data: employee, error } = await client
+      .from('employees')
+      .select('id, employee_no, archived_at')
+      .eq('id', employeeId)
+      .maybeSingle()
+    if (error) throw new Error(error.message)
+    if (!employee) throw httpError(404, 'Worker record not found.')
+    if (employee.archived_at) throw httpError(409, 'This worker is already archived.')
+
+    const latest = await this.latestDeployment(client, employeeId)
+    const archivedAt = new Date().toISOString()
+    const { data: updated, error: archiveError } = await client
+      .from('employees')
+      .update({ archived_at: archivedAt, archived_by: actingProfileId, archive_reason: reason })
+      .eq('id', employeeId)
+      .is('archived_at', null)
+      .select('id')
+    if (archiveError) throw new Error(archiveError.message)
+    if (!updated?.length) throw httpError(409, 'This worker was archived by someone else. Reload and try again.')
+
+    if (latest && latest.status !== 'Ended') {
+      const { error: endError } = await client.from('deployment').update({ status: 'Ended' }).eq('id', latest.id)
+      if (endError) {
+        // Compensate so the worker is not left half-archived.
+        await client.from('employees').update({ archived_at: null, archived_by: null, archive_reason: null }).eq('id', employeeId)
+        throw new Error(endError.message)
+      }
+    }
+
+    await writeAuditLog({
+      profileId: actingProfileId,
+      module: 'deployment_records',
+      action: 'Update',
+      oldValues: { employee_id: employeeId, employee_no: employee.employee_no, archived_at: null, deployment_status: latest?.status ?? null },
+      newValues: { employee_id: employeeId, employee_no: employee.employee_no, archived_at: archivedAt, archive_reason: reason, deployment_status: latest ? 'Ended' : null },
+      ipAddress,
+      accessToken,
+    })
+    return { archived_at: archivedAt }
+  }
+
+  /** Restore an archived worker. The ended deployment stays Ended (history);
+   *  HR reassigns the worker by editing the record. */
+  async restoreDeploymentRecord(params: {
     accessToken: string
     employeeId: string
     actingProfileId: string
@@ -1198,33 +1263,127 @@ export class WorkerService {
     const { accessToken, employeeId, actingProfileId, ipAddress } = params
     const client = this.hrClient(accessToken)
 
-    // Capture old values before archiving.
-    const { data: oldEmployee } = await client
+    const { data: employee, error } = await client
       .from('employees')
-      .select('id, profile_id, employee_no, employment_status, hired_at')
+      .select('id, employee_no, archived_at, archive_reason')
       .eq('id', employeeId)
-      .single()
+      .maybeSingle()
+    if (error) throw new Error(error.message)
+    if (!employee) throw httpError(404, 'Worker record not found.')
+    if (!employee.archived_at) throw httpError(409, 'This worker is not archived.')
 
-    if (!oldEmployee) return
-
-    const oldValues = { employee: oldEmployee }
-
-    // Mark profile inactive + deployment ended.
-    await client.from('profiles').update({ status: 'Inactive' }).eq('id', oldEmployee.profile_id)
-    await client
-      .from('deployment')
-      .update({ status: 'Ended' })
-      .eq('employee_id', employeeId)
+    const { data: updated, error: restoreError } = await client
+      .from('employees')
+      .update({ archived_at: null, archived_by: null, archive_reason: null })
+      .eq('id', employeeId)
+      .eq('archived_at', employee.archived_at)
+      .select('id')
+    if (restoreError) throw new Error(restoreError.message)
+    if (!updated?.length) throw httpError(409, 'This worker was changed by someone else. Reload and try again.')
 
     await writeAuditLog({
       profileId: actingProfileId,
       module: 'deployment_records',
-      action: 'Delete',
-      oldValues,
-      newValues: { archived: true, employee_id: employeeId },
+      action: 'Update',
+      oldValues: { employee_id: employeeId, employee_no: employee.employee_no, archived_at: employee.archived_at, archive_reason: employee.archive_reason },
+      newValues: { employee_id: employeeId, employee_no: employee.employee_no, archived_at: null, restored: true },
       ipAddress,
       accessToken,
     })
+  }
+
+  /** Extend the current contract and record it in deployment_contract_extensions.
+   *
+   * ponytail: two writes compensated in code, not one DB transaction; a crash
+   * between them can leave the new end date without its history row.
+   * Upgrade path: an RPC wrapping both writes (needs a governed migration).
+   */
+  async extendContract(params: {
+    accessToken: string
+    employeeId: string
+    actingProfileId: string
+    newContractEnd: string
+    reason: string
+    ipAddress?: string
+  }): Promise<{ deployment_id: string; previous_contract_end: string; new_contract_end: string }> {
+    const { accessToken, employeeId, actingProfileId, newContractEnd, reason, ipAddress } = params
+    const client = this.hrClient(accessToken)
+
+    const { data: employee, error } = await client
+      .from('employees')
+      .select('id, employee_no, archived_at')
+      .eq('id', employeeId)
+      .maybeSingle()
+    if (error) throw new Error(error.message)
+    if (!employee) throw httpError(404, 'Worker record not found.')
+    if (employee.archived_at) throw httpError(409, 'Archived workers cannot have their contract extended.')
+
+    const latest = await this.latestDeployment(client, employeeId)
+    if (!latest || latest.status === 'Ended') throw httpError(409, 'This worker has no active deployment to extend.')
+    if (!latest.contract_end) throw httpError(409, 'The current deployment has no contract end date to extend.')
+    if (newContractEnd <= latest.contract_end) {
+      throw httpError(400, `The new end date must be after the current end date (${latest.contract_end}).`)
+    }
+
+    const { data: updated, error: updateError } = await client
+      .from('deployment')
+      .update({ contract_end: newContractEnd })
+      .eq('id', latest.id)
+      .eq('contract_end', latest.contract_end) // no lost update
+      .select('id')
+    if (updateError) throw new Error(updateError.message)
+    if (!updated?.length) throw httpError(409, 'The contract was changed by someone else. Reload and try again.')
+
+    const { error: historyError } = await client.from('deployment_contract_extensions').insert({
+      deployment_id: latest.id,
+      previous_contract_end: latest.contract_end,
+      new_contract_end: newContractEnd,
+      reason,
+      extended_by: actingProfileId,
+    })
+    if (historyError) {
+      await client.from('deployment').update({ contract_end: latest.contract_end }).eq('id', latest.id).eq('contract_end', newContractEnd)
+      throw new Error(historyError.message)
+    }
+
+    await writeAuditLog({
+      profileId: actingProfileId,
+      module: 'deployment_records',
+      action: 'Update',
+      oldValues: { employee_id: employeeId, employee_no: employee.employee_no, deployment_id: latest.id, contract_end: latest.contract_end },
+      newValues: { employee_id: employeeId, employee_no: employee.employee_no, deployment_id: latest.id, contract_end: newContractEnd, extension_reason: reason },
+      ipAddress,
+      accessToken,
+    })
+    return { deployment_id: latest.id, previous_contract_end: latest.contract_end, new_contract_end: newContractEnd }
+  }
+
+  /** Contract extension history across all of a worker's deployments, newest first. */
+  async listContractExtensions(employeeId: string, accessToken: string) {
+    const client = this.hrClient(accessToken)
+    const { data: deployments, error } = await client.from('deployment').select('id').eq('employee_id', employeeId)
+    if (error) throw new Error(error.message)
+    const ids = (deployments ?? []).map((d: { id: string }) => d.id)
+    if (ids.length === 0) return []
+    const { data, error: historyError } = await client
+      .from('deployment_contract_extensions')
+      .select('id, deployment_id, previous_contract_end, new_contract_end, reason, extended_at, extender:profiles!extended_by(first_name, last_name)')
+      .in('deployment_id', ids)
+      .order('extended_at', { ascending: false })
+    if (historyError) throw new Error(historyError.message)
+    return data ?? []
+  }
+
+  /** The worker's current (latest-created) deployment row, if any. */
+  private async latestDeployment(client: any, employeeId: string): Promise<{ id: string; status: string; contract_end: string | null } | null> {
+    const { data, error } = await client
+      .from('deployment')
+      .select('id, status, contract_end')
+      .eq('employee_id', employeeId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+    if (error) throw new Error(error.message)
+    return data?.[0] ?? null
   }
 
   /** Update the compliance status of a single requirement for an employee. */
@@ -1334,7 +1493,7 @@ export class WorkerService {
 
     let query = client.from('employees').select(
       `id, profile_id, employee_no, employment_status, hired_at, created_at,
-       profiles!inner(first_name, middle_name, last_name, status),
+       profiles!profile_id!inner(first_name, middle_name, last_name, status),
        deployment!left(company_id, position, department, contract_start, contract_end, status, created_at, company:client_companies(company_name))`,
       { count: 'exact' }
     )

@@ -2,6 +2,15 @@ import { Request, Response, NextFunction } from 'express'
 import { WorkerService } from '../services/worker.service'
 import { AuthenticatedRequest, sendSuccess, sendError } from '../../../shared/utils/http'
 import { writeAuditLog, getRequestIp } from '../../../shared/utils/audit'
+import { archiveWorkerSchema, contractExtensionSchema } from '../../../shared/utils/zod'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Send expected 4xx service errors in the standard shape; pass the rest on. */
+function handleClientError(err: any, res: Response, next: NextFunction) {
+  if (err?.status >= 400 && err?.status < 500) return sendError(res, err.message, err.status)
+  next(err)
+}
 import { requireRole } from '../../../shared/middleware/role.middleware'
 import type {
   HrEmployeeSortColumn,
@@ -57,7 +66,7 @@ export class HrController {
    */
   list = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { search, status, company_id: companyParam, compliance, limit, offset } = req.query as Record<string, string>
+      const { search, status, company_id: companyParam, compliance, archived, limit, offset } = req.query as Record<string, string>
       const parsedCompliance = parseCompliance(compliance)
       if (compliance !== undefined && compliance !== '' && !parsedCompliance) {
         sendError(res, `Invalid compliance filter '${compliance}'. Use one of: ${COMPLIANCE_BADGES.join(', ')}.`, 400)
@@ -69,6 +78,7 @@ export class HrController {
         status: status || undefined,
         company_id: companyParam || undefined,
         compliance: parsedCompliance || undefined,
+        archived: archived === 'true',
         limit: limit ? Number(limit) : 50,
         offset: offset ? Number(offset) : 0,
       })
@@ -355,19 +365,81 @@ export class HrController {
   }
 
   /**
-   * PATCH /api/employees/:id/archive
-   * Archive (soft-delete) a deployment record.
+   * PATCH /api/employees/:id/archive  { reason }
+   * Archive a worker (soft, history-preserving). workers:archive.
    */
   archive = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       const employeeId = req.params.id as string
-      await this.workerService.archiveDeploymentRecord({
+      if (!UUID_RE.test(employeeId)) return sendError(res, 'Invalid worker id.', 400)
+      const parsed = archiveWorkerSchema.safeParse(req.body)
+      if (!parsed.success) return sendError(res, parsed.error.issues[0].message, 400)
+      const result = await this.workerService.archiveDeploymentRecord({
+        accessToken: req.accessToken!,
+        employeeId,
+        actingProfileId: req.hrProfileId!,
+        reason: parsed.data.reason,
+        ipAddress: getRequestIp(req),
+      })
+      sendSuccess(res, { message: 'Worker archived.', ...result })
+    } catch (err) {
+      handleClientError(err, res, next)
+    }
+  }
+
+  /**
+   * PATCH /api/employees/:id/restore
+   * Restore an archived worker. workers:archive.
+   */
+  restore = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const employeeId = req.params.id as string
+      if (!UUID_RE.test(employeeId)) return sendError(res, 'Invalid worker id.', 400)
+      await this.workerService.restoreDeploymentRecord({
         accessToken: req.accessToken!,
         employeeId,
         actingProfileId: req.hrProfileId!,
         ipAddress: getRequestIp(req),
       })
-      sendSuccess(res, { message: 'Deployment record archived successfully.' })
+      sendSuccess(res, { message: 'Worker restored. Edit the record to assign a new deployment.' })
+    } catch (err) {
+      handleClientError(err, res, next)
+    }
+  }
+
+  /**
+   * POST /api/employees/:id/contract-extensions  { new_contract_end, reason }
+   * Extend the current contract and record its history. contracts:extend.
+   */
+  extendContract = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const employeeId = req.params.id as string
+      if (!UUID_RE.test(employeeId)) return sendError(res, 'Invalid worker id.', 400)
+      const parsed = contractExtensionSchema.safeParse(req.body)
+      if (!parsed.success) return sendError(res, parsed.error.issues[0].message, 400)
+      const result = await this.workerService.extendContract({
+        accessToken: req.accessToken!,
+        employeeId,
+        actingProfileId: req.hrProfileId!,
+        newContractEnd: parsed.data.new_contract_end,
+        reason: parsed.data.reason,
+        ipAddress: getRequestIp(req),
+      })
+      sendSuccess(res, result, 201)
+    } catch (err) {
+      handleClientError(err, res, next)
+    }
+  }
+
+  /**
+   * GET /api/employees/:id/contract-extensions
+   * Contract extension history, newest first. contracts:view.
+   */
+  contractExtensions = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const employeeId = req.params.id as string
+      if (!UUID_RE.test(employeeId)) return sendError(res, 'Invalid worker id.', 400)
+      sendSuccess(res, await this.workerService.listContractExtensions(employeeId, req.accessToken!))
     } catch (err) {
       next(err)
     }

@@ -130,6 +130,20 @@ export const applicationDecisionSchema = z
     { message: 'A reason is required when rejecting an application.', path: ['remarks'] }
   )
 
+export const archiveWorkerSchema = z.object({
+  reason: z.string().trim().min(1, 'A reason is required to archive a worker.').max(500),
+})
+
+export const contractExtensionSchema = z.object({
+  new_contract_end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a YYYY-MM-DD date.')
+    // Round-trip rejects impossible dates such as 2027-02-30 that Date would roll over.
+    .refine((value) => {
+      const date = new Date(`${value}T00:00:00Z`)
+      return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+    }, 'Use a valid date.'),
+  reason: z.string().trim().min(1, 'A reason is required to extend a contract.').max(500),
+})
+
 export const documentRejectionSchema = z.object({
   reason: z.string().trim().min(1, 'A reason is required when rejecting a document.').max(500),
 })

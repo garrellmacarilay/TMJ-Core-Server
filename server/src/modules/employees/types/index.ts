@@ -65,6 +65,8 @@ export interface HrDeploymentRecord {
   created_at: string
   updated_at: string | null
   employment_status: 'Trainee' | 'Regular'
+  archived_at?: string | null
+  archive_reason?: string | null
 }
 
 /** Aggregated requirement checklist summary for an employee row.

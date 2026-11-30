@@ -41,7 +41,12 @@ workerRouter.get('/employees/master/companies', requireRole('HR Staff'), hrContr
 workerRouter.get('/employees/:id', requireRole(deploymentRoles), hrController.get)
 workerRouter.post('/employees', requireRole(deploymentRoles), hrController.create)
 workerRouter.put('/employees/:id', requireRole(deploymentRoles), hrController.update)
-workerRouter.patch('/employees/:id/archive', requireRole(deploymentRoles), hrController.archive)
+// TMJ-121 matrix (Gar, 2026-11-30): archive/restore need workers:archive;
+// extensions need contracts:extend; extension history needs contracts:view.
+workerRouter.patch('/employees/:id/archive', requirePermission('workers:archive'), hrController.archive)
+workerRouter.patch('/employees/:id/restore', requirePermission('workers:archive'), hrController.restore)
+workerRouter.post('/employees/:id/contract-extensions', requirePermission('contracts:extend'), hrController.extendContract)
+workerRouter.get('/employees/:id/contract-extensions', requirePermission('contracts:view'), hrController.contractExtensions)
 workerRouter.patch('/employees/:id/requirements/:requirementId', requireRole(deploymentRoles), hrController.updateRequirement)
 
 // US-3.5: Trainee / Regular ID template generation. `preview` returns the
