@@ -9,7 +9,10 @@ Missing: `00002`, `20261117…`, and every `20261126…_tmj_121_*` migration.
 
 ## Order
 
-Run each file whole, in this order, stopping on the first error:
+Run each file whole, **as its own query** (not one combined paste), in this order, stopping on the first
+error. One combined run rolls everything back on any error; on 2026-11-30 the first attempt failed
+with `42501 must be owner of table objects` in `00002` and nothing was applied. `00002` now skips its
+legacy Supabase Storage statements with a NOTICE when the role lacks ownership (fix `see git log`).
 
 1. `migrations/00002_applicant_documents.sql`
 2. `migrations/20261117032355_add_applicant_profile_fields.sql`

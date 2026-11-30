@@ -23,58 +23,80 @@ ALTER TABLE public.file_assets
 --    is private; access is mediated through the applicant_documents RLS
 --    policies and signed URLs issued by the API.
 -- ----------------------------------------------------------------------------
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('applicant-documents', 'applicant-documents', FALSE)
-ON CONFLICT (id) DO NOTHING;
+-- Hosted Supabase (Gar, 2026-11-30): the SQL-editor role does not own the
+-- storage schema, so these statements can fail with 42501 "must be owner of
+-- table objects" and roll back the whole migration. Each section below runs in
+-- its own sub-block; a privilege error skips that section with a NOTICE.
+-- Supabase enables RLS on storage.objects by default (deny-all without
+-- policies), and TMJ-121 moved new uploads to private Backblaze B2, so a
+-- skipped section never widens access to stored files.
+DO $storage_bucket$
+BEGIN
+    INSERT INTO storage.buckets (id, name, public)
+    VALUES ('applicant-documents', 'applicant-documents', FALSE)
+    ON CONFLICT (id) DO NOTHING;
+EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE '00002: storage bucket not created (insufficient privilege); B2 is the active file store';
+END;
+$storage_bucket$;
 
 -- ----------------------------------------------------------------------------
 -- 1c. STORAGE POLICIES — applicant documents bucket
 --    The base migration never configured storage.objects RLS. The bucket is
 --    private; the applicant can only upload to and read from their own
---    applicant_id-prefixed prefix.
+--    applicant_id-prefixed prefix. All-or-nothing: on a privilege error none
+--    of these policies are created.
 -- ----------------------------------------------------------------------------
-DO $$ BEGIN
-    ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
-EXCEPTION WHEN duplicate_object THEN null; END $$;
+DO $storage_policies$
+BEGIN
+    BEGIN
+        ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+    EXCEPTION WHEN insufficient_privilege OR duplicate_object THEN
+        NULL; -- already enabled by Supabase; only the owner may toggle it
+    END;
 
-DROP POLICY IF EXISTS "objects_upload_own_prefix" ON storage.objects;
-CREATE POLICY "objects_upload_own_prefix" ON storage.objects
-    FOR INSERT WITH CHECK (
-        auth.uid() IS NOT NULL
-        AND (storage.foldername(name))[1] = auth.uid()::TEXT
-    );
+    DROP POLICY IF EXISTS "objects_upload_own_prefix" ON storage.objects;
+    CREATE POLICY "objects_upload_own_prefix" ON storage.objects
+        FOR INSERT WITH CHECK (
+            auth.uid() IS NOT NULL
+            AND (storage.foldername(name))[1] = auth.uid()::TEXT
+        );
 
-DROP POLICY IF EXISTS "objects_select_own_prefix" ON storage.objects;
-CREATE POLICY "objects_select_own_prefix" ON storage.objects
-    FOR SELECT USING (
-        auth.uid() IS NOT NULL
-        AND (storage.foldername(name))[1] = auth.uid()::TEXT
-    );
+    DROP POLICY IF EXISTS "objects_select_own_prefix" ON storage.objects;
+    CREATE POLICY "objects_select_own_prefix" ON storage.objects
+        FOR SELECT USING (
+            auth.uid() IS NOT NULL
+            AND (storage.foldername(name))[1] = auth.uid()::TEXT
+        );
 
-DROP POLICY IF EXISTS "objects_update_own_prefix" ON storage.objects;
-CREATE POLICY "objects_update_own_prefix" ON storage.objects
-    FOR UPDATE USING (
-        auth.uid() IS NOT NULL
-        AND (storage.foldername(name))[1] = auth.uid()::TEXT
-    ) WITH CHECK (
-        auth.uid() IS NOT NULL
-        AND (storage.foldername(name))[1] = auth.uid()::TEXT
-    );
+    DROP POLICY IF EXISTS "objects_update_own_prefix" ON storage.objects;
+    CREATE POLICY "objects_update_own_prefix" ON storage.objects
+        FOR UPDATE USING (
+            auth.uid() IS NOT NULL
+            AND (storage.foldername(name))[1] = auth.uid()::TEXT
+        ) WITH CHECK (
+            auth.uid() IS NOT NULL
+            AND (storage.foldername(name))[1] = auth.uid()::TEXT
+        );
 
-DROP POLICY IF EXISTS "objects_delete_own_prefix" ON storage.objects;
-CREATE POLICY "objects_delete_own_prefix" ON storage.objects
-    FOR DELETE USING (
-        auth.uid() IS NOT NULL
-        AND (storage.foldername(name))[1] = auth.uid()::TEXT
-    );
+    DROP POLICY IF EXISTS "objects_delete_own_prefix" ON storage.objects;
+    CREATE POLICY "objects_delete_own_prefix" ON storage.objects
+        FOR DELETE USING (
+            auth.uid() IS NOT NULL
+            AND (storage.foldername(name))[1] = auth.uid()::TEXT
+        );
 
-DROP POLICY IF EXISTS "objects_all_hr" ON storage.objects;
-CREATE POLICY "objects_all_hr" ON storage.objects
-    FOR ALL USING (
-        public.current_user_has_role('HR Staff'::public.role_name)
-        OR public.current_user_has_role('HR Manager'::public.role_name)
-        OR public.current_user_has_role('Owner'::public.role_name)
-    );
+    DROP POLICY IF EXISTS "objects_all_hr" ON storage.objects;
+    CREATE POLICY "objects_all_hr" ON storage.objects
+        FOR ALL USING (
+            public.current_user_has_role('HR Staff'::public.role_name)
+            OR public.current_user_has_role('HR Manager'::public.role_name)
+            OR public.current_user_has_role('Owner'::public.role_name)
+        );
+EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE '00002: storage.objects policies not created (insufficient privilege); B2 is the active file store';
+END;
+$storage_policies$;
 
 -- ----------------------------------------------------------------------------
 -- 2. APPLICANT DOCUMENTS
