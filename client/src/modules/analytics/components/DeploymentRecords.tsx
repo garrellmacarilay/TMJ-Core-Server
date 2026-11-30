@@ -17,6 +17,7 @@ import CoePreviewModal from '@/modules/employees/components/CoePreviewModal'
 import ProfileMenu from '@/shared/components/ProfileMenu'
 import ArchiveWorkerModal from './ArchiveWorkerModal'
 import ExtendContractModal from './ExtendContractModal'
+import DeploymentRecordSelect from './DeploymentRecordSelect'
 
 const logoImage = '/images/archived-workers-4041/logo.png'
 const profileImage = '/images/archived-workers-4041/profile.png'
@@ -482,31 +483,23 @@ function RecordFormModal({ open, mode, initialRecord, onClose, referenceData, on
   const [department, setDepartment] = useState('')
   const [contractStart, setContractStart] = useState('')
   const [contractEnd, setContractEnd] = useState('')
-  const [initialized, setInitialized] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const createMutation = useCreateHrRecord()
   const updateMutation = useUpdateHrRecord()
 
-  // Seed form fields from the record being edited (once per opened record).
   useEffect(() => {
-    if (!open) {
-      setInitialized(false)
-      setSubmitError(null)
-      return
-    }
-    if (mode === 'edit' && initialRecord && !initialized) {
-      setEmployeeNo(initialRecord.employee_no)
-      setEmploymentStatus(initialRecord.employment_status)
-      setCompanyId(initialRecord.company_id)
-      setPosition(initialRecord.position || '')
-      setDepartment(initialRecord.department || '')
-      setContractStart(initialRecord.contract_start?.slice(0, 10) || '')
-      setContractEnd(initialRecord.contract_end?.slice(0, 10) || '')
-      setInitialized(true)
-    }
-  }, [open, mode, initialRecord, initialized])
+    if (!open) return
+    setEmployeeNo(mode === 'edit' ? initialRecord?.employee_no ?? '' : '')
+    setEmploymentStatus(mode === 'edit' ? initialRecord?.employment_status ?? 'Trainee' : 'Trainee')
+    setCompanyId(mode === 'edit' ? initialRecord?.company_id ?? '' : '')
+    setPosition(mode === 'edit' ? initialRecord?.position ?? '' : '')
+    setDepartment(mode === 'edit' ? initialRecord?.department ?? '' : '')
+    setContractStart(mode === 'edit' ? initialRecord?.contract_start?.slice(0, 10) ?? '' : '')
+    setContractEnd(mode === 'edit' ? initialRecord?.contract_end?.slice(0, 10) ?? '' : '')
+    setSubmitError(null)
+  }, [open, mode, initialRecord])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -545,60 +538,79 @@ function RecordFormModal({ open, mode, initialRecord, onClose, referenceData, on
         }
       }
       onSuccess()
-    } catch (e: any) {
-      setSubmitError(e.message || 'An unexpected error occurred')
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'An unexpected error occurred')
     } finally {
       setSubmitting(false)
     }
   }
 
+  const fullName = initialRecord
+    ? [initialRecord.profile?.first_name, initialRecord.profile?.last_name].filter(Boolean).join(' ')
+    : ''
+  const companyOptions = (referenceData?.companies ?? []).map((company) => ({ value: company.id, label: company.company_name }))
+  const positionOptions = (referenceData?.positions ?? []).map((item) => ({ value: item.name, label: item.name }))
+  if (position && !positionOptions.some((option) => option.value === position)) positionOptions.unshift({ value: position, label: position })
+
   return (
-    <Modal open={open} onClose={onClose} title={mode === 'create' ? 'Add New Record' : `Edit Record — ${initialRecord?.employee_no ?? ''}`} description={mode === 'create' ? "Enter the worker's deployment details" : 'Update the deployment details for this worker'}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <Modal open={open} onClose={onClose} className="max-w-[560px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-[25px] overflow-visible p-7 font-sans">
+        <header className="flex h-8 items-center justify-between">
+          <h2 className="text-xl font-medium text-black">{mode === 'create' ? 'Add Deployment Record' : 'Edit Deployment Record'}</h2>
+          <button type="button" onClick={onClose} aria-label="Close deployment record form" className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-[#f54a00]">
+            <img src="/images/deployment-records-4538/close.svg" alt="" className="h-[22px] w-[22px]" />
+          </button>
+        </header>
+
         {submitError && <AlertBanner variant="error" message={submitError} />}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[#525252]">Employee No.</label>
-            <input value={employeeNo} onChange={(e) => setEmployeeNo(e.target.value)} required disabled={mode === 'edit'} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00] disabled:bg-[#f5f5f5] disabled:text-[#525252]" placeholder="EMP-1234" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[#525252]">Employment Status</label>
-            <select value={employmentStatus} onChange={(e) => setEmploymentStatus(e.target.value as 'Trainee' | 'Regular')} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]">
-              <option value="Trainee">Trainee</option>
-              <option value="Regular">Regular</option>
-            </select>
-          </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
+            Full Name
+            <input value={fullName} readOnly placeholder="Resolved from worker profile" className="h-[42px] rounded-lg border border-[#e2e8f0] bg-white px-3 text-sm font-normal text-[#525252] outline-none" />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
+            Worker ID
+            <input value={employeeNo} onChange={(event) => setEmployeeNo(event.target.value)} readOnly={mode === 'edit'} required placeholder="EMP-1048" className="h-[42px] rounded-lg border border-[#e2e8f0] bg-white px-3 text-sm font-normal text-[#525252] outline-none focus:border-[#f54a00] focus:ring-2 focus:ring-[#f54a00]/20 read-only:bg-[#f9f9f9]" />
+          </label>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-[#525252]">Client Factory</label>
-          <select value={companyId} onChange={(e) => setCompanyId(e.target.value)} required className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]">
-            <option value="">Select a client</option>
-            {referenceData?.companies.map((c) => <option key={c.id} value={c.id}>{c.company_name}</option>)}
-          </select>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <DeploymentRecordSelect label="Client Factory" value={companyId} options={companyOptions} placeholder="Select client factory" required onChange={setCompanyId} />
+          <DeploymentRecordSelect label="Position" value={position} options={positionOptions} placeholder="Select position" onChange={setPosition} />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[#525252]">Position</label>
-            <input value={position} onChange={(e) => setPosition(e.target.value)} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]" placeholder="Production" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[#525252]">Department</label>
-            <input value={department} onChange={(e) => setDepartment(e.target.value)} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]" placeholder="Assembly" />
-          </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
+            Contract Start
+            <input type="date" value={contractStart} onChange={(event) => setContractStart(event.target.value)} className="h-[42px] rounded-lg border border-[#e2e8f0] px-3 text-sm font-normal text-[#525252] outline-none focus:border-[#f54a00] focus:ring-2 focus:ring-[#f54a00]/20" />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
+            Contract End
+            <input type="date" value={contractEnd} onChange={(event) => setContractEnd(event.target.value)} className="h-[42px] rounded-lg border border-[#e2e8f0] px-3 text-sm font-normal text-[#525252] outline-none focus:border-[#f54a00] focus:ring-2 focus:ring-[#f54a00]/20" />
+          </label>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[#525252]">Contract Start</label>
-            <input type="date" value={contractStart} onChange={(e) => setContractStart(e.target.value)} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]" />
+
+        <fieldset>
+          <legend className="mb-2.5 text-[13px] font-medium text-black">Deployment Status</legend>
+          <div className="flex gap-2.5">
+            {(['Trainee', 'Regular'] as const).map((status) => {
+              const selected = employmentStatus === status
+              return (
+                <button key={status} type="button" aria-pressed={selected} onClick={() => setEmploymentStatus(status)} className={`rounded-[22px] p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00] ${selected ? 'border-2 border-[#f54a00]' : 'border-2 border-transparent opacity-50'}`}>
+                  <StatusPill type="deployment" value={status} />
+                </button>
+              )
+            })}
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[#525252]">Contract End</label>
-            <input type="date" value={contractEnd} onChange={(e) => setContractEnd(e.target.value)} className="rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm outline-none focus:border-[#f54a00]" />
-          </div>
+        </fieldset>
+
+        <div className="flex h-[50px] gap-3">
+          <button type="button" onClick={onClose} disabled={submitting} className="w-[140px] rounded-[10px] text-base font-medium text-[#171717] hover:bg-[#f8f8f8] disabled:opacity-50">Cancel</button>
+          <button type="submit" disabled={submitting} className="flex-1 rounded-[10px] bg-[#f54a00] text-[15px] font-medium text-white hover:bg-[#d43f00] disabled:opacity-50">
+            {submitting ? 'Saving…' : mode === 'create' ? 'Add Record' : 'Save Record'}
+          </button>
         </div>
-        <button type="submit" disabled={submitting} className="mt-2 h-11 rounded-lg bg-[#f54a00] font-medium text-white hover:bg-[#d43f00] disabled:opacity-50">
-          {submitting ? 'Saving...' : mode === 'create' ? 'Create Record' : 'Save Changes'}
-        </button>
       </form>
     </Modal>
   )
