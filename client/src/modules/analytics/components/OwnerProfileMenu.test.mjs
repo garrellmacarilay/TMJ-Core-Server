@@ -39,7 +39,7 @@ test('shared profile menu exposes account and logout actions', () => {
 test('owner sidebar uses the shared profile menu and maps My Account', () => {
   assert.match(sidebar, /import ProfileMenu from '@\/shared\/components\/ProfileMenu'/)
   assert.match(sidebar, /<ProfileMenu[\s\S]*?onLogout=\{onLogout\}/)
-  assert.match(sidebar, /if \(page === 'My Account'\) onNavigate\('Account'\)/)
+  assert.match(sidebar, /onNavigate\(page === 'My Account' \? 'Account' : page\)/)
   assert.doesNotMatch(sidebar, /OwnerProfileMenu/)
   assert.doesNotMatch(sidebar, /onClick=\{onLogout\}/)
 })

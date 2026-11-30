@@ -3,40 +3,67 @@ import type { User } from '@supabase/supabase-js'
 import ProfileMenu from '@/shared/components/ProfileMenu'
 import './OwnerPortal.css'
 
-const assetRoot = '/images/owner-portal'
+const ownerAssets = '/images/owner-portal'
+const managerAssets = '/images/manager-dashboard'
+const staffAssets = '/images/applicants-6583'
 
-type OwnerPage = 'Account' | 'Dashboard' | 'Reports'
+export type SidebarRole = 'Owner' | 'HR Manager' | 'HR Staff'
 
-interface OwnerSidebarProps {
-  activePage: OwnerPage | null
-  onLogout: () => void
-  onNavigate: (page: OwnerPage) => void
-  user: User
+/** Fixed, ordered primary navigation per role (master prompt §7). Child pages
+ *  such as Contract Renewals keep their parent item active instead of adding one. */
+const NAVIGATION: Record<SidebarRole, { label: string; icon: (active: boolean) => string }[]> = {
+  Owner: [
+    { label: 'Dashboard', icon: (active) => `${ownerAssets}/${active ? 'dashboard-active.svg' : 'dashboard-inactive.svg'}` },
+    { label: 'Reports', icon: (active) => `${ownerAssets}/${active ? 'reports-active.svg' : 'reports-inactive.svg'}` },
+  ],
+  'HR Manager': [
+    { label: 'Dashboard', icon: () => `${managerAssets}/dashboard.svg` },
+    { label: 'Deployment Records', icon: () => `${managerAssets}/application-review.svg` },
+    { label: 'User Accounts', icon: () => `${managerAssets}/accounts.svg` },
+    { label: 'Reports', icon: () => `${managerAssets}/reports.svg` },
+  ],
+  'HR Staff': [
+    { label: 'Dashboard', icon: () => `${staffAssets}/dashboard.svg` },
+    { label: 'Records', icon: () => `${staffAssets}/records.svg` },
+    { label: 'Applicants', icon: () => `${staffAssets}/applicants.svg` },
+  ],
 }
 
-/** The Figma-defined, two-destination navigation reserved for Agency Owners. */
-export default function OwnerSidebar({ activePage, onLogout, onNavigate, user }: OwnerSidebarProps) {
+const ROLE_LABEL: Record<SidebarRole, string> = {
+  Owner: 'Agency Owner',
+  'HR Manager': 'HR Manager',
+  'HR Staff': 'HR Staff',
+}
+
+interface OwnerSidebarProps {
+  activePage: string | null
+  onLogout: () => void
+  onNavigate: (page: string) => void
+  user: User
+  /** Defaults to the Agency Owner's two-destination navigation (Figma 10:3218). */
+  role?: SidebarRole
+}
+
+/** Role-aware sidebar shared by the Owner portal pages and the shared Contract
+ *  Renewals / Reports pages. Navigation items never vary within a role. */
+export default function OwnerSidebar({ activePage, onLogout, onNavigate, user, role = 'Owner' }: OwnerSidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
   const displayName = user.email?.endsWith('@tmj-demo.com')
     ? user.email.split('@')[0]
-    : (user.user_metadata?.full_name || 'Agency Owner')
+    : (user.user_metadata?.full_name || ROLE_LABEL[role])
 
   return (
     <aside
       className={`owner-sidebar ${collapsed ? 'owner-sidebar--collapsed' : ''}`}
     >
       <div className="owner-sidebar__brand">
-        <img src={`${assetRoot}/logo.png`} alt="TMJ Manpower" className="owner-sidebar__logo" />
+        <img src={`${ownerAssets}/logo.png`} alt="TMJ Manpower" className="owner-sidebar__logo" />
         {!collapsed && <span className="owner-sidebar__brand-name">TMJ Manpower</span>}
       </div>
 
-      <nav className="owner-sidebar__nav" aria-label="Agency Owner navigation">
-        {(['Dashboard', 'Reports'] as const).map((label) => {
+      <nav className="owner-sidebar__nav" aria-label={`${ROLE_LABEL[role]} navigation`}>
+        {NAVIGATION[role].map(({ label, icon }) => {
           const active = activePage === label
-          const icon = label === 'Dashboard'
-            ? `${assetRoot}/${active ? 'dashboard-active.svg' : 'dashboard-inactive.svg'}`
-            : `${assetRoot}/${active ? 'reports-active.svg' : 'reports-inactive.svg'}`
-
           return (
             <button
               key={label}
@@ -45,7 +72,7 @@ export default function OwnerSidebar({ activePage, onLogout, onNavigate, user }:
               className={`owner-sidebar__nav-button ${active ? 'is-active' : ''}`}
               aria-current={active ? 'page' : undefined}
             >
-              <img src={icon} alt="" className="owner-sidebar__nav-icon" />
+              <img src={icon(active)} alt="" className="owner-sidebar__nav-icon" />
               {!collapsed && <span className="whitespace-nowrap">{label}</span>}
             </button>
           )
@@ -56,16 +83,14 @@ export default function OwnerSidebar({ activePage, onLogout, onNavigate, user }:
       <ProfileMenu
         user={user}
         onLogout={onLogout}
-        onNavigate={(page) => {
-          if (page === 'My Account') onNavigate('Account')
-        }}
+        onNavigate={(page) => onNavigate(page === 'My Account' ? 'Account' : page)}
         className="owner-sidebar__profile"
       >
-        <img src={`${assetRoot}/profile.png`} alt="" className="owner-sidebar__profile-image" />
+        <img src={`${ownerAssets}/profile.png`} alt="" className="owner-sidebar__profile-image" />
         {!collapsed && (
           <span className="owner-sidebar__profile-copy">
             <strong>{displayName}</strong>
-            <span>Agency Owner</span>
+            <span>{ROLE_LABEL[role]}</span>
           </span>
         )}
       </ProfileMenu>
@@ -75,7 +100,7 @@ export default function OwnerSidebar({ activePage, onLogout, onNavigate, user }:
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         className="owner-sidebar__collapse"
       >
-        <img src={`${assetRoot}/sidebar-collapse.svg`} alt="" className={`owner-sidebar__collapse-icon ${collapsed ? 'is-collapsed' : ''}`} />
+        <img src={`${ownerAssets}/sidebar-collapse.svg`} alt="" className={`owner-sidebar__collapse-icon ${collapsed ? 'is-collapsed' : ''}`} />
       </button>
     </aside>
   )
