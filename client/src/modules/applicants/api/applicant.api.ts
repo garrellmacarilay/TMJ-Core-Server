@@ -118,6 +118,18 @@ export interface UploadFileResult {
   signedUrl: string
 }
 
+/** Replace one of the applicant's own Rejected documents with an uploaded file (draft flow). */
+export async function replaceRejectedDocument(documentId: string, fileAssetId: string): Promise<void> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/applicants/me/documents/${encodeURIComponent(documentId)}/replace`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ file_asset_id: fileAssetId }),
+  })
+  const body = await res.json().catch(() => null)
+  if (!res.ok || !body?.success) throw new Error(body?.error || `Replacement failed (${res.status})`)
+}
+
 export async function uploadFile(file: File, documentName: string): Promise<UploadFileResult> {
   const token = await getAccessToken()
   const formData = new FormData()

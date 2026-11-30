@@ -848,6 +848,32 @@
   font-size: 13px;
 }
 
+.applicant-status-card__reupload {
+  position: relative;
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border: 1px solid #f54a00;
+  border-radius: 8px;
+  color: #f54a00;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.applicant-status-card__reupload:focus-within {
+  outline: 3px solid rgba(245, 74, 0, 0.28);
+  outline-offset: 2px;
+}
+
+.applicant-status-card__reupload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .applicant-upload-status--rejected { color: #b91c1c; }
 .applicant-upload-status--verified { color: #15803d; }
 .applicant-upload-status--missing { color: #737373; }

@@ -7,6 +7,7 @@ async page => {
   let uploadCount = 0
   let portalApplicantId = null
   let portalApplication = null
+  const replaceCalls = []
   const portalDocument = (document_name, review_status = 'Submitted', rejection_reason = null) => ({
     id: `portal-${document_name}`, document_name, original_filename: `${document_name}.pdf`,
     uploaded_at: '2026-11-30T08:00:00Z', review_status, rejection_reason, reviewed_at: null,
@@ -59,6 +60,14 @@ async page => {
           },
         },
       })
+    }
+    const replaceMatch = path.match(/^\/api\/applicants\/me\/documents\/([^/]+)\/replace$/)
+    if (replaceMatch && route.request().method() === 'POST') {
+      replaceCalls.push({ id: decodeURIComponent(replaceMatch[1]), ...route.request().postDataJSON() })
+      myDocuments = myDocuments.map(document => document.id === decodeURIComponent(replaceMatch[1])
+        ? { ...portalDocument(document.document_name), id: 'portal-replacement' }
+        : document)
+      return route.fulfill({ status: 201, json: { success: true, data: { id: 'portal-replacement', version_number: 2, review_status: 'Submitted' } } })
     }
     if (path === '/api/applicants/upload') {
       uploadCount += 1
@@ -383,10 +392,27 @@ async page => {
     ? portalDocument('NBI Clearance', 'Rejected', 'The scan is blurry. Please provide a clearer copy.')
     : document)
   portalApplicantId = 'application-fixture'
-  portalApplication = { application_no: 'APP-2026-0001', status: 'Rejected', date_applied: '2026-11-30', remarks: 'Required clearances are incomplete.' }
+
+  // Pending application: the applicant can replace the rejected document (draft flow).
+  portalApplication = { application_no: 'APP-2026-0001', status: 'Pending', date_applied: '2026-11-30', remarks: null }
   await page.setViewportSize({ width: 1440, height: 1026 })
   await page.reload()
   await page.getByText('Action needed', { exact: true }).waitFor()
+  const uploadsBeforeReplace = uploadCount
+  await page.getByLabel('Upload replacement for NBI Clearance').setInputFiles({ name: 'nbi-clearance.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 replacement') })
+  await page.getByText('NBI Clearance was re-uploaded and is waiting for review.', { exact: true }).waitFor()
+  check(uploadCount === uploadsBeforeReplace + 1, 'Replacement file was not uploaded first')
+  check(replaceCalls.length === 1 && replaceCalls[0].id === 'portal-NBI Clearance' && replaceCalls[0].file_asset_id === `asset-fixture-${uploadCount}`, 'Replacement did not POST the uploaded file for the rejected document')
+  check(await page.getByText('Action needed', { exact: true }).count() === 0, 'Legal Requirements should no longer need action after re-upload')
+
+  // Rejected application: no re-upload control, reason and decision shown.
+  myDocuments = myDocuments.map(document => document.document_name === 'NBI Clearance'
+    ? portalDocument('NBI Clearance', 'Rejected', 'The scan is blurry. Please provide a clearer copy.')
+    : document)
+  portalApplication = { application_no: 'APP-2026-0001', status: 'Rejected', date_applied: '2026-11-30', remarks: 'Required clearances are incomplete.' }
+  await page.reload()
+  await page.getByText('Action needed', { exact: true }).waitFor()
+  check(await page.getByLabel('Upload replacement for NBI Clearance').count() === 0, 'Re-upload must not be offered once the application is decided')
   const legalGroup = page.locator('.applicant-status-card__group--rejected')
   check(await legalGroup.count() === 1 && (await legalGroup.locator('.applicant-status-card__name').innerText()) === 'Legal Requirements', 'Rejected NBI Clearance must flag only the Legal Requirements group')
   check(await legalGroup.getByText('The scan is blurry. Please provide a clearer copy.', { exact: true }).isVisible(), 'Rejection reason is not shown to the applicant')
@@ -418,6 +444,7 @@ async page => {
       'Figma applicant status portal',
       'Figma Applicant Portal mobile layout',
       'rejected document reason in portal',
+      'rejected document re-upload while pending (draft)',
       'application decision and reason in portal',
       'approved profile fields',
       'mobile containment',

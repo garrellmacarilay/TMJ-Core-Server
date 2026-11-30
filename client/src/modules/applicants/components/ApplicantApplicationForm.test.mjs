@@ -80,6 +80,11 @@ test('submitted applicants see the Figma application status portal', () => {
   assert.match(source, /Application Status/)
   for (const status of ['Pending', 'Approved', 'Rejected', 'Hired']) assert.match(source, new RegExp(`${status}: \\{ label:`))
   assert.match(source, /\{myApplication\.remarks && /)
+  // Draft re-upload: only while Pending, validated, upload then replace, then refresh.
+  assert.match(source, /myApplication\?\.status === 'Pending' \? \(/)
+  assert.match(source, /const hasAllowedExtension = \/\\\.\(pdf\|jpe\?g\|png\)\$\/i\.test\(file\.name\)\n    if \(!ALLOWED_DOCUMENT_TYPES\.includes\(file\.type\) && !hasAllowedExtension\) \{\n      return setReplaceMessage/)
+  assert.match(source, /await uploadFile\(file, documentName\)\n      await replaceRejectedDocument\(documentId, uploaded\.fileAssetId\)\n      setMyDocuments\(await fetchMyDocuments\(\)\)/)
+  assert.doesNotMatch(source, /Online re-upload is not available yet/)
   assert.doesNotMatch(source, /PhilHealth MDR is unreadable/)
   assert.match(styles, /\.applicant-status-portal__topbar \{[\s\S]*?height: 85px;/)
   assert.match(styles, /\.applicant-status-portal__content \{[\s\S]*?padding: 40px 120px;/)

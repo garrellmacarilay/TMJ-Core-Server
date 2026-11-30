@@ -5,6 +5,7 @@ import SuccessModal from '@/shared/components/SuccessModal'
 import {
   fetchMyDocuments,
   fetchMyProfile,
+  replaceRejectedDocument,
   submitApplication,
   uploadFile,
   type ApplicantProfile,
@@ -131,6 +132,30 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
   const [myDocuments, setMyDocuments] = useState<MyApplicationDocument[] | null>(null)
   const [myDocumentsError, setMyDocumentsError] = useState('')
   const [myApplication, setMyApplication] = useState<ApplicantProfile['application']>(null)
+  const [replacingId, setReplacingId] = useState<string | null>(null)
+  const [replaceMessage, setReplaceMessage] = useState<{ id: string; text: string; ok: boolean } | null>(null)
+
+  // Draft flow (approved to draft 2026-11-30): upload to private B2, then swap the rejected version.
+  const replaceDocument = async (documentId: string, documentName: string, file: File | undefined) => {
+    if (!file) return
+    const hasAllowedExtension = /\.(pdf|jpe?g|png)$/i.test(file.name)
+    if (!ALLOWED_DOCUMENT_TYPES.includes(file.type) && !hasAllowedExtension) {
+      return setReplaceMessage({ id: documentId, text: 'Choose a PDF, JPG, or PNG file.', ok: false })
+    }
+    if (file.size > MAX_DOCUMENT_SIZE) return setReplaceMessage({ id: documentId, text: 'The file must be 10MB or smaller.', ok: false })
+    setReplacingId(documentId)
+    setReplaceMessage(null)
+    try {
+      const uploaded = await uploadFile(file, documentName)
+      await replaceRejectedDocument(documentId, uploaded.fileAssetId)
+      setMyDocuments(await fetchMyDocuments())
+      setReplaceMessage({ id: documentId, text: documentName + ' was re-uploaded and is waiting for review.', ok: true })
+    } catch (error) {
+      setReplaceMessage({ id: documentId, text: error instanceof Error ? error.message : 'Re-upload failed.', ok: false })
+    } finally {
+      setReplacingId(null)
+    }
+  }
 
   useEffect(() => {
     if (!applicationComplete) return
@@ -325,6 +350,10 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
           <section className="applicant-status-card" aria-labelledby="document-status-title">
             <h2 id="document-status-title">Document Status</h2>
             {myDocumentsError && <p role="alert" className="applicant-status-card__message">{myDocumentsError}</p>}
+            {/* Card-level so a successful re-upload stays visible after its group leaves "Action needed". */}
+            {replaceMessage && (
+              <p role={replaceMessage.ok ? 'status' : 'alert'} className="applicant-status-card__message">{replaceMessage.text}</p>
+            )}
             {!myDocumentsError && myDocuments === null && <p role="status" className="applicant-status-card__message">Loading document status…</p>}
             {myDocuments && (
               <ul>
@@ -346,9 +375,22 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
                             <li key={document.id}>
                               <strong>{document.document_name}</strong>
                               <span>{document.rejection_reason}</span>
+                              {myApplication?.status === 'Pending' ? (
+                                <label className="applicant-status-card__reupload">
+                                  {replacingId === document.id ? 'Uploading…' : 'Upload replacement'}
+                                  <input
+                                    type="file"
+                                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                    disabled={replacingId !== null}
+                                    aria-label={`Upload replacement for ${document.document_name}`}
+                                    onChange={(event) => { void replaceDocument(document.id, document.document_name, event.target.files?.[0]); event.target.value = '' }}
+                                  />
+                                </label>
+                              ) : (
+                                <span className="applicant-status-card__note">Re-upload is available while the application is under review.</span>
+                              )}
                             </li>
                           ))}
-                          <li className="applicant-status-card__note">Online re-upload is not available yet.</li>
                         </ul>
                       )}
                     </li>
