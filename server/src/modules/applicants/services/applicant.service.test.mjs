@@ -12,6 +12,11 @@ test('Applicant uploads use the Multer buffer and original file metadata', () =>
   assert.match(serviceSource, /await deletePrivateFile\(uploaded\.key\)/)
 })
 
+test('HR review previews sign B2 assets and tolerate signing failures', () => {
+  assert.match(serviceSource, /asset\?\.storage_provider === 'b2' && asset\.storage_path/)
+  assert.match(serviceSource, /createPrivateDownloadUrl\(asset\.storage_path, asset\.original_filename\)\.catch\(\(\) => null\)/)
+})
+
 test('multipart parsing is limited to the Applicant upload endpoint', () => {
   assert.match(
     appSource,

@@ -160,10 +160,14 @@ export class ApplicantService {
         if (assetId) {
           const { data: asset } = await client
             .from('file_assets')
-            .select('bucket, storage_path, cloudinary_url, secure_url')
+            .select('bucket, storage_path, storage_provider, original_filename, cloudinary_url, secure_url')
             .eq('id', assetId)
             .single()
-          if (asset?.bucket && asset?.storage_path) {
+          if (asset?.storage_provider === 'b2' && asset.storage_path) {
+            // The asset row was read through the HR caller's RLS client, so
+            // signing it here does not widen access.
+            previewUrl = await createPrivateDownloadUrl(asset.storage_path, asset.original_filename).catch(() => null)
+          } else if (asset?.bucket && asset?.storage_path) {
             const { data: signed } = await client.storage
               .from(asset.bucket)
               .createSignedUrl(asset.storage_path, 3600)
