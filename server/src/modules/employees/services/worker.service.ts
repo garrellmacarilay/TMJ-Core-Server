@@ -353,6 +353,7 @@ export class WorkerService {
     // resolved in the mapping below.
     let query = client.from('employees').select(
       `id, profile_id, employee_no, employment_status, atm_account_no, hired_at, created_at, updated_at, position_id, applicant_id, archived_at, archive_reason,
+       archiver:profiles!archived_by(first_name, last_name),
        profiles!profile_id!inner(first_name, middle_name, last_name, status),
        deployment!left(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
        employee_requirements(id, status, issue_date, expiration_date)`,
@@ -426,6 +427,7 @@ export class WorkerService {
         employment_status: row.employment_status,
         archived_at: row.archived_at ?? null,
         archive_reason: row.archive_reason ?? null,
+        archived_by_name: row.archiver ? `${row.archiver.first_name} ${row.archiver.last_name}`.trim() : null,
         requirements: summary,
         compliance: deriveComplianceBadge(summary),
       } as HrDeploymentRecordWithRequirements
