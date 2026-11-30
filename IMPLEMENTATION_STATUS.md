@@ -118,6 +118,12 @@ get "profile could not be loaded" and never reach the portal. Fixed by reading w
 derives Uploaded / Verified / Action needed / Not uploaded from current documents. `applicant-application-form.browser.js`
 passes in full, after updating its stale "Hi, Demo" expectation to the email-prefix greeting from `cd433fe`.
 
-Non-gated options: (a) fix the decision notification insert server-side; (b) show the application-level
-decision (Approved/Rejected + remarks) in the portal; (c) generate notifications
+**Decision notifications (2026-11-30, `8cf9a7c`):** `decideApplication` inserted notifications with the HR
+caller token, which TMJ-121 RLS rejects ("creation is server-only"), so none were ever created. Every insert now
+goes through `createNotification()` in `notification.service.ts`. It uses the service role only after the
+triggering action is authorized, and it is non-fatal. Note: Applicants have no `notifications:self` permission
+and the portal has no bell, so applicants still cannot *read* these rows. Exposing them is an RBAC change (governed).
+
+Non-gated options: (a) show the application-level decision (Approved/Rejected + remarks) in the portal,
+read from `applicants.status`/`remarks` via `/me` (no RBAC change); (b) generate notifications
 from more real events (contract expiry, document review), which depends on the open `compliance_status` trigger decision.
