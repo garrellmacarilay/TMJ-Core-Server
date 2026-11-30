@@ -13,6 +13,13 @@ test('self profile update accepts only identity fields', () => {
   }
 })
 
+test('account-management reads never use the anon client (TMJ-121 revoked anon on roles/profiles)', () => {
+  const controller = readFileSync(join(__dirname, '../controllers/auth.controller.ts'), 'utf8')
+  assert.doesNotMatch(controller, /from '\.\.\/\.\.\/\.\.\/config\/supabase'/)
+  assert.doesNotMatch(controller, /await supabase\b/)
+  assert.match(controller, /await this\.caller\(req\)\.from\('roles'\)/)
+})
+
 test('PATCH /auth/me is account:self and runs under the caller token', () => {
   const routes = readFileSync(join(__dirname, 'auth.routes.ts'), 'utf8')
   const controller = readFileSync(join(__dirname, '../controllers/auth.controller.ts'), 'utf8')

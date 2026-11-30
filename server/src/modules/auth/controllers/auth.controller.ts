@@ -2,7 +2,6 @@ import { Request, Response, NextFunction } from 'express'
 import { createClient } from '@supabase/supabase-js'
 import { AuthService, createUserSchema, updateUserSchema } from '../services/auth.service'
 import { authenticate, AuthenticatedRequest } from '../../../shared/middleware/auth.middleware'
-import { supabase } from '../../../config/supabase'
 import { HR_ROLES } from '../../../shared/middleware/role.middleware'
 import { writeAuditLog, getRequestIp } from '../../../shared/utils/audit'
 import { isTmjRole, ROLE_PERMISSIONS } from '../../../shared/auth/permissions'
@@ -13,6 +12,14 @@ const MANAGE_ACCOUNT_ROLES = ['HR Manager']
 
 export class AuthController {
   private authService = new AuthService()
+
+  /** Caller-token client. TMJ-121 revoked anon access to roles/profiles, so
+   *  account-management reads must run as the signed-in HR Manager (RLS applies). */
+  private caller(req: AuthenticatedRequest) {
+    return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, {
+      global: { headers: { Authorization: `Bearer ${req.accessToken}` } },
+    })
+  }
 
   /** Return the authoritative active profile, role, and capability set. */
   getCurrentUser = async (
@@ -235,9 +242,9 @@ export class AuthController {
   }
 
   /** List the assignable roles (US-4.6 AC2 — role-based permissions). */
-  listRoles = async (_req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+  listRoles = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { data, error } = await supabase.from('roles').select('id, name').order('name')
+      const { data, error } = await this.caller(req).from('roles').select('id, name').order('name')
       if (error) throw new Error(`Failed to load roles: ${error.message}`)
       res.json({ success: true, data: { roles: data } })
     } catch (err) {
@@ -273,7 +280,7 @@ export class AuthController {
       }
 
       // Resolve the role name for the audit row before creating anything.
-      const { data: roleRow, error: roleError } = await supabase
+      const { data: roleRow, error: roleError } = await this.caller(req)
         .from('roles')
         .select('id, name')
         .eq('id', parsed.data.role_id)
@@ -329,7 +336,7 @@ export class AuthController {
       }
 
       // Snapshot the target account before mutating (audit before/after).
-      const { data: before, error: beforeError } = await supabase
+      const { data: before, error: beforeError } = await this.caller(req)
         .from('profiles')
         .select('id, first_name, middle_name, last_name, role_id, status, roles(name)')
         .eq('id', targetId)
@@ -344,7 +351,7 @@ export class AuthController {
       // Resolve the new role name when the role changed, for the audit row.
       let newRoleName: string | null = null
       if (parsed.data.role_id) {
-        const { data: roleRow } = await supabase
+        const { data: roleRow } = await this.caller(req)
           .from('roles')
           .select('name')
           .eq('id', parsed.data.role_id)
@@ -467,7 +474,7 @@ export class AuthController {
 
       // Snapshot before the delete so the audit row records what was removed
       // (after the delete the profile row is gone and cannot be re-read).
-      const { data: before, error: beforeError } = await supabase
+      const { data: before, error: beforeError } = await this.caller(req)
         .from('profiles')
         .select('id, first_name, middle_name, last_name, role_id, status, roles(name)')
         .eq('id', targetId)
