@@ -18,13 +18,13 @@ import { downloadCsv } from '@/shared/utils/exportCsv'
  * ones) and every client factory with worker rollups.
  */
 
-const logoImage = 'https://www.figma.com/api/mcp/asset/d21cc855-ed4c-48a8-ba3d-004d484dac91.png'
-const profileImage = 'https://www.figma.com/api/mcp/asset/32ab9829-6847-45c0-abd8-4101155f388c.png'
-const dashboardIcon = 'https://www.figma.com/api/mcp/asset/6c08ff89-fc9d-4c3c-bc45-0b39ff94bdd8.svg'
-const deploymentIcon = 'https://www.figma.com/api/mcp/asset/10a1ce3d-6e66-4e3e-b2ba-4430428ad280.svg'
-const accountsIcon = 'https://www.figma.com/api/mcp/asset/cd2b7b85-913e-4988-a84c-4edcef18f148.svg'
-const collapseIcon = 'https://www.figma.com/api/mcp/asset/ec83a469-15c8-4c9d-92f6-2317c9e3bf9f.svg'
-const searchIcon = 'https://www.figma.com/api/mcp/asset/631e9b41-ec7d-462e-bccb-97909efe001e.svg'
+const logoImage = '/images/archived-workers-4041/logo.png'
+const profileImage = '/images/archived-workers-4041/profile.png'
+const dashboardIcon = '/images/archived-workers-4041/dashboard.svg'
+const deploymentIcon = '/images/archived-workers-4041/deployment.svg'
+const accountsIcon = '/images/archived-workers-4041/accounts.svg'
+const collapseIcon = '/images/archived-workers-4041/collapse.svg'
+const searchIcon = '/images/deployment-records-4538/search.svg'
 
 type MasterTab = 'employees' | 'companies'
 type SortDirection = 'asc' | 'desc'

@@ -16,15 +16,15 @@ import type { ComplianceOverview } from '@/modules/employees/api/hr.api'
 import ProfileMenu from '@/shared/components/ProfileMenu'
 import OwnerNotificationsModal from './OwnerNotificationsModal'
 
-const logoImage = 'https://www.figma.com/api/mcp/asset/d21cc855-ed4c-48a8-ba3d-004d484dac91.png'
-const profileImage = 'https://www.figma.com/api/mcp/asset/32ab9829-6847-45c0-abd8-4101155f388c.png'
-const dashboardIcon = 'https://www.figma.com/api/mcp/asset/6c08ff89-fc9d-4c3c-bc45-0b39ff94bdd8.svg'
-const deploymentIcon = 'https://www.figma.com/api/mcp/asset/10a1ce3d-6e66-4e3e-b2ba-4430428ad280.svg'
-const collapseIcon = 'https://www.figma.com/api/mcp/asset/ec83a469-15c8-4c9d-92f6-2317c9e3bf9f.svg'
-const bellIcon = 'https://www.figma.com/api/mcp/asset/f3456a33-61dc-417d-8f49-f75889775179.svg'
-const workerIcon = 'https://www.figma.com/api/mcp/asset/137e8f11-6276-4ee2-b087-a5233318d4b3.svg'
-const factoryIcon = 'https://www.figma.com/api/mcp/asset/0c824705-3d4f-47c8-a5ef-fcea87ca4d5a.svg'
-const alertIcon = 'https://www.figma.com/api/mcp/asset/b11b46b9-e23e-4e4f-8bff-461303fe73ed.svg'
+const logoImage = '/images/applicants-6583/logo.png'
+const profileImage = '/images/applicants-6583/profile.png'
+const dashboardIcon = '/images/applicants-6583/dashboard.svg'
+const deploymentIcon = '/images/applicants-6583/records.svg'
+const collapseIcon = '/images/applicants-6583/collapse.svg'
+const bellIcon = '/images/manager-dashboard/bell.svg'
+const workerIcon = '/images/manager-dashboard/worker.svg'
+const factoryIcon = '/images/manager-dashboard/factory.svg'
+const alertIcon = '/images/manager-dashboard/alert.svg'
 
 /** Relative "time ago" label for the recent-history feed. */
 function timeAgo(iso: string): string {
@@ -40,7 +40,7 @@ function timeAgo(iso: string): string {
   return new Date(iso).toLocaleDateString()
 }
 
-const fileIcon = 'https://www.figma.com/api/mcp/asset/689f7175-0dc8-4c7f-8bed-2744c8e77ba6.svg'
+const fileIcon = '/images/applicants-6583/applicants.svg'
 
 const navigation = [
   ['Dashboard', dashboardIcon],
