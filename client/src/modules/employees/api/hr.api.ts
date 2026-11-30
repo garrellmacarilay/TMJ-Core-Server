@@ -61,6 +61,9 @@ export interface HrDeploymentRecord {
   created_by: string | null
   created_at: string
   updated_at: string | null
+  archived_at?: string | null
+  archive_reason?: string | null
+  archived_by_name?: string | null
 }
 
 export interface HrDeploymentRecordWithRequirements extends HrDeploymentRecord {
@@ -156,6 +159,8 @@ export async function fetchHrRecords(params: {
   company_id?: string
   /** US-4.3: derived compliance badge filter (Compliant/Pending/At Risk/Failed). */
   compliance?: ComplianceBadge
+  /** true: archived workers only; default excludes them. */
+  archived?: boolean
   limit?: number
   offset?: number
 } = {}): Promise<FetchHrRecordsResult> {
@@ -165,6 +170,7 @@ export async function fetchHrRecords(params: {
   if (params.status) url.searchParams.set('status', params.status)
   if (params.company_id) url.searchParams.set('company_id', params.company_id)
   if (params.compliance) url.searchParams.set('compliance', params.compliance)
+  if (params.archived) url.searchParams.set('archived', 'true')
   if (params.limit) url.searchParams.set('limit', String(params.limit))
   if (params.offset) url.searchParams.set('offset', String(params.offset))
 
@@ -432,18 +438,51 @@ export async function updateHrRecord(
   return { success: true }
 }
 
-/** Archive (soft-delete) a deployment record. */
-export async function archiveHrRecord(id: string): Promise<{ success: boolean; error?: string }> {
+async function sendHrMutation<T = unknown>(path: string, method: 'PATCH' | 'POST', body?: unknown): Promise<T> {
   const headers = await authHeaders()
-  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(id)}/archive`, {
-    method: 'PATCH',
+  const res = await fetch(`${API_BASE}/employees/${path}`, {
+    method,
     headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
   })
-  const data = await res.json()
-  if (!res.ok) {
-    return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
-  }
-  return { success: true }
+  const data = await res.json().catch(() => null)
+  if (!res.ok || data?.success === false) throw new Error(data?.error || data?.message || `Request failed (${res.status})`)
+  return data?.data as T
+}
+
+/** Archive a worker (soft, history-preserving). A reason is required. */
+export function archiveHrRecord(id: string, reason: string) {
+  return sendHrMutation(`${encodeURIComponent(id)}/archive`, 'PATCH', { reason })
+}
+
+/** Restore an archived worker. */
+export function restoreHrRecord(id: string) {
+  return sendHrMutation(`${encodeURIComponent(id)}/restore`, 'PATCH')
+}
+
+export interface ContractExtension {
+  id: string
+  deployment_id: string
+  previous_contract_end: string
+  new_contract_end: string
+  reason: string
+  extended_at: string
+  extender: { first_name: string; last_name: string } | null
+}
+
+/** Extend the worker's current contract; the server records the history row. */
+export function extendHrContract(id: string, newContractEnd: string, reason: string) {
+  return sendHrMutation<{ previous_contract_end: string; new_contract_end: string }>(
+    `${encodeURIComponent(id)}/contract-extensions`, 'POST', { new_contract_end: newContractEnd, reason },
+  )
+}
+
+export async function fetchContractExtensions(id: string): Promise<ContractExtension[]> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(id)}/contract-extensions`, { headers })
+  const data = await res.json().catch(() => null)
+  if (!res.ok || !data?.success) throw new Error(data?.error || `Request failed (${res.status})`)
+  return data.data ?? []
 }
 
 /** Update the compliance status of a single requirement. */

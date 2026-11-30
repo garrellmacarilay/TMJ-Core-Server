@@ -6,6 +6,9 @@ import {
   createHrRecord,
   updateHrRecord,
   archiveHrRecord,
+  restoreHrRecord,
+  extendHrContract,
+  fetchContractExtensions,
   updateHrRequirement,
   fetchIdCardPreview,
   generateIdCardPdf,
@@ -193,6 +196,7 @@ export function useHrRecords(params: {
   status?: string
   company_id?: string
   compliance?: ComplianceBadge
+  archived?: boolean
   limit?: number
   offset?: number
 } = {}) {
@@ -270,16 +274,51 @@ export function useUpdateHrRecord() {
   })
 }
 
-/** Mutation to archive a deployment record. */
+/** Refresh every view an archive/restore/extension can change. */
+function invalidateWorkerViews(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: HR_RECORDS_QUERY_KEY })
+  queryClient.invalidateQueries({ queryKey: HR_RECORD_QUERY_KEY })
+  // US-4.5: these change headcount, churn, and the renewal list.
+  queryClient.invalidateQueries({ queryKey: HR_ANALYTICS_QUERY_KEY })
+  queryClient.invalidateQueries({ queryKey: CONTRACT_EXTENSIONS_QUERY_KEY })
+}
+
+/** Mutation to archive a worker with a required reason. */
 export function useArchiveHrRecord() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: archiveHrRecord,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: HR_RECORDS_QUERY_KEY })
-      // US-4.5: archiving ends a contract — churn trend + headcount shift.
-      queryClient.invalidateQueries({ queryKey: HR_ANALYTICS_QUERY_KEY })
-    },
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => archiveHrRecord(id, reason),
+    onSuccess: () => invalidateWorkerViews(queryClient),
+  })
+}
+
+/** Mutation to restore an archived worker. */
+export function useRestoreHrRecord() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => restoreHrRecord(id),
+    onSuccess: () => invalidateWorkerViews(queryClient),
+  })
+}
+
+export const CONTRACT_EXTENSIONS_QUERY_KEY = ['hr-contract-extensions'] as const
+
+/** Mutation to extend a worker's current contract. */
+export function useExtendHrContract() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, newContractEnd, reason }: { id: string; newContractEnd: string; reason: string }) =>
+      extendHrContract(id, newContractEnd, reason),
+    onSuccess: () => invalidateWorkerViews(queryClient),
+  })
+}
+
+/** Contract extension history for one worker (contracts:view). */
+export function useContractExtensions(id: string | null) {
+  return useQuery({
+    queryKey: [...CONTRACT_EXTENSIONS_QUERY_KEY, id],
+    queryFn: () => fetchContractExtensions(id!),
+    enabled: Boolean(id),
   })
 }
 
