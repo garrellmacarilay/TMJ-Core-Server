@@ -1,0 +1,87 @@
+# TMJ Core — Implementation Status
+
+Baseline assessment: 2026-11-30. Branch `agent/tmj-121-rbac-rls-completion`.
+Repo is a **single git repo** (client/ and server/ share one root and one remote,
+`origin` = TMJ-Core-Server.git), not two repos as AGENTS.md §11 assumes.
+
+Status values: Done / Partial / Missing / Gated (governed change, needs Gar's approval).
+"Done" here means code exists and is wired to a real API; formal reviewer verdicts
+are still pending for most items (see `.agent/state.json`).
+
+## Checks at baseline
+
+| Check | Result |
+|---|---|
+| `server`: `tsc` build | Pass |
+| `server`: `node --test` applicant service | Pass (2/2) after updating stale upload assertions |
+| `server`: marketing.routes.test.ts | Fails to run under plain `node --test` (TS file, no runner configured) |
+| `client`: `tsc --noEmit` | Pass |
+| `client`: `node --test` | Pass (61/61) |
+| `TESTING.md` | Missing; no `test` script in either package.json |
+
+## Git
+
+| Commit | Push |
+|---|---|
+| `eede0d1` feat(storage): store applicant uploads in private B2 | Pushed to `origin/agent/tmj-121-rbac-rls-completion` |
+| fix(client/icons): replace expired Figma icon URLs with local SVGs | see `git log` |
+
+## Cross-cutting findings
+
+- **Routing**: client uses one `/` route with a `view` state switch in `App.tsx`; there are no per-page URLs.
+- **Icons**: Fixed 2026-11-30. 46 references loaded expired `figma.com/api/mcp/asset/...` URLs (all 404), so icons
+  were broken in DeploymentRecords, Dashboard (HR Staff), UserAccounts, MasterList, and adminNavigation. They now use
+  local verified assets (`archived-workers-4041/`, `applicants-6583/`, `manager-dashboard/`) plus 9 new vector SVGs
+  from Figma 10:4538 in `client/public/images/deployment-records-4538/`. No remote icon URLs remain.
+  Still open: icons are per-screen folders, not a central `<Icon>` component; some duplicate SVGs across folders.
+  Not yet checked visually in a browser.
+- **Synthetic data**: `recruitment/data/syntheticApplicant.ts` is still imported by ApplicationReview (TMJ-121 scope: remove).
+- **Pending-review migrations** (not applied): `00004_generated_documents_rls.sql`, `00005_no_hard_delete_records.sql`.
+
+## Module matrix
+
+| Role | Module | Component | Figma | Frontend | Backend | Notes / Blocker |
+|---|---|---|---|---|---|---|
+| Global | Notifications | Modal | — | Partial (OwnerNotificationsModal) | Partial: worker mark-read only | No list/unread/mark-all endpoints for staff roles; `notifications` table exists |
+| Global | Profile Menu → My Account | Modal + Page | 10:3676 | Done (ProfileMenu, OwnerAccount) | Partial (`/auth/me`, change-password) | No profile-update endpoint |
+| Owner | Dashboard | Page | 10:3218 | Done (OwnerDashboard) | Done (`/employees/analytics`) | |
+| Owner | Contract Renewal | Page | 10:4288 | Done (ContractRenewals) | Partial: route is `requireRole('Owner')` | TMJ-121 says shared by Owner/Manager/Staff; RBAC change = Gated |
+| Owner | Reports | Page | 10:3361, 3693, 3727, 3721 | Partial (OwnerReports) | Partial | Filters and PDF export unavailable (TMJ-119) |
+| Manager | Dashboard | Page | not linked | Done (ManagerDashboard) | Done (analytics) | |
+| Manager | Contract Renewal | Page | not linked | Partial | Gated | Same role-guard issue as Owner |
+| Manager | Deployment Records | Page | 10:4972 … 10:4997 | Partial (DeploymentRecords) | Partial: list/create/update/archive exist | Filters/sort/pagination server-side unverified |
+| Manager | Archived Workers + Restore | Page + Modal | 10:4450 group | Partial (ArchivedWorkers) | Missing: no restore or archived-list endpoint | Gated (TMJ-107: Gar kept backend as proposal) |
+| Manager | Extend Contract | Modal | 10:5010/5030 | Partial | Missing: `deployment_contract_extensions` table exists, no route | Gated (TMJ-107) |
+| Manager | User Accounts + Add/Edit | Page + Modals | 10:3941, 3891, 3916 | Done (UserAccounts) | Done (`/auth/users*`, `users:manage`) | Icons remote |
+| Manager | Reports | Page | 10:4103 | Partial (OwnerReports role=HR Manager) | Partial | Same as Owner reports |
+| Worker | Dashboard | Page | 10:2608 | Done (WorkerDashboardView) | Done (`/worker/dashboard`) | |
+| Worker | Contract History / View / Reupload | Modals | 10:2508, 2578, 2356 | Partial | Partial: submit_worker_requirement migration exists, no reupload route | TMJ-121 scope |
+| Staff | Dashboard + Contract Renewals | Page | 10:6444, 10:6018 | Done (Dashboard, TMJ-113) | Partial (renewals Owner-only) | |
+| Staff | Worker Records / Worker Profile | Page | 10:5203, 10:6801 | Partial (StaffWorkerDetails, TMJ-114/118 in progress) | Done (`/employees`, `/employees/:id`) | |
+| Staff | Add Records | Page | 10:5121? | Partial | Done (POST `/employees`) | |
+| Staff | Client Factories / Client Workers | Pages | 10:5160, 10:5189 | Partial (MasterList) | Partial: read-only master list | No factory CRUD |
+| Staff | Import Excel | Modal | 10:7182? | Missing | Missing | Needs a parser dependency and the agreed template |
+| Staff | Master List of Positions | Page | 10:5944? | Partial (MasterList) | Partial: `/employees/reference` read-only | No position CRUD |
+| Staff | Generate COE | Modal | 10:7175? | Done (CoePreviewModal) | Done (`/employees/:id/coe`) | Pending-review RLS migration 00004 |
+| Staff | Generate ID | Modal | 10:7166? | Done (IdCardPreviewModal) | Done (`/employees/:id/id-card`) | |
+| Staff | Dispatch Slip / Dispatch Form | Modal + Page | 10:7273, 10:5742? | Missing | Missing | Gated: "Dispatch issuance and Dispatch Form flow unresolved" (TMJ-114) |
+| Staff | Applicants + Approve/Reject | Page + Modals | 10:6583, 6572, 6560 | Done (TMJ-116) | Done (`/applicants/review*`) | |
+| Staff | Applicant Review + doc modals | Page + Modals | 10:6636, 6923, 7122, 7143 | Partial: uses synthetic fixture | Partial: no per-document reject endpoint | Doc preview still uses Supabase Storage signing, not B2 |
+| Applicant | Application Form 1/2, Upload, Review & Submit | Pages + Modals | 10:1603, 10:1986 | Done (ApplicantApplicationForm, TMJ-031) | Done (`/applicants/me`, upload, submit) | Upload now B2 (`eede0d1`) |
+| Applicant | Applicant Portal | Page | not linked | Partial | Partial (`/applicants/me`) | Resubmission after doc rejection missing |
+
+`?` = node mapping inferred from the prompt's grouping, not yet verified in Figma.
+
+## Gated items needing Gar's decision
+
+1. Archive-restore, archived list, and contract-extension endpoints (TMJ-107 kept these as proposals).
+2. Opening Contract Renewals to Manager and Staff (RBAC change; TMJ-121 approval mentions it, but the route still says Owner-only).
+3. Dispatch Slip / Dispatch Form flow (marked unresolved).
+4. Applying pending-review migrations 00004 and 00005.
+5. Open issue: `compliance_status` auto-trigger design (AGENTS.md §6), which affects worker document verification.
+
+## Next task
+
+Non-gated options: (a) remove the synthetic applicant fixture from ApplicationReview and switch
+document previews to B2 signed URLs (TMJ-121 scope); (b) notification list/unread/mark-all endpoints
+for staff roles (uses existing `notifications` table; still needs a decision on who can read which rows).
