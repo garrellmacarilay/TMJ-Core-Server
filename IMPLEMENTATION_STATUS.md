@@ -48,7 +48,7 @@ are still pending for most items (see `.agent/state.json`).
 
 | Role | Module | Component | Figma | Frontend | Backend | Notes / Blocker |
 |---|---|---|---|---|---|---|
-| Global | Notifications | Modal | — | Partial (OwnerNotificationsModal) | Partial: worker mark-read only | No list/unread/mark-all endpoints for staff roles; `notifications` table exists |
+| Global | Notifications | Modal | 10:2873 | Done: live data for Owner/Manager/Staff (`e8dbf74`, `cf46538`) | Done: `GET /api/notifications`, `PATCH /:id/read`, `PATCH /read-all` (`8c2e82b`) | Few events create notifications yet (only applicant decisions); per-item mark-read UI and bell unread badge not built |
 | Global | Profile Menu → My Account | Modal + Page | 10:3676 | Done (ProfileMenu, OwnerAccount) | Partial (`/auth/me`, change-password) | No profile-update endpoint |
 | Owner | Dashboard | Page | 10:3218 | Done (OwnerDashboard) | Done (`/employees/analytics`) | |
 | Owner | Contract Renewal | Page | 10:4288 | Done (ContractRenewals) | Partial: route is `requireRole('Owner')` | TMJ-121 says shared by Owner/Manager/Staff; RBAC change = Gated |
