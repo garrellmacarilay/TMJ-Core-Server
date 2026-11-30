@@ -1,4 +1,4 @@
-# Dev database — migration apply plan (DRAFT, needs Gar's approval)
+# Dev database — migration apply plan (APPROVED by Gar 2026-11-30; Gar applies)
 
 Target: the Supabase project in `server/.env` (confirmed **dev** by Gar, 2026-11-30).
 
@@ -13,8 +13,8 @@ Run each file whole, in this order, stopping on the first error:
 
 1. `migrations/00002_applicant_documents.sql`
 2. `migrations/20261117032355_add_applicant_profile_fields.sql`
-3. **`pending-review/20261126102900_tmj_121_reconcile_00002_applicant_tables.sql`** — move into
-   `migrations/` once approved. Without it, step 5 fails on duplicate policy names and leaves
+3. **`migrations/20261126102900_tmj_121_reconcile_00002_applicant_tables.sql`** (approved; moved
+   into `migrations/`). Without it, step 7 fails on duplicate policy names and leaves
    applicants able to edit their own document review status.
 4. `migrations/20261126102446_tmj_121_authorization_hardening.sql`
 5. `migrations/20261126102551_tmj_121_profiles_authorization.sql`

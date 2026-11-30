@@ -1,12 +1,12 @@
 -- ============================================================================
--- DRAFT — GOVERNED CHANGE, NOT APPLIED (schema migration + RLS)
+-- GOVERNED CHANGE — APPROVED by Gar 2026-11-30 for the dev database (schema migration + RLS)
 -- 20261126102900_tmj_121_reconcile_00002_applicant_tables.sql
 -- ============================================================================
 --
 -- Intended position: in server/supabase/migrations/, AFTER 00002/00003/20261117
 -- and BEFORE 20261126102922_tmj_121_document_lifecycle_schema.sql (the
--- timestamp above sorts there). Approved to DRAFT by Gar 2026-11-30; applying
--- it needs a separate explicit approval.
+-- timestamp above sorts there). Gar approved the draft and the dev apply order
+-- on 2026-11-30; production rollout remains a separate approval gate.
 --
 -- Why: 00002 creates applicant_documents, applicant_legal_information,
 -- applicant_educational_background and applicant_employment_history. The

@@ -83,6 +83,7 @@ are still pending for most items (see `.agent/state.json`).
 - Archive / restore / contract-extension endpoints: **build now** on the TMJ-121 schema and permissions.
 - Contract Renewals: **switch** to `requirePermission('contracts:view')` (Owner, Manager, Staff).
 - `pending-review/00004`, `00005`: **retire** as superseded by TMJ-121; **draft** (not apply) the 00002 ordering fix.
+- 00002 reconcile migration + dev apply order: **approved**; `migrations/20261126102900_tmj_121_reconcile_00002_applicant_tables.sql`, plan in `server/supabase/APPLY_PLAN_dev.md`. Gar applies to dev; production is a separate gate.
 - Applicant re-upload: **draft** a server-side versioned re-upload endpoint. Applicant notifications: **not approved**.
 - Still undecided: Dispatch Slip/Form flow, `compliance_status` auto-trigger.
 
@@ -110,10 +111,10 @@ sent: Applicants lack `notifications:self`, and HR-caller inserts into `notifica
 TMJ-121 RLS. The existing application-decision notification in `decideApplication` hits the same block and
 silently logs an error, which is a pre-existing bug to fix with a server-side insert.
 
-**Migration-ordering risk (governed, not fixed):** `00002_applicant_documents.sql` creates
+**Migration-ordering risk (fix approved 2026-11-30, `20261126102900_tmj_121_reconcile_00002_applicant_tables.sql`; not yet run):** `00002_applicant_documents.sql` creates
 `applicant_documents` without the review columns and creates a policy named `applicant_documents_select_own`.
 The later lifecycle migration uses `CREATE TABLE IF NOT EXISTS` and `CREATE POLICY` with the same name, so on a
-fresh database it would skip the new columns and then fail. Needs a reviewed fix before any fresh environment.
+fresh database it would skip the new columns and then fail. The reconcile migration runs between them (see `server/supabase/APPLY_PLAN_dev.md`).
 
 **Correction (2026-11-30):** an earlier note here said the configured database had the review columns. That
 came from `head` probes, which report success even for missing tables. Full read-only queries show the database
