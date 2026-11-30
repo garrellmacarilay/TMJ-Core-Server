@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
 
 export interface NotificationRow {
   id: string
@@ -33,6 +34,29 @@ export function parseListQuery(query: Record<string, unknown>): NotificationList
     limit: Math.min(100, Math.max(1, int(query.limit, 20))),
     offset: Math.max(0, int(query.offset, 0)),
     unreadOnly: query.unread === 'true',
+  }
+}
+
+/**
+ * Create a notification from a server workflow. TMJ-121 RLS grants users no
+ * INSERT on `notifications` ("creation is server-only"), so this uses the
+ * service role. Callers must already have authorized the triggering action.
+ * Returns false instead of throwing so the action it reports on is not undone.
+ */
+export async function createNotification(row: {
+  sender_id: string | null
+  receiver_id: string
+  title: string
+  message: string
+  type: NotificationRow['type']
+}): Promise<boolean> {
+  try {
+    const { error } = await getSupabaseAdmin().from('notifications').insert(row)
+    if (error) throw error
+    return true
+  } catch (err) {
+    console.error('[notifications] create failed:', err instanceof Error ? err.message : err)
+    return false
   }
 }
 

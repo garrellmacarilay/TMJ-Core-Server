@@ -20,10 +20,20 @@ test('notification ids must be UUIDs', () => {
 test('every query is scoped to the caller and guarded by notifications:self', () => {
   const service = readFileSync(join(__dirname, 'notification.service.ts'), 'utf8')
   const routes = readFileSync(join(__dirname, '../routes/notification.routes.ts'), 'utf8')
-  assert.equal((service.match(/\.from\('notifications'\)/g) ?? []).length, 4)
+  assert.equal((service.match(/\.from\('notifications'\)/g) ?? []).length, 5)
   assert.equal((service.match(/\.eq\('receiver_id', userId\)/g) ?? []).length, 4)
   assert.match(service, /Authorization: `Bearer \$\{accessToken\}`/)
-  assert.doesNotMatch(service, /getSupabaseAdmin|SERVICE_ROLE/)
+  // Self-service reads/updates stay on the caller token; only server-side creation uses the service role.
+  const selfService = service.slice(service.indexOf('export class NotificationService'))
+  assert.doesNotMatch(selfService, /getSupabaseAdmin|SERVICE_ROLE/)
   assert.match(routes, /notificationRouter\.use\(authenticate\)\s*\nnotificationRouter\.use\(requirePermission\('notifications:self'\)\)/)
   assert.ok(routes.indexOf("'/read-all'") < routes.indexOf("'/:id/read'"))
+})
+
+test('server-side notification creation is non-fatal and used by application decisions', () => {
+  const service = readFileSync(join(__dirname, 'notification.service.ts'), 'utf8')
+  const applicants = readFileSync(join(__dirname, '../../applicants/services/applicant.service.ts'), 'utf8')
+  assert.match(service, /export async function createNotification[\s\S]*?getSupabaseAdmin\(\)\.from\('notifications'\)\.insert\(row\)[\s\S]*?return false/)
+  assert.match(applicants, /await createNotification\(\{\s*sender_id: actingProfileId,\s*receiver_id: current\.profile_id/)
+  assert.doesNotMatch(applicants, /client\.from\('notifications'\)\.insert/)
 })

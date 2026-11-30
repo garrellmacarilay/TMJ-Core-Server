@@ -11,6 +11,7 @@ import {
 } from '../types'
 import { callSubmitApplication } from '../../../shared/utils/rpc'
 import { writeAuditLog } from '../../../shared/utils/audit'
+import { createNotification } from '../../notifications/services/notification.service'
 import {
   createPrivateDownloadUrl,
   deletePrivateFile,
@@ -380,9 +381,10 @@ export class ApplicantService {
       console.error('[ApplicantService] stage history insert failed:', stageError.message)
     }
 
-    // Notify the applicant in-dashboard (v1 notification channel).
+    // Notify the applicant in-dashboard (v1 notification channel). Server-side
+    // insert: the HR caller has no INSERT grant on notifications under TMJ-121.
     const isApprove = decision === 'Approved'
-    const { error: notifyError } = await client.from('notifications').insert({
+    await createNotification({
       sender_id: actingProfileId,
       receiver_id: current.profile_id,
       title: isApprove ? 'Application Approved' : 'Application Rejected',
@@ -391,9 +393,6 @@ export class ApplicantService {
         : `Your application ${current.application_no} was rejected.${remarks ? ` Reason: ${remarks}` : ''}`,
       type: isApprove ? 'Approval' : 'Decline',
     })
-    if (notifyError) {
-      console.error('[ApplicantService] notification insert failed:', notifyError.message)
-    }
 
     await writeAuditLog({
       profileId: actingProfileId,
