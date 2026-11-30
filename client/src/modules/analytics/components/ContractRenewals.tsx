@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
 import { fetchOwnerContractRenewals } from '@/modules/employees/api/hr.api'
-import OwnerSidebar from './OwnerSidebar'
+import OwnerSidebar, { type SidebarRole } from './OwnerSidebar'
 const contractDateFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
@@ -12,10 +12,12 @@ interface ContractRenewalsProps {
   user: User
   onLogout: () => void
   onNavigate: (page: string) => void
+  /** contracts:view roles; the parent Dashboard stays active in each role's own navigation. */
+  role?: SidebarRole
 }
 
-/** Read-only Agency Owner drill-down for contracts ending in 30–60 days. */
-export default function ContractRenewals({ user, onLogout, onNavigate }: ContractRenewalsProps) {
+/** Read-only drill-down for contracts ending in 30–60 days (Owner, HR Manager, HR Staff). */
+export default function ContractRenewals({ user, onLogout, onNavigate, role = 'Owner' }: ContractRenewalsProps) {
   const {
     data: renewals = [],
     isLoading,
@@ -23,7 +25,7 @@ export default function ContractRenewals({ user, onLogout, onNavigate }: Contrac
     error,
     refetch,
   } = useQuery({
-    queryKey: ['owner-contract-renewals'],
+    queryKey: ['contract-renewals'],
     queryFn: async () => {
       const result = await fetchOwnerContractRenewals()
       if (!result.success || !result.data) {
@@ -36,7 +38,7 @@ export default function ContractRenewals({ user, onLogout, onNavigate }: Contrac
 
   return (
     <div className="owner-portal owner-renewals">
-      <OwnerSidebar activePage="Dashboard" onLogout={onLogout} onNavigate={onNavigate} user={user} />
+      <OwnerSidebar role={role} activePage="Dashboard" onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
       <main className="owner-main">
         <div className="owner-inner">

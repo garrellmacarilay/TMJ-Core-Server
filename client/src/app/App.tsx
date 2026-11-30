@@ -234,11 +234,11 @@ export default function App() {
         : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
-    // TMJ-119: the dedicated Contract Renewals drill-down is exclusive to
-    // the Agency Owner. The endpoint repeats this boundary server-side.
+    // TMJ-121 matrix (Gar, 2026-11-30): Contract Renewals is read-only for
+    // every contracts:view role. The endpoint enforces the same boundary.
     if (view === 'contract-renewals') {
-      return role === 'Owner'
-        ? <ContractRenewals user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
+      return role === 'Owner' || role === 'HR Manager' || role === 'HR Staff'
+        ? <ContractRenewals role={role} user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
         : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 

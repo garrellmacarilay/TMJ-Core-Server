@@ -4,12 +4,14 @@ import test from 'node:test'
 
 const source = readFileSync(new URL('./ContractRenewals.tsx', import.meta.url), 'utf8')
 const ownerDashboardSource = readFileSync(new URL('./OwnerDashboard.tsx', import.meta.url), 'utf8')
+const managerDashboardSource = readFileSync(new URL('./ManagerDashboard.tsx', import.meta.url), 'utf8')
+const staffDashboardSource = readFileSync(new URL('./Dashboard.tsx', import.meta.url), 'utf8')
 const ownerSidebarSource = readFileSync(new URL('./OwnerSidebar.tsx', import.meta.url), 'utf8')
 const appSource = readFileSync(new URL('../../../app/App.tsx', import.meta.url), 'utf8')
 
-test('contract renewals uses the owner-only read endpoint', () => {
+test('contract renewals uses the read-only renewals endpoint', () => {
   assert.match(source, /fetchOwnerContractRenewals/)
-  assert.match(source, /owner-contract-renewals/)
+  assert.match(source, /queryKey: \['contract-renewals'\]/)
   assert.doesNotMatch(source, /useMutation|method:\s*['"](?:POST|PUT|PATCH|DELETE)/)
 })
 
@@ -22,23 +24,26 @@ test('contract renewals preserves semantic table and live states', () => {
   assert.match(source, /role="alert"/)
 })
 
-test('contract renewals matches the owner navigation and local asset boundary', () => {
-  for (const label of ['Dashboard', 'Reports']) {
-    assert.match(ownerSidebarSource, new RegExp(`['"]${label}['"]`))
-  }
-  assert.doesNotMatch(ownerSidebarSource, /['"]Deployment Records['"]|['"]User Accounts['"]|['"]Application Review['"]/)
-  assert.match(source, /<OwnerSidebar activePage="Dashboard"/)
+test("contract renewals keeps each role's own navigation and the local asset boundary", () => {
+  // Master prompt §7: Owner = Dashboard, Reports; Manager = 4 items; Staff = 3 items.
+  assert.match(ownerSidebarSource, /Owner: \[\s*\{ label: 'Dashboard'[\s\S]*?\{ label: 'Reports'[^\]]*\],/)
+  assert.match(ownerSidebarSource, /'HR Manager': \[\s*\{ label: 'Dashboard'[\s\S]*?'Deployment Records'[\s\S]*?'User Accounts'[\s\S]*?'Reports'/)
+  assert.match(ownerSidebarSource, /'HR Staff': \[\s*\{ label: 'Dashboard'[\s\S]*?'Records'[\s\S]*?'Applicants'/)
+  assert.doesNotMatch(ownerSidebarSource, /label: '(?:Application Review|Contract Renewals)'/)
+  assert.match(source, /<OwnerSidebar role=\{role\} activePage="Dashboard"/)
   assert.match(ownerSidebarSource, /Agency Owner/)
   assert.match(source, /aria-label="Back to dashboard"/)
   assert.match(ownerSidebarSource, /\/images\/owner-portal/)
   assert.doesNotMatch(ownerSidebarSource, /figma\.com\/api\/mcp\/asset/)
 })
 
-test('only Agency Owner can navigate to and render the dedicated view', () => {
-  assert.match(ownerDashboardSource, /onNavigate\('Contract Renewals'\)/)
+test('only contracts:view roles can navigate to and render the dedicated view', () => {
+  for (const dashboard of [ownerDashboardSource, managerDashboardSource, staffDashboardSource]) {
+    assert.match(dashboard, /onNavigate\('Contract Renewals'\)/)
+  }
   assert.match(appSource, /case 'Contract Renewals':\s+return 'contract-renewals'/)
   assert.match(appSource, /view === 'contract-renewals'/)
-  assert.match(appSource, /role === 'Owner'[\s\S]*?<ContractRenewals/)
+  assert.match(appSource, /role === 'Owner' \|\| role === 'HR Manager' \|\| role === 'HR Staff'\s*\? <ContractRenewals role=\{role\}/)
   assert.match(appSource, /view === 'owner-reports'/)
   assert.match(appSource, /role === 'Owner'[\s\S]*?<OwnerReports/)
   assert.match(appSource, /<AccessDeniedView/)

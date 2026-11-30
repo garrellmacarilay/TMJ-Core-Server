@@ -187,7 +187,7 @@ export default function ManagerDashboard({ onLogout, onNavigate, user }: Manager
               <section aria-labelledby="manager-renewals-heading" className="manager-dashboard__card manager-dashboard__side-card">
                 <div className="manager-dashboard__side-heading">
                   <h2 id="manager-renewals-heading">Upcoming Renewals</h2>
-                  <button type="button" disabled title="A dedicated Manager renewal list is not available">View All</button>
+                  <button type="button" onClick={() => onNavigate('Contract Renewals')}>View All</button>
                 </div>
                 <div className="manager-dashboard__side-list">
                   {renewals.map((renewal) => (
