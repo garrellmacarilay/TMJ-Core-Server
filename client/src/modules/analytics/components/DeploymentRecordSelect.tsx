@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 
 const dropdownIcon = '/images/deployment-records-4538/dropdown.svg'
 
@@ -31,6 +31,27 @@ export default function DeploymentRecordSelect({ label, value, options, placehol
     document.addEventListener('mousedown', closeOnOutsideClick)
     return () => document.removeEventListener('mousedown', closeOnOutsideClick)
   }, [open])
+
+  // On open, move focus to the selected option (or the first one) so arrow keys work at once.
+  useEffect(() => {
+    if (!open) return
+    const list = rootRef.current?.querySelectorAll<HTMLElement>('[role="option"]')
+    ;(rootRef.current?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') ?? list?.[0])?.focus()
+  }, [open])
+
+  const handleListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const list = [...(rootRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])]
+    const index = list.indexOf(document.activeElement as HTMLElement)
+    const move = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: list.length - 1 }[event.key]
+    if (move !== undefined) {
+      event.preventDefault()
+      list[(move + list.length) % list.length]?.focus()
+    } else if (event.key === 'Tab') {
+      event.preventDefault()
+      setOpen(false)
+      buttonRef.current?.focus()
+    }
+  }
 
   return (
     <div
@@ -65,12 +86,13 @@ export default function DeploymentRecordSelect({ label, value, options, placehol
         <img src={dropdownIcon} alt="" className={`tmj-dr-select__icon h-4 w-4 shrink-0 transition-transform ${open ? 'is-open rotate-180' : ''}`} />
       </button>
       {open && (
-        <div id={listboxId} role="listbox" aria-label={label} className="tmj-dr-select__menu absolute left-0 top-[70px] z-30 flex max-h-[240px] w-full min-w-[222px] flex-col gap-1.5 overflow-y-auto rounded-[10px] border border-[#e2e8f0] bg-white p-1.5 shadow-[0_8px_20px_-2px_rgba(0,0,0,0.16)]">
+        <div id={listboxId} role="listbox" aria-label={label} onKeyDown={handleListKeyDown} className="tmj-dr-select__menu absolute left-0 top-[70px] z-30 flex max-h-[240px] w-full min-w-[222px] flex-col gap-1.5 overflow-y-auto rounded-[10px] border border-[#e2e8f0] bg-white p-1.5 shadow-[0_8px_20px_-2px_rgba(0,0,0,0.16)]">
           {options.map((option) => (
             <button
               key={option.value}
               type="button"
               role="option"
+              tabIndex={-1}
               aria-selected={option.value === value}
               onClick={() => {
                 onChange(option.value)

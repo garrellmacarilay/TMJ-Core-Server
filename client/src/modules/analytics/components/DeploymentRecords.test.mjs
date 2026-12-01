@@ -72,3 +72,10 @@ test('row action menu is a keyboard menu button that the table cannot clip', () 
   assert.match(actions, /event\.key === 'Tab'/)
   assert.doesNotMatch(records, /openUp/)
 })
+
+test('select lists support arrow-key, Home/End and Tab handling', () => {
+  const select = read('./DeploymentRecordSelect.tsx')
+  assert.match(select, /onKeyDown=\{handleListKeyDown\}/)
+  assert.match(select, /ArrowDown: index \+ 1, ArrowUp: index - 1, Home: 0, End: list\.length - 1/)
+  assert.match(select, /\[role="option"\]\[aria-selected="true"\]/)
+})
