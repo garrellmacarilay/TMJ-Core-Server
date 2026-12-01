@@ -58,27 +58,27 @@ export default function ExtendContractModal({ worker, onClose, onExtended }: Ext
   }
 
   return (
-    <Modal open={worker !== null} onClose={close} className="max-w-[460px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
+    <Modal open={worker !== null} onClose={close} className="tmj-dr-dialog tmj-dr-extension-dialog max-w-[460px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
       {worker && (
-        <div className="flex flex-col gap-[18px] px-7 pb-6 pt-7 font-sans">
-          <header className="flex h-8 items-center justify-between">
+        <div className="tmj-dr-extension-modal flex flex-col gap-[18px] px-7 pb-6 pt-7 font-sans">
+          <header className="tmj-dr-modal-header flex h-8 items-center justify-between">
             <h2 className="text-[19px] font-medium text-black">Extend Contract</h2>
-            <button type="button" onClick={close} aria-label="Close contract extension" className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-[#f54a00]">
+            <button type="button" onClick={close} aria-label="Close contract extension" className="tmj-dr-modal-close flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-[#f54a00]">
               <img src="/images/deployment-records-4538/close.svg" alt="" className="h-[22px] w-[22px]" />
             </button>
           </header>
-          <div className="inline-flex w-fit items-center gap-2 rounded-lg bg-[#f9f9f9] px-3 py-2 text-[13px] font-medium text-black">
+          <div className="tmj-dr-extension-modal__worker inline-flex w-fit items-center gap-2 rounded-lg bg-[#f9f9f9] px-3 py-2 text-[13px] font-medium text-black">
             <img src="/images/deployment-records-4538/person.svg" alt="" className="h-4 w-4" />
             <span>{worker.name} — {worker.company_name ?? 'No client'}</span>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex min-w-0 flex-col gap-1.5 text-[13px]">
+          <div className="tmj-dr-form-grid grid grid-cols-2 gap-4">
+            <div className="tmj-dr-field flex min-w-0 flex-col gap-1.5 text-[13px]">
               <span className="font-medium text-[#525252]">Current End Date</span>
-              <span className="flex h-[42px] items-center rounded-lg border border-[#e2e8f0] bg-[#f9f9f9] px-3 text-sm text-[#525252]">{formatDate(worker.contract_end)}</span>
+              <span className="tmj-dr-current-date flex h-[42px] items-center rounded-lg border border-[#e2e8f0] bg-[#f9f9f9] px-3 text-sm text-[#525252]">{formatDate(worker.contract_end)}</span>
             </div>
-            <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
+            <label className="tmj-dr-field flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
               New End Date
-              <span className="relative">
+              <span className="tmj-dr-date-input relative">
                 <input
                   type="date"
                   value={newEnd}
@@ -87,11 +87,11 @@ export default function ExtendContractModal({ worker, onClose, onExtended }: Ext
                   required
                   className="h-[42px] w-full rounded-lg border border-[#e2e8f0] px-3 pr-9 text-sm font-normal text-[#212124] outline-none focus:border-[#f54a00] focus:ring-2 focus:ring-[#f54a00]/20 [&::-webkit-calendar-picker-indicator]:z-10 [&::-webkit-calendar-picker-indicator]:opacity-0"
                 />
-                <img src="/images/deployment-records-4538/calendar.svg" alt="" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2" />
+                <img src="/images/deployment-records-4538/calendar.svg" alt="" className="tmj-dr-date-input__icon pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2" />
               </span>
             </label>
           </div>
-          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-black">
+          <label className="tmj-dr-field flex flex-col gap-1.5 text-[13px] font-medium text-black">
             Reason
             <input
               value={reason}
@@ -103,13 +103,13 @@ export default function ExtendContractModal({ worker, onClose, onExtended }: Ext
             />
           </label>
           {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-[#b91c1c]">{error}</p>}
-          <div className="flex h-12 gap-3">
-            <button type="button" onClick={close} className="w-[140px] rounded-[10px] text-base font-medium text-[#171717] hover:bg-[#f8f8f8]">Cancel</button>
+          <div className="tmj-dr-modal-actions flex h-12 gap-3">
+            <button type="button" onClick={close} className="tmj-dr-modal-cancel w-[140px] rounded-[10px] text-base font-medium text-[#171717] hover:bg-[#f8f8f8]">Cancel</button>
             <button
               type="button"
               onClick={submit}
               disabled={extend.isPending}
-              className="flex-1 rounded-[10px] bg-[#f54a00] text-[15px] font-medium text-white hover:bg-[#d43f00] disabled:opacity-60"
+              className="tmj-dr-modal-primary flex-1 rounded-[10px] bg-[#f54a00] text-[15px] font-medium text-white hover:bg-[#d43f00] disabled:opacity-60"
             >
               {extend.isPending ? 'Extending…' : 'Extend Contract'}
             </button>

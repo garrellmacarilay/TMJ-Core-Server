@@ -20,6 +20,7 @@ import ExtendContractModal from './ExtendContractModal'
 import DeploymentRecordSelect from './DeploymentRecordSelect'
 import DeploymentRecordsFilterModal from './DeploymentRecordsFilterModal'
 import DeploymentRecordActionsMenu from './DeploymentRecordActionsMenu'
+import './DeploymentRecords.css'
 
 const logoImage = '/images/archived-workers-4041/logo.png'
 const profileImage = '/images/archived-workers-4041/profile.png'
@@ -60,8 +61,8 @@ function StatusPill({ type, value }: { type: 'deployment' | 'compliance'; value:
         Failed: [failedIcon, 'text-[#db2626]'],
       }[value as string] ?? [pendingIcon, 'text-[#6b6b70]']
   return (
-    <span className="inline-flex h-[37px] w-[120px] items-center justify-center gap-[7px] rounded-[20px] border border-[#e2e8f0] bg-white px-3.5 py-2 text-sm font-medium">
-      <img src={config[0]} alt="" className={`h-4 w-4 ${value === 'Pending' ? 'animate-[spin_2s_linear_infinite]' : ''}`} />
+    <span className="tmj-dr-pill inline-flex h-[37px] w-[120px] items-center justify-center gap-[7px] rounded-[20px] border border-[#e2e8f0] bg-white px-3.5 py-2 text-sm font-medium">
+      <img src={config[0]} alt="" className={`tmj-dr-pill__icon h-4 w-4 ${value === 'Pending' ? 'animate-[spin_2s_linear_infinite]' : ''}`} />
       <span className={config[1]}>{value}</span>
     </span>
   )
@@ -178,27 +179,27 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
-      <aside className={`${collapsed ? 'w-20' : 'w-[240px]'} relative flex shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-4 py-6 transition-[width] duration-200`}>
-        <div className="flex h-12 w-full items-center gap-2.5 overflow-hidden pb-3 pl-3">
+    <div className="tmj-deployment-records flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
+      <aside data-collapsed={collapsed} className={`${collapsed ? 'w-20' : 'w-[240px]'} tmj-dr-sidebar relative flex shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-4 py-6 transition-[width] duration-200`}>
+        <div className="tmj-dr-logo flex h-12 w-full items-center gap-2.5 overflow-hidden pb-3 pl-3">
           <img src={logoImage} alt="TMJ Manpower" className="h-9 w-9 shrink-0 object-contain" />
           {!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
         </div>
-        <nav className="flex flex-col gap-1" aria-label="Main navigation">
+        <nav className="tmj-dr-nav flex flex-col gap-1" aria-label="Main navigation">
           {navigation.map(([label, icon], idx) => (
             <button
               key={`${label}-${idx}`}
               type="button"
               onClick={() => onNavigate(label)}
-              className={`flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' || label === 'Records' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
+              className={`tmj-dr-nav__item flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left ${label === 'Deployment Records' || label === 'Records' ? 'is-active bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
             >
               <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
               {!collapsed && <span className="whitespace-nowrap text-sm font-medium">{label}</span>}
             </button>
           ))}
         </nav>
-        <div className="flex-1" />
-        <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
+        <div className="tmj-dr-sidebar__spacer flex-1" />
+        <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="tmj-dr-profile flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
           <img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />
           {!collapsed && (
             <span className="flex flex-col whitespace-nowrap">
@@ -207,30 +208,30 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
             </span>
           )}
         </ProfileMenu>
-        <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
+        <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="tmj-dr-collapse absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
           <img src={collapseIcon} alt="" className={`h-3.5 w-3.5 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
         </button>
       </aside>
 
-      <main className="min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-10">
-        <div className="mx-auto max-w-[1120px]">
-          <header className="flex min-h-[55px] flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
+      <main className="tmj-dr-main min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-10">
+        <div className="tmj-dr-content mx-auto max-w-[1120px]">
+          <header className="tmj-dr-header flex min-h-[55px] flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="tmj-dr-heading">
               <h1 className="text-[26px] font-medium">Deployment Records</h1>
               <p className="mt-1 text-sm text-[#525252]">Track worker requirements, compliance, and contract status</p>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="tmj-dr-header-actions flex flex-wrap gap-3">
               {portalRole === 'HR Manager' && (
                 <button
                   type="button"
                   onClick={() => onNavigate('Archived Workers')}
-                  className="flex h-11 items-center gap-2 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium hover:bg-[#f9f9f9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
+                  className="tmj-dr-archived-button flex h-11 items-center gap-2 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium hover:bg-[#f9f9f9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
                 >
                   <img src={archiveIcon} alt="" className="h-[18px] w-[18px]" />
                   View Archived Workers
                 </button>
               )}
-              <button type="button" onClick={handleCreate} className="h-12 rounded-[10px] bg-[#f54a00] px-4 text-[15px] font-medium text-white">+ Add Record</button>
+              <button type="button" onClick={handleCreate} className="tmj-dr-add-button h-12 rounded-[10px] bg-[#f54a00] px-4 text-[15px] font-medium text-white">+ Add Record</button>
             </div>
           </header>
 
@@ -261,8 +262,8 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
             }}
           />
 
-          <div className="flex min-h-12 flex-wrap items-center gap-3 px-4 py-2">
-            <label className="flex h-8 w-[280px] items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-2.5">
+          <div className="tmj-dr-filterbar flex min-h-12 flex-wrap items-center gap-3 px-4 py-2">
+            <label className="tmj-dr-search flex h-8 w-[280px] items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-2.5">
               <img src={searchIcon} alt="" className="h-4 w-4" />
               <input
                 value={search}
@@ -271,19 +272,19 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                 className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#525252]"
               />
             </label>
-            <div className="flex-1" />
+            <div className="tmj-dr-filterbar__spacer flex-1" />
             <button
               type="button"
               onClick={() => setShowFilters(true)}
-              className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00] ${statusFilter || companyFilter || complianceFilter ? 'border-[#f54a00] bg-[#feefe9] text-[#f54a00]' : 'border-[#e2e8f0] text-black hover:bg-white'}`}
+              className={`tmj-dr-filter-button flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00] ${statusFilter || companyFilter || complianceFilter ? 'is-active border-[#f54a00] bg-[#feefe9] text-[#f54a00]' : 'border-[#e2e8f0] text-black hover:bg-white'}`}
             >
               <img src={filterIcon} alt="" className="h-4 w-4" />
               Filters
             </button>
           </div>
 
-          <section className="overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
-            <div className="overflow-x-auto">
+          <section className="tmj-dr-table-card overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+            <div className="tmj-dr-table-scroll overflow-x-auto">
               {recordsLoading ? (
                 <div className="flex h-64 items-center justify-center">
                   <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" />
@@ -294,21 +295,21 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                   <button type="button" onClick={() => refetchRecords()} className="rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 text-[13px] font-medium hover:bg-[#f8f8f8]">Try again</button>
                 </div>
               ) : (
-                <div className="min-w-[960px]">
-                  <div className="grid h-[45px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center justify-between bg-[#f9f9f9] px-5 text-[11px] font-medium text-[#525252]">
+                <div className="tmj-dr-table min-w-[960px]">
+                  <div className="tmj-dr-table-row tmj-dr-table-row--header grid h-[45px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center justify-between bg-[#f9f9f9] px-5 text-[11px] font-medium text-[#525252]">
                     <input
                       type="checkbox"
                       aria-label="Select all deployment records"
                       checked={records.length > 0 && records.every((record) => selectedIds.has(record.employee_id))}
                       onChange={(event) => setSelectedIds(event.target.checked ? new Set(records.map((record) => record.employee_id)) : new Set())}
-                      className="h-[18px] w-[18px] rounded border-[#e2e8f0] accent-[#f54a00]"
+                      className="tmj-dr-checkbox h-[18px] w-[18px] rounded border-[#e2e8f0] accent-[#f54a00]"
                     />
                     {['WORKER', 'FACTORY', 'STATUS', 'COMPLIANCE', 'CONTRACT ENDS', ''].map((heading) => (
                       <span key={heading}>{heading}</span>
                     ))}
                   </div>
                   {records.map((record) => (
-                    <div key={record.employee_id} className="grid h-[66px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center justify-between border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
+                    <div key={record.employee_id} className="tmj-dr-table-row grid h-[66px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center justify-between border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
                       <input
                         type="checkbox"
                         aria-label={`Select ${workerName(record)} (${record.employee_no})`}
@@ -319,28 +320,28 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                           else next.delete(record.employee_id)
                           return next
                         })}
-                        className="h-[18px] w-[18px] rounded border-[#e2e8f0] accent-[#f54a00]"
+                        className="tmj-dr-checkbox h-[18px] w-[18px] rounded border-[#e2e8f0] accent-[#f54a00]"
                       />
-                      <button type="button" onClick={() => handleView(record)} className="flex flex-col gap-0.5 text-left focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#f54a00]">
+                      <button type="button" onClick={() => handleView(record)} className="tmj-dr-worker flex flex-col gap-0.5 text-left focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#f54a00]">
                         <strong className="text-sm font-medium text-black hover:text-[#f54a00]">
                           {record.profile?.first_name} {record.profile?.last_name}
                         </strong>
                         <span className="text-xs text-[#525252]">{record.employee_no}</span>
                       </button>
-                      <span className="w-[170px] rounded-[14px] border border-[#e2e8f0] px-2.5 py-1 text-center text-xs text-[#525252] truncate">
+                      <span className="tmj-dr-factory w-[170px] rounded-[14px] border border-[#e2e8f0] px-2.5 py-1 text-center text-xs text-[#525252] truncate">
                         {record.company_name || 'Unassigned'}
                       </span>
                       <StatusPill type="deployment" value={record.employment_status} />
                       <StatusPill type="compliance" value={record.compliance} />
-                      <span className="text-[13px] text-black">
+                      <span className="tmj-dr-contract text-[13px] text-black">
                         {record.contract_end ? new Date(record.contract_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
                       </span>
-                      <div className="relative">
+                      <div className="tmj-dr-action-cell relative">
                         <button
                           type="button"
                           aria-label={`Actions for ${workerName(record)} (${record.employee_no})`}
                           onClick={() => setOpenMenuId(openMenuId === record.employee_id ? null : record.employee_id)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[#f2f2f2]"
+                          className="tmj-dr-action-button flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[#f2f2f2]"
                         >
                           <img src={menuIcon} alt="" className="h-[18px] w-[18px]" />
                         </button>
@@ -359,11 +360,11 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                   {records.length === 0 && (
                     <div className="py-12 text-center text-[#525252]">No deployment records found.</div>
                   )}
-                  <div className="flex h-[46px] items-center justify-between border-t border-[#e2e8f0] px-5 text-xs">
+                  <div className="tmj-dr-table-footer flex h-[46px] items-center justify-between border-t border-[#e2e8f0] px-5 text-xs">
                     <span className="text-[#525252]">{selectedIds.size} of {totalCount} row(s) selected.</span>
-                    <div className="flex items-center gap-6">
+                    <div className="tmj-dr-pagination flex items-center gap-6">
                       <span className="font-medium text-black">Page 1 of 1</span>
-                      <div className="flex gap-1.5">
+                      <div className="tmj-dr-pagination__buttons flex gap-1.5">
                         {paginationIcons.map((icon) => (
                           <button key={icon} type="button" disabled aria-label="Pagination unavailable on the only page" className="flex h-7 w-7 items-center justify-center rounded-md border border-[#eceef1] opacity-50">
                             <img src={icon} alt="" className="h-3.5 w-3.5" />
@@ -377,7 +378,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
             </div>
           </section>
 
-          <section className="mt-4 flex flex-col gap-3.5 rounded-xl border border-[#e2e8f0] bg-white px-6 py-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+          <section className="tmj-dr-activity mt-4 flex flex-col gap-3.5 rounded-xl border border-[#e2e8f0] bg-white px-6 py-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
             <h2 className="text-lg font-medium">Activity Log</h2>
             <p className="py-2 text-[13px] text-[#525252]">Open a worker record to view its authoritative audit history.</p>
           </section>
@@ -534,51 +535,51 @@ function RecordFormModal({ open, mode, initialRecord, onClose, referenceData, on
   if (position && !positionOptions.some((option) => option.value === position)) positionOptions.unshift({ value: position, label: position })
 
   return (
-    <Modal open={open} onClose={onClose} className="max-w-[560px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-[25px] overflow-visible p-7 font-sans">
-        <header className="flex h-8 items-center justify-between">
+    <Modal open={open} onClose={onClose} className="tmj-dr-dialog tmj-dr-record-dialog max-w-[560px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
+      <form onSubmit={handleSubmit} className="tmj-dr-record-form flex flex-col gap-[25px] overflow-visible p-7 font-sans">
+        <header className="tmj-dr-modal-header flex h-8 items-center justify-between">
           <h2 className="text-xl font-medium text-black">{mode === 'create' ? 'Add Deployment Record' : 'Edit Deployment Record'}</h2>
-          <button type="button" onClick={onClose} aria-label="Close deployment record form" className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-[#f54a00]">
+          <button type="button" onClick={onClose} aria-label="Close deployment record form" className="tmj-dr-modal-close flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-[#f54a00]">
             <img src="/images/deployment-records-4538/close.svg" alt="" className="h-[22px] w-[22px]" />
           </button>
         </header>
 
         {submitError && <AlertBanner variant="error" message={submitError} />}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
+        <div className="tmj-dr-form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="tmj-dr-field flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
             Full Name
             <input value={fullName} readOnly placeholder="Resolved from worker profile" className="h-[42px] rounded-lg border border-[#e2e8f0] bg-white px-3 text-sm font-normal text-[#525252] outline-none" />
           </label>
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
+          <label className="tmj-dr-field flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
             Worker ID
             <input value={employeeNo} onChange={(event) => setEmployeeNo(event.target.value)} readOnly={mode === 'edit'} required placeholder="EMP-1048" className="h-[42px] rounded-lg border border-[#e2e8f0] bg-white px-3 text-sm font-normal text-[#525252] outline-none focus:border-[#f54a00] focus:ring-2 focus:ring-[#f54a00]/20 read-only:bg-[#f9f9f9]" />
           </label>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="tmj-dr-form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
           <DeploymentRecordSelect label="Client Factory" value={companyId} options={companyOptions} placeholder="Select client factory" required onChange={setCompanyId} />
           <DeploymentRecordSelect label="Position" value={position} options={positionOptions} placeholder="Select position" onChange={setPosition} />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
+        <div className="tmj-dr-form-grid grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="tmj-dr-field flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
             Contract Start
             <input type="date" value={contractStart} onChange={(event) => setContractStart(event.target.value)} className="h-[42px] rounded-lg border border-[#e2e8f0] px-3 text-sm font-normal text-[#525252] outline-none focus:border-[#f54a00] focus:ring-2 focus:ring-[#f54a00]/20" />
           </label>
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
+          <label className="tmj-dr-field flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-black">
             Contract End
             <input type="date" value={contractEnd} onChange={(event) => setContractEnd(event.target.value)} className="h-[42px] rounded-lg border border-[#e2e8f0] px-3 text-sm font-normal text-[#525252] outline-none focus:border-[#f54a00] focus:ring-2 focus:ring-[#f54a00]/20" />
           </label>
         </div>
 
-        <fieldset>
+        <fieldset className="tmj-dr-status-fieldset">
           <legend className="mb-2.5 text-[13px] font-medium text-black">Deployment Status</legend>
-          <div className="flex gap-2.5">
+          <div className="tmj-dr-status-options flex gap-2.5">
             {(['Trainee', 'Regular'] as const).map((status) => {
               const selected = employmentStatus === status
               return (
-                <button key={status} type="button" aria-pressed={selected} onClick={() => setEmploymentStatus(status)} className={`rounded-[22px] p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00] ${selected ? 'border-2 border-[#f54a00]' : 'border-2 border-transparent opacity-50'}`}>
+                <button key={status} type="button" aria-pressed={selected} onClick={() => setEmploymentStatus(status)} className={`tmj-dr-status-option rounded-[22px] p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00] ${selected ? 'is-selected border-2 border-[#f54a00]' : 'border-2 border-transparent opacity-50'}`}>
                   <StatusPill type="deployment" value={status} />
                 </button>
               )
@@ -586,9 +587,9 @@ function RecordFormModal({ open, mode, initialRecord, onClose, referenceData, on
           </div>
         </fieldset>
 
-        <div className="flex h-[50px] gap-3">
-          <button type="button" onClick={onClose} disabled={submitting} className="w-[140px] rounded-[10px] text-base font-medium text-[#171717] hover:bg-[#f8f8f8] disabled:opacity-50">Cancel</button>
-          <button type="submit" disabled={submitting} className="flex-1 rounded-[10px] bg-[#f54a00] text-[15px] font-medium text-white hover:bg-[#d43f00] disabled:opacity-50">
+        <div className="tmj-dr-modal-actions flex h-[50px] gap-3">
+          <button type="button" onClick={onClose} disabled={submitting} className="tmj-dr-modal-cancel w-[140px] rounded-[10px] text-base font-medium text-[#171717] hover:bg-[#f8f8f8] disabled:opacity-50">Cancel</button>
+          <button type="submit" disabled={submitting} className="tmj-dr-modal-primary flex-1 rounded-[10px] bg-[#f54a00] text-[15px] font-medium text-white hover:bg-[#d43f00] disabled:opacity-50">
             {submitting ? 'Saving…' : mode === 'create' ? 'Add Record' : 'Save Record'}
           </button>
         </div>

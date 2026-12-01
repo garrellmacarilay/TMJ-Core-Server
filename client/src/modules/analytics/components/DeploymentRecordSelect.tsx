@@ -33,8 +33,8 @@ export default function DeploymentRecordSelect({ label, value, options, placehol
   }, [open])
 
   return (
-    <div ref={rootRef} className="relative flex min-w-0 flex-col gap-1.5">
-      <span className="text-[13px] font-medium text-black">{label}</span>
+    <div ref={rootRef} className="tmj-dr-select relative flex min-w-0 flex-col gap-1.5">
+      <span className="tmj-dr-select__label text-[13px] font-medium text-black">{label}</span>
       <button
         ref={buttonRef}
         type="button"
@@ -50,13 +50,13 @@ export default function DeploymentRecordSelect({ label, value, options, placehol
             setOpen(true)
           }
         }}
-        className="flex h-[42px] w-full items-center justify-between rounded-lg border border-[#e2e8f0] bg-white px-3 text-left text-sm text-[#525252] outline-none focus:border-[#f54a00] focus:ring-2 focus:ring-[#f54a00]/20"
+        className="tmj-dr-select__trigger flex h-[42px] w-full items-center justify-between rounded-lg border border-[#e2e8f0] bg-white px-3 text-left text-sm text-[#525252] outline-none focus:border-[#f54a00] focus:ring-2 focus:ring-[#f54a00]/20"
       >
         <span className="truncate">{selected?.label ?? placeholder}</span>
-        <img src={dropdownIcon} alt="" className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <img src={dropdownIcon} alt="" className={`tmj-dr-select__icon h-4 w-4 shrink-0 transition-transform ${open ? 'is-open rotate-180' : ''}`} />
       </button>
       {open && (
-        <div id={listboxId} role="listbox" aria-label={label} className="absolute left-0 top-[70px] z-30 flex max-h-[240px] w-full min-w-[222px] flex-col gap-1.5 overflow-y-auto rounded-[10px] border border-[#e2e8f0] bg-white p-1.5 shadow-[0_8px_20px_-2px_rgba(0,0,0,0.16)]">
+        <div id={listboxId} role="listbox" aria-label={label} className="tmj-dr-select__menu absolute left-0 top-[70px] z-30 flex max-h-[240px] w-full min-w-[222px] flex-col gap-1.5 overflow-y-auto rounded-[10px] border border-[#e2e8f0] bg-white p-1.5 shadow-[0_8px_20px_-2px_rgba(0,0,0,0.16)]">
           {options.map((option) => (
             <button
               key={option.value}
@@ -68,7 +68,7 @@ export default function DeploymentRecordSelect({ label, value, options, placehol
                 setOpen(false)
                 buttonRef.current?.focus()
               }}
-              className={`min-h-[30px] rounded-md px-2.5 py-1.5 text-left text-[13px] ${option.value === value ? 'bg-[#feefe9] font-medium text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
+              className={`tmj-dr-select__option min-h-[30px] rounded-md px-2.5 py-1.5 text-left text-[13px] ${option.value === value ? 'is-selected bg-[#feefe9] font-medium text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
             >
               {option.label}
             </button>
