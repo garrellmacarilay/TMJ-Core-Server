@@ -331,7 +331,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                       <span key={heading}>{heading}</span>
                     ))}
                   </div>
-                  {records.map((record) => (
+                  {records.map((record, index) => (
                     <div key={record.employee_id} className="tmj-dr-table-row grid h-[66px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center justify-between border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
                       <input
                         type="checkbox"
@@ -372,6 +372,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                         {openMenuId === record.employee_id && (
                           <DeploymentRecordActionsMenu
                             workerLabel={`${workerName(record)} (${record.employee_no})`}
+                            openUp={records.length > 1 && index === records.length - 1}
                             canExtend={record.status !== 'Ended' && Boolean(record.contract_end)}
                             onEdit={() => { setOpenMenuId(null); handleEdit(record) }}
                             onExtend={() => { setOpenMenuId(null); handleExtend(record) }}
