@@ -12,6 +12,8 @@
 .tmj-dr-dialog button,
 .tmj-dr-dialog input,
 .tmj-dr-dialog textarea { font: inherit; }
+/* The reset above outranks the menu item rule below; restate the Figma size at equal specificity. */
+.tmj-deployment-records .tmj-dr-actions-menu__item { font-size: 13px; white-space: nowrap; }
 
 .tmj-deployment-records { display: flex; min-height: 100vh; background: #f5f5f5; }
 
