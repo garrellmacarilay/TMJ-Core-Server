@@ -40,12 +40,47 @@ import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
  * `.or()` filter string. The filter grammar treats `,` as a clause separator,
  * `(` `)` as grouping, and `\` as an escape — a raw value containing any of
  * these could terminate or restructure the expression (filter injection).
- * They carry no meaning in a name/employee-no search, so they are stripped
- * rather than escaped. `%` and `_` remain as LIKE wildcards (documented
- * PostgREST behaviour).
+ * `"` opens a quoted value, and `%` / `*` are LIKE wildcards (PostgREST maps
+ * `*` to `%`), so a bare `%` would turn the search into match-all.
+ * None carry meaning in a name/employee-no/department search, so they are
+ * stripped rather than escaped. `_` stays (single-char wildcard; harmless).
  */
 export function sanitizeOrFilterValue(value: string): string {
-  return value.replace(/[,()\\]/g, '')
+  return value.replace(/[,()\\"%*]/g, '').trim()
+}
+
+/**
+ * Build the top-level `.or()` expression for an `employees` search across
+ * name, employee number, department and position.
+ *
+ * PostgREST cannot parse embedded-resource columns (`profiles.*`,
+ * `deployment.*`) inside a top-level `or()` ("failed to parse logic tree"),
+ * so matching profile ids and deployment employee ids are resolved first —
+ * through the same caller-token client, so RLS still scopes every lookup —
+ * and folded in via `profile_id.in.(...)` / `id.in.(...)`. Each lookup is
+ * capped at 200 ids to keep the URL within header limits (~7 KB of UUIDs).
+ * Returns null when the sanitized term is empty (no search filter).
+ */
+// ponytail: 200-match cap per lookup; move to a Postgres search RPC if rosters outgrow it.
+export async function buildEmployeeSearchFilter(client: any, search: string): Promise<string | null> {
+  const term = sanitizeOrFilterValue(search)
+  if (!term) return null
+  const like = `ilike.%${term}%`
+
+  const [profiles, deployments] = await Promise.all([
+    client.from('profiles').select('id').or(`first_name.${like},middle_name.${like},last_name.${like}`).limit(200),
+    client.from('deployment').select('employee_id').or(`department.${like},position.${like}`).limit(200),
+  ])
+  if (profiles.error) throw new Error(profiles.error.message)
+  if (deployments.error) throw new Error(deployments.error.message)
+
+  const profileIds: string[] = (profiles.data || []).map((p: { id: string }) => p.id)
+  const employeeIds: string[] = [...new Set<string>((deployments.data || []).map((d: { employee_id: string }) => d.employee_id))]
+
+  const clauses = [`employee_no.${like}`]
+  if (profileIds.length) clauses.push(`profile_id.in.(${profileIds.join(',')})`)
+  if (employeeIds.length) clauses.push(`id.in.(${employeeIds.join(',')})`)
+  return clauses.join(',')
 }
 
 /**
@@ -386,13 +421,9 @@ export class WorkerService {
       { count: 'exact' }
     )
 
-    // Search: match name (profile), employee number, or department.
-    if (search) {
-      const safeSearch = sanitizeOrFilterValue(search)
-      query = query.or(
-        `profiles.first_name.ilike.%${safeSearch}%,profiles.middle_name.ilike.%${safeSearch}%,profiles.last_name.ilike.%${safeSearch}%,employee_no.ilike.%${safeSearch}%,deployment.department.ilike.%${safeSearch}%,deployment.position.ilike.%${safeSearch}%`
-      )
-    }
+    // Search: match name (profile), employee number, department or position.
+    const searchFilter = search ? await buildEmployeeSearchFilter(client, search) : null
+    if (searchFilter) query = query.or(searchFilter)
 
     if (status) {
       query = query.eq('employment_status', status)
@@ -572,7 +603,6 @@ export class WorkerService {
     const client = this.hrClient(params.accessToken)
 
     const { search, status, company_id, limit = 50, offset = 0 } = params
-    const safeSearch = search ? sanitizeOrFilterValue(search) : undefined
 
     // US-4.4: re-scan the employee roster with the raw requirement rows
     // (requirement name via embed) so each critical-expiring document can be
@@ -587,11 +617,8 @@ export class WorkerService {
       { count: 'exact' }
     )
 
-    if (safeSearch) {
-      query = query.or(
-        `profiles.first_name.ilike.%${safeSearch}%,profiles.middle_name.ilike.%${safeSearch}%,profiles.last_name.ilike.%${safeSearch}%,employee_no.ilike.%${safeSearch}%,deployment.department.ilike.%${safeSearch}%,deployment.position.ilike.%${safeSearch}%`
-      )
-    }
+    const searchFilter = search ? await buildEmployeeSearchFilter(client, search) : null
+    if (searchFilter) query = query.or(searchFilter)
     if (status) query = query.eq('employment_status', status)
     if (company_id) query = query.eq('deployment.company_id', company_id)
 
