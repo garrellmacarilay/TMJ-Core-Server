@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type CSSProperties } from 'react'
 import type { User } from '@supabase/supabase-js'
 import {
   useHrRecords,
@@ -108,16 +108,40 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   const [extendTarget, setExtendTarget] = useState<{ employee_id: string; name: string; company_name: string | null; contract_end: string } | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
-  // Close the row-action menu on Escape or any click outside it.
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({})
+
+  // Open the row menu at a fixed viewport position below the trigger (above it when the
+  // viewport has no room), so the table's scroll container can't clip it at any table size.
+  const toggleMenu = (employeeId: string, trigger: HTMLElement) => {
+    if (openMenuId === employeeId) { setOpenMenuId(null); return }
+    const rect = trigger.getBoundingClientRect()
+    const right = window.innerWidth - rect.right
+    // ponytail: 150px is the 3-item menu height; measure the menu if items are ever added.
+    setMenuStyle(rect.bottom + 150 > window.innerHeight
+      ? { position: 'fixed', top: 'auto', bottom: window.innerHeight - rect.top + 4, right }
+      : { position: 'fixed', top: rect.bottom + 4, right })
+    setOpenMenuId(employeeId)
+  }
+
+  // Close the row-action menu on Escape (focus back to its trigger), any click outside it,
+  // or scroll/resize (its fixed position would no longer match the row).
   useEffect(() => {
     if (!openMenuId) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenMenuId(null) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeMenuKeepingFocus(openMenuId) }
     const onDown = (e: MouseEvent) => {
       if (!(e.target as Element).closest('[role="menu"], [data-actions-trigger]')) setOpenMenuId(null)
     }
+    const close = () => setOpenMenuId(null)
     document.addEventListener('keydown', onKey)
     document.addEventListener('mousedown', onDown)
-    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown) }
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onDown)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
   }, [openMenuId])
 
   // The clicked menu item unmounts when the menu closes, which would leave the dialog's
@@ -344,7 +368,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                       <span key={heading}>{heading}</span>
                     ))}
                   </div>
-                  {records.map((record, index) => (
+                  {records.map((record) => (
                     <div key={record.employee_id} className="tmj-dr-table-row grid h-[66px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center justify-between border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
                       <input
                         type="checkbox"
@@ -378,7 +402,9 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                           data-actions-trigger
                           data-record-id={record.employee_id}
                           aria-label={`Actions for ${workerName(record)} (${record.employee_no})`}
-                          onClick={() => setOpenMenuId(openMenuId === record.employee_id ? null : record.employee_id)}
+                          aria-haspopup="menu"
+                          aria-expanded={openMenuId === record.employee_id}
+                          onClick={(event) => toggleMenu(record.employee_id, event.currentTarget)}
                           className="tmj-dr-action-button flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[#f2f2f2]"
                         >
                           <img src={menuIcon} alt="" className="h-[18px] w-[18px]" />
@@ -386,7 +412,8 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                         {openMenuId === record.employee_id && (
                           <DeploymentRecordActionsMenu
                             workerLabel={`${workerName(record)} (${record.employee_no})`}
-                            openUp={records.length > 1 && index === records.length - 1}
+                            style={menuStyle}
+                            onDismiss={() => closeMenuKeepingFocus(record.employee_id)}
                             canExtend={record.status !== 'Ended' && Boolean(record.contract_end)}
                             onEdit={() => { closeMenuKeepingFocus(record.employee_id); handleEdit(record) }}
                             onExtend={() => { closeMenuKeepingFocus(record.employee_id); handleExtend(record) }}

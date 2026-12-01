@@ -61,3 +61,14 @@ test('row trigger lookup escapes the id and a confirmed archive moves focus to t
   assert.match(records, /id="tmj-dr-page-title" tabIndex=\{-1\}/)
   assert.match(records, /getElementById\('tmj-dr-page-title'\)\?\.focus\(\)/)
 })
+
+test('row action menu is a keyboard menu button that the table cannot clip', () => {
+  const records = read('./DeploymentRecords.tsx')
+  const actions = read('./DeploymentRecordActionsMenu.tsx')
+  assert.match(records, /aria-haspopup="menu"/)
+  assert.match(records, /aria-expanded=\{openMenuId === record\.employee_id\}/)
+  assert.match(records, /position: 'fixed'/)
+  assert.match(actions, /ArrowDown: index \+ 1, ArrowUp: index - 1, Home: 0, End: list\.length - 1/)
+  assert.match(actions, /event\.key === 'Tab'/)
+  assert.doesNotMatch(records, /openUp/)
+})
