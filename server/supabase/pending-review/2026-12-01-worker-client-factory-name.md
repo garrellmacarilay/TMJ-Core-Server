@@ -1,6 +1,6 @@
 # DRAFT (governed: RBAC / data access): show workers their own client factory name
 
-Status: **not applied, waiting for Gar's approval.** Found during the dev walkthrough on 2026-12-01.
+Status: **Option A approved by Gar in chat 2026-12-01 and implemented** (server `getWorkerDashboard`). Option B not applied.
 
 ## Problem
 

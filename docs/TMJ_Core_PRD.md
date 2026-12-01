@@ -158,6 +158,7 @@ These requirements map to the Priority Features (Part A of the Feature List) and
 - Online Application Portal covering Personal, Legal, Educational, and Employment History information, plus document upload across Educational, Government, Legal, and Other Requirements categories.
 - Mobile-first, fully functional interface for Applicant and Deployed Worker roles.
 - Deployed Worker self-service view of records, deployment status, and compliance checklist, scoped to the worker's own data only.
+- Assigned factory (2.5): the worker sees only the name of the client factory on their own current deployment. Other client-factory fields (manager, address, contact) stay HR-only; workers have no direct read access to `client_companies` (approved 2026-12-01).
 - In-dashboard notifications for missing and expiring/expired documents.
 
 **HR Staff Tools**

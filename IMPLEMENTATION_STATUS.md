@@ -147,7 +147,7 @@ Worker (`worker@tmj-demo.com`), read-only, no writes:
   did not clear cached records, so the next account in the tab could briefly see them (`e03491c`); unnamed
   View buttons (`5493ff1`).
 - Checked: requirement detail dialog, Contract History, notifications popover, My Account. All load, no app errors.
-- **Needs Gar (governed):** Contract History shows "Assigned factory" because workers cannot read
+- **Approved 2026-12-01 (option A, name only):** Contract History showed "Assigned factory" because workers cannot read
   `client_companies` under TMJ-121. Draft with two options: `server/supabase/pending-review/2026-12-01-worker-client-factory-name.md`.
 - Seed data note: TMJ-DEMO-WORKER has two overlapping active deployments (ABC to 2026-12-10, Demo Workforce to
   2027-01-28). All views now agree on the newest; the overlap itself is a data question, not changed.
