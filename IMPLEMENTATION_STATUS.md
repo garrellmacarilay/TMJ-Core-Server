@@ -137,11 +137,26 @@ HR Staff (`staff@tmj-demo.com`):
   Supabase Auth; showing it to HR Staff needs a service-role lookup, which widens PII access. Not built.
 - Noted, not fixed: `positions.updated_at` stays null after updates (no update trigger on that table).
 
-Not yet done: Owner and Worker passes.
+Worker (`worker@tmj-demo.com`), read-only, no writes:
+- **Blocker fixed:** every worker who signed in from the login page got Access Denied. The view stayed `login`, and
+  the Employee branch only renders on `landing`. A new sign-in now resets to the role dashboard (`28891ab`).
+- Fixed: compliance requirement names were blank and every document group said "Not assigned" (the server sent
+  the nested embed, the portal reads `requirement_name` / `category`); the dashboard used a different "current
+  deployment" rule than HR (contract_start vs newest row), so it said 9 days left instead of 58 (`a14a89e`);
+  My Account left Employee ID, Position, Date Hired blank and showed the role as position (`22f8f66`); sign-out
+  did not clear cached records, so the next account in the tab could briefly see them (`e03491c`); unnamed
+  View buttons (`5493ff1`).
+- Checked: requirement detail dialog, Contract History, notifications popover, My Account. All load, no app errors.
+- **Needs Gar (governed):** Contract History shows "Assigned factory" because workers cannot read
+  `client_companies` under TMJ-121. Draft with two options: `server/supabase/pending-review/2026-12-01-worker-client-factory-name.md`.
+- Seed data note: TMJ-DEMO-WORKER has two overlapping active deployments (ABC to 2026-12-10, Demo Workforce to
+  2027-01-28). All views now agree on the newest; the overlap itself is a data question, not changed.
+
+Not yet done: Owner pass.
 
 ## Remaining — cannot be finished without Gar
 
-1. **Signed-in walkthrough on dev** — HR Manager and HR Staff done (above); Owner, Worker still to do.
+1. **Signed-in walkthrough on dev** — HR Manager, HR Staff, Worker done (above); Owner still to do.
 2. **Excel import** — template, duplicate rule, account-creation rule, and the parser dependency.
 3. **Dispatch Slip / Dispatch Form** — flow still marked unresolved (open decision).
 4. **`compliance_status` auto-trigger** — open issue; blocks contract-expiry / document notifications.
