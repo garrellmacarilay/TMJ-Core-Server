@@ -32,7 +32,9 @@ test('archive is soft, single-row, and does not touch login profiles', () => {
   assert.match(archive, /from\('deployment'\)\.update\(\{ status: 'Ended' \}\)\.eq\('id', latest\.id\)/)
   assert.doesNotMatch(archive, /from\('profiles'\)|\.delete\(|eq\('employee_id', employeeId\)\s*\n?\s*\.update/)
   assert.match(service, /query = archived \? query\.not\('archived_at', 'is', null\) : query\.is\('archived_at', null\)/)
-  assert.match(service, /const isActive = profile\?\.status === 'Active' && !row\.archived_at/)
+  // Active worker = Active account, not archived, and a current (non-Ended) deployment.
+  assert.match(service, /const isActive = profile\?\.status === 'Active' && !row\.archived_at && deployments\.some\(\(d: any\) => d\.status !== 'Ended'\)/)
+  assert.match(service, /deployedWorkerIds\.has\(row\.id\) && \(earliestWorkerActivity/)
 })
 
 test('employee → profile embeds name the profile_id FK (archived_by adds a second one)', () => {

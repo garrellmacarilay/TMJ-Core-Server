@@ -746,9 +746,9 @@ export class WorkerService {
 
     // Churn trend window: the last 3 calendar months ending at the current
     // month (US-4.5 AC5). contracts_ended = deployments whose contract ended
-    // in that month; active_workers = the roster's Active-profile headcount
-    // at the end of each month (workers on file by month end whose profile is
-    // Active today — per-worker archive dates aren't tracked, so the current
+    // in that month; active_workers = the roster's deployed headcount
+    // at the end of each month (workers on file by month end who are deployed
+    // today — per-worker archive dates aren't tracked, so the current
     // roster is the authoritative snapshot).
     const trendMonths: AnalyticsMonthlyTrend[] = []
     const monthStarts: Date[] = []
@@ -768,14 +768,20 @@ export class WorkerService {
     // per worker (first created_at among deployments), so a worker who
     // arrived mid-window doesn't inflate earlier months.
     const earliestWorkerActivity = new Map<string, number>()
+    // Active worker = Active account, not archived, and at least one
+    // non-Ended deployment. An account with no current assignment (e.g. a
+    // restored worker) is on file but not deployed.
+    const deployedWorkerIds = new Set<string>()
 
     for (const row of roster || []) {
       total_workers++
       const profile = row.profiles as any
-      const isActive = profile?.status === 'Active' && !row.archived_at
-      if (isActive) active_workers++
-
       const deployments: any[] = row.deployment || []
+      const isActive = profile?.status === 'Active' && !row.archived_at && deployments.some((d: any) => d.status !== 'Ended')
+      if (isActive) {
+        active_workers++
+        deployedWorkerIds.add(row.id)
+      }
 
       // Urgent alerts (worker-level, consistent with US-4.2's overview:
       // `expired > 0 || expiring_soon > 0`). Reusing summarizeRequirements
@@ -827,13 +833,13 @@ export class WorkerService {
     }
 
     // Active headcount at the end of each trend month = workers already on
-    // file by then whose profile is Active now (archive dates aren't tracked
+    // file by then who are deployed now (archive dates aren't tracked
     // per-worker; the current roster is the authoritative snapshot).
     for (let i = 0; i < trendMonths.length; i++) {
       const end = monthEnds[i]
       let count = 0
       for (const row of roster || []) {
-        if ((row.profiles as any)?.status === 'Active' && !row.archived_at && (earliestWorkerActivity.get(row.id) ?? Infinity) <= end) count++
+        if (deployedWorkerIds.has(row.id) && (earliestWorkerActivity.get(row.id) ?? Infinity) <= end) count++
       }
       trendMonths[i].active_workers = count
     }
