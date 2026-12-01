@@ -381,7 +381,7 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                         <strong className="truncate text-sm font-medium">{row.full_name}</strong>
                         <span className="truncate text-xs text-[#525252]">{row.department || '—'}</span>
                       </div>
-                      <StatusPill value={row.employment_status} />
+                      <StatusPill value={row.deployment_status === 'Ended' ? 'Ended' : row.employment_status} />
                       <StatusPill value={row.profile_status} />
                       <span className="truncate rounded-[14px] border border-[#e2e8f0] px-2.5 py-1 text-center text-xs text-[#525252]">{row.company_name || 'Unassigned'}</span>
                       <span className="truncate text-[13px] text-[#525252]">{row.position || '—'}</span>
