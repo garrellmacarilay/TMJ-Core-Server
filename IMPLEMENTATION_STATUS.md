@@ -110,9 +110,24 @@ Checks: server tsc + 25 tests; client tsc + 69 tests + build; applicant browser 
 (including the re-upload path, which caught and fixed a disappearing-confirmation bug). Not run: browser
 tests for Master Lists, My Account, Reports; nothing exercised with a signed-in user against TMJ_Core.
 
+## Signed-in walkthrough on dev — 2026-12-01
+
+HR Manager (`admin@tmj-demo.com`, Gar signed in, Claude drove the browser pane), against TMJ_Core:
+- Reports, Contract Renewals, Deployment Records, Archived Workers, User Accounts: load with real data, no console errors.
+- Extend contract (approved write): Demo Worker 10 to 2027-04-30; history row "Walkthrough test"; audited.
+- Archive then restore (approved writes): archived with reason, listed with archiver "Demo Admin"; restored,
+  `archived_at` null, deployment stays `Ended` by design. DB and `logs` (extend, archive, restore) confirmed.
+- Bugs found and fixed on this branch: Tailwind v4 entry missing, so no utility classes were generated (`8147253`;
+  this was the cause of the "partly unstyled" browser-test screenshots); restyled dialogs lost accessible names (`211b9c9`);
+  `/api/auth/users/roles` 500 under TMJ-121 (anon client, fixed with caller token, `d211982`).
+- **Question for Gar:** Reports "Active Workers" counts Active, non-archived *accounts* (10), not workers with an
+  active deployment (9 after the restore). Keep as is, or count deployed workers? Not changed.
+
+Not yet done: HR Staff, Owner, Worker passes (each needs Gar to sign in as that account).
+
 ## Remaining — cannot be finished without Gar
 
-1. **Signed-in walkthrough on dev** — Gar signs in (browser pane or own browser); Claude drives. Not done.
+1. **Signed-in walkthrough on dev** — HR Manager done (above); HR Staff, Owner, Worker still to do.
 2. **Excel import** — template, duplicate rule, account-creation rule, and the parser dependency.
 3. **Dispatch Slip / Dispatch Form** — flow still marked unresolved (open decision).
 4. **`compliance_status` auto-trigger** — open issue; blocks contract-expiry / document notifications.
@@ -164,7 +179,8 @@ which makes PostgREST reject unhinted `profiles` embeds from `employees` (PGRST2
 embeds now use `profiles!profile_id`; verified against the current database, and a test guards it.
 
 **Dev-server rendering:** the staff-applicants browser screenshots render partly unstyled (tiny sidebar,
-unstyled buttons). That probably explains the pixel-geometry check failures, rather than display scaling. Not investigated.
+unstyled buttons). That probably explains the pixel-geometry check failures, rather than display scaling.
+Resolved 2026-12-01: `globals.css` used Tailwind v3 directives under Tailwind v4, so no utilities were generated (`8147253`).
 
 **Applicant portal (2026-11-30):** `/api/applicants/me` and `/me/documents` used the shared anon client.
 TMJ-121 revoked all anon access to `profiles` and `applicants`, so against the real database real applicants would
