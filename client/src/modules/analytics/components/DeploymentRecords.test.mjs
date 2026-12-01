@@ -79,3 +79,9 @@ test('select lists support arrow-key, Home/End and Tab handling', () => {
   assert.match(select, /ArrowDown: index \+ 1, ArrowUp: index - 1, Home: 0, End: list\.length - 1/)
   assert.match(select, /\[role="option"\]\[aria-selected="true"\]/)
 })
+
+test('Extend Contract is a real form so Enter submits through its own validation', () => {
+  const extension = read('./ExtendContractModal.tsx')
+  assert.match(extension, /<form noValidate onSubmit=\{\(event\) => \{ event\.preventDefault\(\); submit\(\) \}\}/)
+  assert.match(extension, /type="submit"/)
+})

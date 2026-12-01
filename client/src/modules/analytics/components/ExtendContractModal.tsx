@@ -60,7 +60,8 @@ export default function ExtendContractModal({ worker, onClose, onExtended }: Ext
   return (
     <Modal open={worker !== null} onClose={close} labelledBy="tmj-dr-extend-title" className="tmj-dr-dialog tmj-dr-extension-dialog max-w-[460px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
       {worker && (
-        <div className="tmj-dr-extension-modal flex flex-col gap-[18px] px-7 pb-6 pt-7 font-sans">
+        // A real form so Enter in a field submits; noValidate keeps submit()'s own messages.
+        <form noValidate onSubmit={(event) => { event.preventDefault(); submit() }} className="tmj-dr-extension-modal flex flex-col gap-[18px] px-7 pb-6 pt-7 font-sans">
           <header className="tmj-dr-modal-header flex h-8 items-center justify-between">
             <h2 id="tmj-dr-extend-title" className="text-[19px] font-medium text-black">Extend Contract</h2>
             <button type="button" onClick={close} aria-label="Close contract extension" className="tmj-dr-modal-close flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-[#f54a00]">
@@ -106,15 +107,14 @@ export default function ExtendContractModal({ worker, onClose, onExtended }: Ext
           <div className="tmj-dr-modal-actions flex h-12 gap-3">
             <button type="button" onClick={close} className="tmj-dr-modal-cancel w-[140px] rounded-[10px] text-base font-medium text-[#171717] hover:bg-[#f8f8f8]">Cancel</button>
             <button
-              type="button"
-              onClick={submit}
+              type="submit"
               disabled={extend.isPending}
               className="tmj-dr-modal-primary flex-1 rounded-[10px] bg-[#f54a00] text-[15px] font-medium text-white hover:bg-[#d43f00] disabled:opacity-60"
             >
               {extend.isPending ? 'Extending…' : 'Extend Contract'}
             </button>
           </div>
-        </div>
+        </form>
       )}
     </Modal>
   )
