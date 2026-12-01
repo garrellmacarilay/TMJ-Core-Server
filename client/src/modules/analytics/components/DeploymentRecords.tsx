@@ -123,7 +123,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   // The clicked menu item unmounts when the menu closes, which would leave the dialog's
   // "return focus here" target as <body>. Park focus on the row's Actions button first.
   const closeMenuKeepingFocus = (employeeId: string) => {
-    document.querySelector<HTMLElement>(`[data-actions-trigger][data-record-id="${employeeId}"]`)?.focus()
+    document.querySelector<HTMLElement>(`[data-actions-trigger][data-record-id="${CSS.escape(employeeId)}"]`)?.focus()
     setOpenMenuId(null)
   }
 
@@ -236,7 +236,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
         <div className="tmj-dr-content mx-auto max-w-[1120px]">
           <header className="tmj-dr-header flex min-h-[55px] flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="tmj-dr-heading">
-              <h1 className="text-[26px] font-medium">Deployment Records</h1>
+              <h1 id="tmj-dr-page-title" tabIndex={-1} className="text-[26px] font-medium outline-none">Deployment Records</h1>
               <p className="mt-1 text-sm text-[#525252]">Track worker requirements, compliance, and contract status</p>
             </div>
             <div className="tmj-dr-header-actions flex flex-wrap gap-3">
@@ -270,7 +270,13 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
           <ArchiveWorkerModal
             worker={archiveTarget}
             onClose={() => setArchiveTarget(null)}
-            onArchived={(name) => { setArchiveTarget(null); setSuccessMsg(`${name} was archived.`) }}
+            onArchived={(name) => {
+              setArchiveTarget(null)
+              setSuccessMsg(`${name} was archived.`)
+              // The archived row (and its Actions button) leaves the list, so move focus to the
+              // page heading after the dialog has restored focus, rather than letting it fall to <body>.
+              setTimeout(() => document.getElementById('tmj-dr-page-title')?.focus(), 0)
+            }}
           />
           <ExtendContractModal
             worker={extendTarget}

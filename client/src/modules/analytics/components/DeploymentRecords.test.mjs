@@ -54,3 +54,10 @@ test('row menu actions park focus on the row Actions button before a dialog open
   assert.match(records, /closeMenuKeepingFocus\(record\.employee_id\); handleExtend/)
   assert.match(records, /closeMenuKeepingFocus\(record\.employee_id\); handleArchive/)
 })
+
+test('row trigger lookup escapes the id and a confirmed archive moves focus to the page heading', () => {
+  const records = read('./DeploymentRecords.tsx')
+  assert.match(records, /data-record-id="\$\{CSS\.escape\(employeeId\)\}"/)
+  assert.match(records, /id="tmj-dr-page-title" tabIndex=\{-1\}/)
+  assert.match(records, /getElementById\('tmj-dr-page-title'\)\?\.focus\(\)/)
+})
