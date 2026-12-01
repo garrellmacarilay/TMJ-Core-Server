@@ -61,3 +61,14 @@ test('client master list counts distinct workers, not deployment rows', () => {
   assert.match(service, /const active = new Set\(deployments\.filter\(\(d: any\) => d\.status !== 'Ended'\)\.map\(\(d: any\) => d\.employee_id\)\)\.size/)
   assert.match(service, /total_workers: new Set\(deployments\.map\(\(d: any\) => d\.employee_id\)\)\.size/)
 })
+
+test('worker dashboard flattens requirement name and category type for the portal', () => {
+  const dashboard = between('async getWorkerDashboard(', 'async markNotificationRead(')
+  assert.match(dashboard, /requirement_name: r\.requirement\?\.name \|\| ''/)
+  assert.match(dashboard, /category: r\.requirement\?\.category\?\.type \|\| null/)
+})
+
+test('worker dashboard shows the same current deployment HR acts on', () => {
+  const dashboard = between('async getWorkerDashboard(', 'async markNotificationRead(')
+  assert.match(dashboard, /from\('deployment'\)[\s\S]*?\.order\('created_at', \{ ascending: false \}\)\s*\.limit\(1\)/)
+})

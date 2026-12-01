@@ -228,12 +228,13 @@ export class WorkerService {
         .eq('employee_id', employeeId)
         .order('start_date', { ascending: false }),
 
-      // Deployment (current/active first)
+      // Current deployment = newest row, the same rule HR uses for records,
+      // extension, and archive (latestDeployment).
       userClient
         .from('deployment')
         .select('*, company:client_companies(company_name)')
         .eq('employee_id', employeeId)
-        .order('contract_start', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(1),
 
       // Employee requirements with requirement details
@@ -275,7 +276,13 @@ export class WorkerService {
       educational_background: (education.data || []) as EducationalBackground[],
       employment_history: (employment.data || []) as EmploymentHistory[],
       deployment: (deployment.data && deployment.data.length > 0 ? deployment.data[0] : null) as Deployment | null,
-      requirements: (requirements.data || []) as EmployeeRequirement[],
+      // Flatten the embed to the EmployeeRequirement shape; the portal reads
+      // requirement_name and category (the category type, e.g. 'Identity').
+      requirements: (requirements.data || []).map((r: any) => ({
+        ...r,
+        requirement_name: r.requirement?.name || '',
+        category: r.requirement?.category?.type || null,
+      })) as EmployeeRequirement[],
       notifications: (notifications.data || []) as WorkerNotification[],
     }
   }
