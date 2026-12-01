@@ -10,9 +10,11 @@ interface ModalProps {
   children: ReactNode
   className?: string
   overlayClassName?: string
+  /** id of a heading inside children that names the dialog, when no `title` is passed. */
+  labelledBy?: string
 }
 
-export default function Modal({ open, onClose, title, description, children, className, overlayClassName }: ModalProps) {
+export default function Modal({ open, onClose, title, description, children, className, overlayClassName, labelledBy }: ModalProps) {
   const [mounted, setMounted] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
@@ -77,7 +79,7 @@ export default function Modal({ open, onClose, title, description, children, cla
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
+        aria-labelledby={title ? titleId : labelledBy}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(

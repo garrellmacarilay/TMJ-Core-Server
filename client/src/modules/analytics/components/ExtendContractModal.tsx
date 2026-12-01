@@ -58,11 +58,11 @@ export default function ExtendContractModal({ worker, onClose, onExtended }: Ext
   }
 
   return (
-    <Modal open={worker !== null} onClose={close} className="tmj-dr-dialog tmj-dr-extension-dialog max-w-[460px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
+    <Modal open={worker !== null} onClose={close} labelledBy="tmj-dr-extend-title" className="tmj-dr-dialog tmj-dr-extension-dialog max-w-[460px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
       {worker && (
         <div className="tmj-dr-extension-modal flex flex-col gap-[18px] px-7 pb-6 pt-7 font-sans">
           <header className="tmj-dr-modal-header flex h-8 items-center justify-between">
-            <h2 className="text-[19px] font-medium text-black">Extend Contract</h2>
+            <h2 id="tmj-dr-extend-title" className="text-[19px] font-medium text-black">Extend Contract</h2>
             <button type="button" onClick={close} aria-label="Close contract extension" className="tmj-dr-modal-close flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-[#f54a00]">
               <img src="/images/deployment-records-4538/close.svg" alt="" className="h-[22px] w-[22px]" />
             </button>

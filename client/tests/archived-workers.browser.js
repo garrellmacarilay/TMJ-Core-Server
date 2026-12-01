@@ -113,7 +113,7 @@ async (page) => {
 
   // Extend Contract (Figma 10:5048) posts the new end date and a required reason.
   await page.getByRole('button', { name: 'Actions for Maria' }).click();
-  await page.getByRole('button', { name: 'Extend Contract', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Extend Contract' }).click();
   const extendDialog = page.getByRole('dialog', { name: 'Extend Contract' });
   await extendDialog.waitFor();
   check(await extendDialog.getByText('Dec 31, 2026', { exact: true }).isVisible(), 'Extend dialog must show the current end date.');
@@ -128,7 +128,7 @@ async (page) => {
 
   // Archive requires a reason and is a soft archive.
   await page.getByRole('button', { name: 'Actions for Maria' }).click();
-  await page.getByRole('button', { name: 'Archive', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Archive Record' }).click();
   const archiveDialog = page.getByRole('dialog', { name: 'Archive this record?' });
   await archiveDialog.waitFor();
   check(await archiveDialog.getByText(/permanently|can't be undone/i).count() === 0, 'Archive dialog must not promise a permanent delete.');

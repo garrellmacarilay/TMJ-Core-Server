@@ -535,10 +535,10 @@ function RecordFormModal({ open, mode, initialRecord, onClose, referenceData, on
   if (position && !positionOptions.some((option) => option.value === position)) positionOptions.unshift({ value: position, label: position })
 
   return (
-    <Modal open={open} onClose={onClose} className="tmj-dr-dialog tmj-dr-record-dialog max-w-[560px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
+    <Modal open={open} onClose={onClose} labelledBy="tmj-dr-record-title" className="tmj-dr-dialog tmj-dr-record-dialog max-w-[560px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
       <form onSubmit={handleSubmit} className="tmj-dr-record-form flex flex-col gap-[25px] overflow-visible p-7 font-sans">
         <header className="tmj-dr-modal-header flex h-8 items-center justify-between">
-          <h2 className="text-xl font-medium text-black">{mode === 'create' ? 'Add Deployment Record' : 'Edit Deployment Record'}</h2>
+          <h2 id="tmj-dr-record-title" className="text-xl font-medium text-black">{mode === 'create' ? 'Add Deployment Record' : 'Edit Deployment Record'}</h2>
           <button type="button" onClick={onClose} aria-label="Close deployment record form" className="tmj-dr-modal-close flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-[#f54a00]">
             <img src="/images/deployment-records-4538/close.svg" alt="" className="h-[22px] w-[22px]" />
           </button>

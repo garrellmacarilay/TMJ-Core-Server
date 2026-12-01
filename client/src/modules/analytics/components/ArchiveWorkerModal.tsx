@@ -42,13 +42,13 @@ export default function ArchiveWorkerModal({ worker, onClose, onArchived }: Arch
   }
 
   return (
-    <Modal open={worker !== null} onClose={close} className="tmj-dr-dialog tmj-dr-archive-dialog max-w-[420px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
+    <Modal open={worker !== null} onClose={close} labelledBy="tmj-dr-archive-title" className="tmj-dr-dialog tmj-dr-archive-dialog max-w-[420px] rounded-[20px] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.16)] [&>div]:p-0 [&>div>div]:mt-0">
       {worker && (
         <div className="tmj-dr-archive-modal flex flex-col items-center gap-[15px] px-8 pb-7 pt-8 font-sans">
           <div className="tmj-dr-archive-modal__icon flex h-14 w-14 items-center justify-center rounded-full">
             <img src="/images/deployment-records-4538/warning.svg" alt="" className="h-[26px] w-[26px]" />
           </div>
-          <h2 className="tmj-dr-archive-modal__title text-center text-xl font-medium text-black">Archive this record?</h2>
+          <h2 id="tmj-dr-archive-title" className="tmj-dr-archive-modal__title text-center text-xl font-medium text-black">Archive this record?</h2>
           <p className="tmj-dr-archive-modal__copy text-center text-sm leading-[1.5] text-[#525252]">
             {worker.name}&apos;s deployment record will move to Archived Workers and their current deployment will end.
             Documents, compliance history, and past contracts will be kept, and the worker can be restored later.
