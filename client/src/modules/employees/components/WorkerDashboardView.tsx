@@ -197,7 +197,7 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
                           <tr key={requirement.id}>
                             <th scope="row"><span>{requirement.requirement_name}</span>{note && <small>{note}</small>}</th>
                             <td><span className={`worker-portal__status-pill ${done ? 'is-done' : failed ? 'is-failed' : 'is-pending'}`}><img src={`${assetRoot}/${done ? 'done.svg' : failed ? 'failed.svg' : 'partial.svg'}`} alt="" />{done ? 'Done' : failed ? 'Failed' : requirement.status}</span></td>
-                            <td><button type="button" className="worker-portal__view-button" onClick={() => setSelectedRequirement(requirement)}>View</button></td>
+                            <td><button type="button" className="worker-portal__view-button" aria-label={`View ${requirement.requirement_name}`} onClick={() => setSelectedRequirement(requirement)}>View</button></td>
                           </tr>
                         )
                       })}
@@ -219,7 +219,7 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
                         <tr key={group.label}>
                           <th scope="row">{group.label}</th>
                           <td><span className={`worker-portal__document-pill ${complete ? 'is-complete' : 'is-partial'}`}><img src={`${assetRoot}/${complete ? 'complete.svg' : 'partial.svg'}`} alt="" />{group.total === 0 ? 'Not assigned' : complete ? 'Complete' : `${group.verified} of ${group.total}`}</span></td>
-                          <td><button type="button" className="worker-portal__view-button" disabled title="Document-category preview is not available from the current worker API">View</button></td>
+                          <td><button type="button" className="worker-portal__view-button" aria-label={`View ${group.label}`} disabled title="Document-category preview is not available from the current worker API">View</button></td>
                         </tr>
                       )
                     })}

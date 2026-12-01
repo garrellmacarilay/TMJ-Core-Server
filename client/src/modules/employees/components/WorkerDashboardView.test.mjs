@@ -48,3 +48,9 @@ test('worker portal stays usable on narrow screens and reduced motion', () => {
   assert.match(styles, /overflow-x: auto/)
   assert.match(styles, /outline: 3px solid/)
 })
+
+test('worker View buttons name what they open', () => {
+  const src = readFileSync(new URL('./WorkerDashboardView.tsx', import.meta.url), 'utf8')
+  assert.match(src, /aria-label=\{`View \$\{requirement\.requirement_name\}`\}/)
+  assert.match(src, /aria-label=\{`View \$\{group\.label\}`\}/)
+})
