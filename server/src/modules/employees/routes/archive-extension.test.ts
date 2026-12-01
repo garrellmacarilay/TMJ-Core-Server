@@ -56,3 +56,8 @@ test('extension validates dates, guards concurrency, and records history', () =>
 test('employee master list shows the newest deployment, not an arbitrary embed row', () => {
   assert.match(service, /const deployment = \[\.\.\.deployments\]\.sort\(\(a, b\) => String\(b\.created_at\)\.localeCompare\(String\(a\.created_at\)\)\)\[0\]/)
 })
+
+test('client master list counts distinct workers, not deployment rows', () => {
+  assert.match(service, /const active = new Set\(deployments\.filter\(\(d: any\) => d\.status !== 'Ended'\)\.map\(\(d: any\) => d\.employee_id\)\)\.size/)
+  assert.match(service, /total_workers: new Set\(deployments\.map\(\(d: any\) => d\.employee_id\)\)\.size/)
+})

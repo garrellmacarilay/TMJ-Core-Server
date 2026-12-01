@@ -1623,7 +1623,9 @@ export class WorkerService {
 
     const rows: HrClientMasterRow[] = (data || []).map((row: any) => {
       const deployments: any[] = row.deployment || []
-      const active = deployments.filter((d: any) => d.status !== 'Ended').length
+      // Distinct workers, not deployment rows: a worker with several assignments
+      // at one client counts once.
+      const active = new Set(deployments.filter((d: any) => d.status !== 'Ended').map((d: any) => d.employee_id)).size
       return {
         id: row.id,
         company_name: row.company_name,
@@ -1633,7 +1635,7 @@ export class WorkerService {
         contact_number: row.contact_number ?? null,
         created_at: row.created_at,
         active_workers: active,
-        total_workers: deployments.length,
+        total_workers: new Set(deployments.map((d: any) => d.employee_id)).size,
       }
     })
 
