@@ -24,3 +24,12 @@ test('exports use the formula-safe CSV helper and native print for PDF', () => {
 test('reports keep each role on its own navigation', () => {
   assert.match(source, /<OwnerSidebar role=\{role\} activePage="Reports"/)
 })
+
+test('summary tiles follow the client filter or say they are agency-wide', () => {
+  const src = readFileSync(new URL('./OwnerReports.tsx', import.meta.url), 'utf8')
+  assert.match(src, /clientFilter \? clients\.reduce\(\(sum, client\) => sum \+ client\.worker_count, 0\) : analytics\.active_workers/)
+  assert.match(src, /clientFilter \? clients\.length : analytics\.total_active_factories/)
+  assert.match(src, /\['Contracts in 30–60 days', analytics \? String\(renewals\.length\)/)
+  assert.match(src, /'Urgent Alerts \(all clients\)'/)
+  assert.match(src, /'Recent history entries \(all clients\)'/)
+})

@@ -106,12 +106,13 @@ export default function OwnerReports({ onLogout, onNavigate, role = 'Owner', use
               </div>
               <div className="owner-report-summary-grid">
                 {[
-                  ['Active Workers', analytics ? String(analytics.active_workers) : isLoading ? '…' : '—'],
-                  ['Active Factories', analytics ? String(analytics.total_active_factories) : isLoading ? '…' : '—'],
-                  ['Urgent Alerts', analytics ? String(analytics.urgent_alerts) : isLoading ? '…' : '—'],
-                  ['Contracts in 30–60 days', analytics ? String(analytics.upcoming_renewals.length) : isLoading ? '…' : '—'],
+                  // A client filter narrows the tiles it can; agency-wide-only figures say so.
+                  ['Active Workers', analytics ? String(clientFilter ? clients.reduce((sum, client) => sum + client.worker_count, 0) : analytics.active_workers) : isLoading ? '…' : '—'],
+                  ['Active Factories', analytics ? String(clientFilter ? clients.length : analytics.total_active_factories) : isLoading ? '…' : '—'],
+                  [clientFilter ? 'Urgent Alerts (all clients)' : 'Urgent Alerts', analytics ? String(analytics.urgent_alerts) : isLoading ? '…' : '—'],
+                  ['Contracts in 30–60 days', analytics ? String(renewals.length) : isLoading ? '…' : '—'],
                   ['Clients with active workers', analytics ? String(clients.length) : isLoading ? '…' : '—'],
-                  ['Recent history entries', analytics ? String(analytics.recent_history.length) : isLoading ? '…' : '—'],
+                  [clientFilter ? 'Recent history entries (all clients)' : 'Recent history entries', analytics ? String(analytics.recent_history.length) : isLoading ? '…' : '—'],
                   ['Recruitment data', '—'],
                   ['Compliance detail', '—'],
                 ].map(([label, value]) => (
