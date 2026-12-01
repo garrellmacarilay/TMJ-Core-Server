@@ -139,6 +139,7 @@ The stories below are representative of each persona's core needs. Full acceptan
 
 ### 6.5 Agency Owner
 - As the Agency Owner, I want a read-only executive analytics dashboard with the same KPI set as HR Manager/Admin so that I can monitor deployment activity and compliance status at a glance, from desktop or mobile. (5.1)
+  - Recent history for the Owner is a server-built summary (time, module, action, actor name, record number). The Owner does not read the audit log directly and never sees changed values, IP addresses, or profile IDs (approved 2026-12-01).
 - As the Agency Owner, I want to see client-factory relationships and worker distribution so that I can assess the health of each client account. (5.2)
 - As the Agency Owner, I want read-only Reports and a Contract Renewals drill-down shared with authorized HR roles while operational records and user administration remain unavailable to my role.
 

@@ -157,7 +157,7 @@ Owner (`owner@tmj-demo.com`), read-only, no writes:
 - RBAC holds on the server: deployment records, master lists, user admin, applicant review all return 403 for the Owner.
 - Fixed: with a client selected, Reports still showed agency-wide Active Workers / Factories / Contracts tiles
   (`f138b8d`); agency-wide-only tiles are now labelled "(all clients)".
-- **Needs Gar (governed, audit data):** Owner "Recent History Logs" is always empty. `logs` RLS excludes the Owner
+- **Approved 2026-12-01 and built (`9844318`):** Owner "Recent History Logs" was always empty. `logs` RLS excludes the Owner
   by design ("server-shaped summaries"), but the summary was never built. Draft:
   `server/supabase/pending-review/2026-12-01-owner-history-summary.md`.
 
@@ -165,7 +165,7 @@ Walkthrough complete for HR Manager, HR Staff, Worker, Owner. Applicant role not
 
 ## Remaining — cannot be finished without Gar
 
-1. **Signed-in walkthrough on dev** — done for HR Manager, HR Staff, Worker, Owner (above). Open: Owner history summary (draft), applicant email in review (governed).
+1. **Signed-in walkthrough on dev** — done for HR Manager, HR Staff, Worker, Owner (above). Open: applicant email in review (governed).
 2. **Excel import** — template, duplicate rule, account-creation rule, and the parser dependency.
 3. **Dispatch Slip / Dispatch Form** — flow still marked unresolved (open decision).
 4. **`compliance_status` auto-trigger** — open issue; blocks contract-expiry / document notifications.

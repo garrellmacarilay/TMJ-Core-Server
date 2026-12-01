@@ -1,6 +1,6 @@
 # DRAFT (governed: RBAC / audit data access): Owner "Recent History Logs"
 
-Status: **not applied, waiting for Gar's approval.** Found during the dev walkthrough on 2026-12-01.
+Status: **Proposal approved by Gar in chat 2026-12-01 and implemented** (`9844318`). Alternative not applied.
 
 ## Problem
 
