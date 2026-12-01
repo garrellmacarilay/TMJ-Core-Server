@@ -46,3 +46,11 @@ test('select Escape closes only the open list, not the surrounding dialog', () =
   assert.match(select, /event\.key !== 'Escape' \|\| !open/)
   assert.match(select, /event\.stopPropagation\(\)/)
 })
+
+test('row menu actions park focus on the row Actions button before a dialog opens', () => {
+  const records = read('./DeploymentRecords.tsx')
+  assert.match(records, /data-record-id=\{record\.employee_id\}/)
+  assert.match(records, /closeMenuKeepingFocus\(record\.employee_id\); handleEdit/)
+  assert.match(records, /closeMenuKeepingFocus\(record\.employee_id\); handleExtend/)
+  assert.match(records, /closeMenuKeepingFocus\(record\.employee_id\); handleArchive/)
+})

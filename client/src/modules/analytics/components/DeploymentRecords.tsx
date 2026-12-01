@@ -120,6 +120,13 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown) }
   }, [openMenuId])
 
+  // The clicked menu item unmounts when the menu closes, which would leave the dialog's
+  // "return focus here" target as <body>. Park focus on the row's Actions button first.
+  const closeMenuKeepingFocus = (employeeId: string) => {
+    document.querySelector<HTMLElement>(`[data-actions-trigger][data-record-id="${employeeId}"]`)?.focus()
+    setOpenMenuId(null)
+  }
+
   const records = recordsData?.data ?? []
   const totalCount = recordsData?.count ?? 0
 
@@ -363,6 +370,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                         <button
                           type="button"
                           data-actions-trigger
+                          data-record-id={record.employee_id}
                           aria-label={`Actions for ${workerName(record)} (${record.employee_no})`}
                           onClick={() => setOpenMenuId(openMenuId === record.employee_id ? null : record.employee_id)}
                           className="tmj-dr-action-button flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[#f2f2f2]"
@@ -374,9 +382,9 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                             workerLabel={`${workerName(record)} (${record.employee_no})`}
                             openUp={records.length > 1 && index === records.length - 1}
                             canExtend={record.status !== 'Ended' && Boolean(record.contract_end)}
-                            onEdit={() => { setOpenMenuId(null); handleEdit(record) }}
-                            onExtend={() => { setOpenMenuId(null); handleExtend(record) }}
-                            onArchive={() => { setOpenMenuId(null); handleArchive(record) }}
+                            onEdit={() => { closeMenuKeepingFocus(record.employee_id); handleEdit(record) }}
+                            onExtend={() => { closeMenuKeepingFocus(record.employee_id); handleExtend(record) }}
+                            onArchive={() => { closeMenuKeepingFocus(record.employee_id); handleArchive(record) }}
                           />
                         )}
                       </div>
