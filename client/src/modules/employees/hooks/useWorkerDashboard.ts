@@ -12,9 +12,10 @@ export const WORKER_DASHBOARD_QUERY_KEY = ['worker-dashboard'] as const
  * is scoped to the current user's session — it will not resolve until a
  * session exists, so callers should guard against `isPending`.
  */
-export function useWorkerDashboard() {
+export function useWorkerDashboard(enabled = true) {
   return useQuery({
     queryKey: WORKER_DASHBOARD_QUERY_KEY,
+    enabled,
     queryFn: async (): Promise<WorkerDashboardData> => {
       const result = await fetchWorkerDashboard()
       if (!result.success || !result.data) {

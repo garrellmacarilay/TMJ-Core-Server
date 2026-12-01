@@ -41,3 +41,11 @@ test('account page is guarded and routed for authenticated non-Applicant roles',
   assert.match(app, /if \(view === 'my-account'\)[\s\S]*?return isHrRole \|\| isEmployee[\s\S]*?<OwnerAccount/)
   assert.match(app, /role=\{role as 'Employee' \| 'HR Manager' \| 'HR Staff' \| 'Owner'\}/)
 })
+
+test('worker My Account fills HR-managed fields from the employee record, only for Employees', () => {
+  const src = readFileSync(new URL('./OwnerAccount.tsx', import.meta.url), 'utf8')
+  assert.match(src, /const workerQuery = useWorkerDashboard\(role === 'Employee'\)/)
+  assert.match(src, /const workerRecord = role === 'Employee' \? workerQuery\.data : undefined/)
+  assert.match(src, /value: workerRecord\?\.employee\?\.employee_no \|\|/)
+  assert.match(src, /value: workerRecord\?\.deployment\?\.position \|\|/)
+})

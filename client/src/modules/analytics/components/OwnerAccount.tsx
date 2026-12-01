@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/shared/config/supabase'
 import AlertBanner from '@/shared/components/AlertBanner'
 import OwnerSidebar from './OwnerSidebar'
+import { useWorkerDashboard } from '@/modules/employees/hooks/useWorkerDashboard'
 
 const assetRoot = '/images/owner-account'
 const API_BASE = import.meta.env.VITE_API_URL || '/api'
@@ -44,6 +45,11 @@ interface OwnerAccountProps {
 export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Owner', user }: OwnerAccountProps) {
   const queryClient = useQueryClient()
   const metadata = user.user_metadata
+  // Workers' HR-managed fields live in their employee record, not in auth metadata.
+  // A disabled query still returns cached data, so gate the read on role too.
+  const workerQuery = useWorkerDashboard(role === 'Employee')
+  const workerRecord = role === 'Employee' ? workerQuery.data : undefined
+  const personal = workerRecord?.personal_information
   const roleLabel = role === 'Owner' ? 'Agency Owner' : role === 'Employee' ? 'Deployed Worker' : role
 
   const profile = useQuery({
@@ -96,20 +102,20 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Own
 
   const hrManagedFields = [
     { id: 'owner-email', label: 'Email Address', value: user.email || '' },
-    { id: 'owner-phone', label: 'Phone Number', value: user.phone || metadata?.phone_number || metadata?.phone || '' },
-    { id: 'owner-employee-id', label: 'Employee ID', value: metadata?.employee_id || '' },
-    { id: 'owner-birth-date', label: 'Date of Birth', value: metadata?.date_of_birth || metadata?.birth_date || '' },
-    { id: 'owner-civil-status', label: 'Civil Status', value: metadata?.civil_status || '' },
-    { id: 'owner-address', label: 'Home Address', value: metadata?.home_address || metadata?.address || '' },
-    { id: 'owner-gender', label: 'Gender', value: metadata?.gender || '' },
-    { id: 'owner-position', label: 'Position', value: metadata?.position || roleLabel },
-    { id: 'owner-date-hired', label: 'Date Hired', value: metadata?.date_hired || '' },
+    { id: 'owner-phone', label: 'Phone Number', value: personal?.contact_number || user.phone || metadata?.phone_number || metadata?.phone || '' },
+    { id: 'owner-employee-id', label: 'Employee ID', value: workerRecord?.employee?.employee_no || metadata?.employee_id || '' },
+    { id: 'owner-birth-date', label: 'Date of Birth', value: personal?.birth_date || metadata?.date_of_birth || metadata?.birth_date || '' },
+    { id: 'owner-civil-status', label: 'Civil Status', value: personal?.civil_status || metadata?.civil_status || '' },
+    { id: 'owner-address', label: 'Home Address', value: personal?.address || metadata?.home_address || metadata?.address || '' },
+    { id: 'owner-gender', label: 'Gender', value: personal?.gender || metadata?.gender || '' },
+    { id: 'owner-position', label: 'Position', value: workerRecord?.deployment?.position || metadata?.position || roleLabel },
+    { id: 'owner-date-hired', label: 'Date Hired', value: workerRecord?.employee?.hired_at?.slice(0, 10) || metadata?.date_hired || '' },
   ]
   const emergencyFields = [
-    { id: 'owner-emergency-name', label: 'Contact Person', value: metadata?.emergency_contact || '' },
-    { id: 'owner-emergency-relationship', label: 'Relationship', value: metadata?.emergency_contact_relationship || '' },
-    { id: 'owner-emergency-number', label: 'Contact Number', value: metadata?.emergency_contact_number || '' },
-    { id: 'owner-emergency-address', label: 'Address', value: metadata?.emergency_contact_address || '' },
+    { id: 'owner-emergency-name', label: 'Contact Person', value: personal?.emergency_contact || metadata?.emergency_contact || '' },
+    { id: 'owner-emergency-relationship', label: 'Relationship', value: personal?.emergency_contact_relationship || metadata?.emergency_contact_relationship || '' },
+    { id: 'owner-emergency-number', label: 'Contact Number', value: personal?.emergency_contact_number || metadata?.emergency_contact_number || '' },
+    { id: 'owner-emergency-address', label: 'Address', value: personal?.emergency_contact_address || metadata?.emergency_contact_address || '' },
   ]
 
   const submitNames = (event: FormEvent) => {
