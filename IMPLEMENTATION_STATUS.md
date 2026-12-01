@@ -152,11 +152,20 @@ Worker (`worker@tmj-demo.com`), read-only, no writes:
 - Seed data note: TMJ-DEMO-WORKER has two overlapping active deployments (ABC to 2026-12-10, Demo Workforce to
   2027-01-28). All views now agree on the newest; the overlap itself is a data question, not changed.
 
-Not yet done: Owner pass.
+Owner (`owner@tmj-demo.com`), read-only, no writes:
+- Dashboard (9 active workers), Contract Renewals, Reports (filter, summary), notifications, My Account: load, no app errors.
+- RBAC holds on the server: deployment records, master lists, user admin, applicant review all return 403 for the Owner.
+- Fixed: with a client selected, Reports still showed agency-wide Active Workers / Factories / Contracts tiles
+  (`f138b8d`); agency-wide-only tiles are now labelled "(all clients)".
+- **Needs Gar (governed, audit data):** Owner "Recent History Logs" is always empty. `logs` RLS excludes the Owner
+  by design ("server-shaped summaries"), but the summary was never built. Draft:
+  `server/supabase/pending-review/2026-12-01-owner-history-summary.md`.
+
+Walkthrough complete for HR Manager, HR Staff, Worker, Owner. Applicant role not walked (no applicant demo login).
 
 ## Remaining — cannot be finished without Gar
 
-1. **Signed-in walkthrough on dev** — HR Manager, HR Staff, Worker done (above); Owner still to do.
+1. **Signed-in walkthrough on dev** — done for HR Manager, HR Staff, Worker, Owner (above). Open: Owner history summary (draft), applicant email in review (governed).
 2. **Excel import** — template, duplicate rule, account-creation rule, and the parser dependency.
 3. **Dispatch Slip / Dispatch Form** — flow still marked unresolved (open decision).
 4. **`compliance_status` auto-trigger** — open issue; blocks contract-expiry / document notifications.
