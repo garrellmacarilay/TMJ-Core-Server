@@ -679,8 +679,13 @@ export class WorkerService {
    *  2. `logs` ordered by created_at desc — the recent-history audit feed.
    *  3. The same logs rows carry the actor's name via the profiles embed.
    */
-  async getAnalyticsDashboard(accessToken: string): Promise<AnalyticsDashboard> {
+  async getAnalyticsDashboard(accessToken: string, callerRole?: string): Promise<AnalyticsDashboard> {
     const client = this.hrClient(accessToken)
+    // Owner cannot read `logs` under RLS (logs_select_operational_hr). They get
+    // a server-shaped summary instead: when, what, who, and the record number,
+    // never the changed values, IP, or profile id. Approved by Gar 2026-12-01.
+    // callerRole comes from requireRole's database lookup, not the client.
+    const ownerSummary = callerRole === 'Owner'
 
     // ---- Query 1: the roster ----------------------------------------------
     // Same embed shape as `listDeploymentRecords` (deployment!left so
@@ -707,7 +712,7 @@ export class WorkerService {
     // three CRUD actions in PostgREST via in() so Login/Generate events don't
     // drown out record activity. RLS `logs_select_hr` already scopes reads to
     // HR roles; the actor's name comes from the profiles embed.
-    const { data: logsRows, error: logsError } = await client
+    const { data: logsRows, error: logsError } = await (ownerSummary ? getSupabaseAdmin() : client)
       .from('logs')
       .select(
         `id, profile_id, module, action, old_values, new_values, ip_address, created_at,
@@ -741,16 +746,18 @@ export class WorkerService {
 
     const recent_history: AnalyticsAuditEntry[] = (logsRows || []).map((log: any) => ({
       id: log.id,
-      profile_id: log.profile_id,
+      profile_id: ownerSummary ? null : log.profile_id,
       module: log.module,
       action: log.action,
-      old_values: log.old_values ?? null,
-      new_values: log.new_values ?? null,
-      ip_address: log.ip_address ?? null,
+      old_values: ownerSummary ? null : log.old_values ?? null,
+      new_values: ownerSummary
+        ? (typeof log.new_values?.employee_no === 'string' ? { employee_no: log.new_values.employee_no } : null)
+        : log.new_values ?? null,
+      ip_address: ownerSummary ? null : log.ip_address ?? null,
       created_at: log.created_at,
       actor: log.profile
         ? {
-            id: log.profile_id ?? '',
+            id: ownerSummary ? '' : log.profile_id ?? '',
             first_name: log.profile.first_name,
             middle_name: log.profile.middle_name,
             last_name: log.profile.last_name,

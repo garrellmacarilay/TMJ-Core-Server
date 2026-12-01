@@ -158,7 +158,7 @@ export class HrController {
    */
   analytics = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const dashboard = await this.workerService.getAnalyticsDashboard(req.accessToken!)
+      const dashboard = await this.workerService.getAnalyticsDashboard(req.accessToken!, req.role)
       sendSuccess(res, dashboard)
     } catch (err) {
       next(err)
