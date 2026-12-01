@@ -231,6 +231,17 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                   View Archived Workers
                 </button>
               )}
+              {/* Client Factories and Master List of Positions are child pages of Records for HR Staff. */}
+              {portalRole === 'HR Staff' && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('Master Lists')}
+                  className="tmj-dr-archived-button flex h-11 items-center gap-2 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium hover:bg-[#f9f9f9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
+                >
+                  <img src={factoryIcon} alt="" className="h-[18px] w-[18px]" />
+                  Master Lists
+                </button>
+              )}
               <button type="button" onClick={handleCreate} className="tmj-dr-add-button h-12 rounded-[10px] bg-[#f54a00] px-4 text-[15px] font-medium text-white">+ Add Record</button>
             </div>
           </header>

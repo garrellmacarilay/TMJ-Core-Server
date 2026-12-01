@@ -35,3 +35,8 @@ test('a worker whose latest deployment ended shows Ended, not their employment c
   const pills = source.match(/<StatusPill type="deployment" value=\{record\.status === 'Ended' \? 'Ended' : record\.employment_status\} \/>/g) ?? []
   assert.equal(pills.length, 2)
 })
+
+test('HR Staff reach Master Lists (client factories, positions) from Records', () => {
+  const source = read('./DeploymentRecords.tsx')
+  assert.match(source, /portalRole === 'HR Staff' && \(\s*<button\s+type="button"\s+onClick=\{\(\) => onNavigate\('Master Lists'\)\}/)
+})
