@@ -33,6 +33,7 @@ import type {
   AnalyticsAuditEntry,
 } from '../types'
 import { writeAuditLog } from '../../../shared/utils/audit'
+import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
 
 /**
  * Sanitize a user-supplied search term for interpolation into a PostgREST
@@ -262,6 +263,24 @@ export class WorkerService {
       }
     }
 
+    // Workers cannot read client_companies under RLS (TMJ-121), so the embed is
+    // null. The deployment row was read with the worker's own token, which
+    // proves it is theirs; return only that company's name, via the service
+    // role. Approved by Gar 2026-12-01 (option A, name only). Non-fatal.
+    const currentDeployment = deployment.data && deployment.data.length > 0 ? (deployment.data[0] as any) : null
+    if (currentDeployment) {
+      let companyName: string | null = currentDeployment.company?.company_name ?? null
+      if (!companyName && currentDeployment.company_id) {
+        const { data: company } = await getSupabaseAdmin()
+          .from('client_companies')
+          .select('company_name')
+          .eq('id', currentDeployment.company_id)
+          .maybeSingle()
+        companyName = company?.company_name ?? null
+      }
+      currentDeployment.company_name = companyName
+    }
+
     return {
       profile: {
         id: profile.id,
@@ -275,7 +294,7 @@ export class WorkerService {
       government_identifiers: govIds.data as GovernmentIdentifiers | null,
       educational_background: (education.data || []) as EducationalBackground[],
       employment_history: (employment.data || []) as EmploymentHistory[],
-      deployment: (deployment.data && deployment.data.length > 0 ? deployment.data[0] : null) as Deployment | null,
+      deployment: currentDeployment as Deployment | null,
       // Flatten the embed to the EmployeeRequirement shape; the portal reads
       // requirement_name and category (the category type, e.g. 'Identity').
       requirements: (requirements.data || []).map((r: any) => ({

@@ -72,3 +72,11 @@ test('worker dashboard shows the same current deployment HR acts on', () => {
   const dashboard = between('async getWorkerDashboard(', 'async markNotificationRead(')
   assert.match(dashboard, /from\('deployment'\)[\s\S]*?\.order\('created_at', \{ ascending: false \}\)\s*\.limit\(1\)/)
 })
+
+test('worker dashboard returns only the name of the worker\'s own client factory', () => {
+  const dashboard = between('async getWorkerDashboard(', 'async markNotificationRead(')
+  // The service-role read happens only after the caller-token deployment read, and selects one column.
+  assert.ok(dashboard.indexOf(".from('deployment')") < dashboard.indexOf('getSupabaseAdmin()'))
+  assert.match(dashboard, /getSupabaseAdmin\(\)\s*\.from\('client_companies'\)\s*\.select\('company_name'\)\s*\.eq\('id', currentDeployment\.company_id\)/)
+  assert.match(dashboard, /deployment: currentDeployment as Deployment \| null/)
+})
