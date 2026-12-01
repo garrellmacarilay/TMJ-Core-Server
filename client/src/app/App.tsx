@@ -128,6 +128,13 @@ export default function App() {
     return authorized
   }
 
+  // A new sign-in starts on the role's dashboard. Without this the view stays
+  // 'login' (or the previous account's page), and the Employee branch, which
+  // only renders on 'landing', showed Access Denied to every worker.
+  useEffect(() => {
+    setView('landing')
+  }, [userId])
+
   // Check password change requirement when session is established
   useEffect(() => {
     if (session && !loadingSession) {
