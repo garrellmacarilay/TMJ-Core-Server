@@ -31,7 +31,8 @@ export default function Modal({ open, onClose, title, description, children, cla
   }, [])
 
   useEffect(() => {
-    if (!open) return
+    // Wait for the portal: on a first mount with open=true the dialog is not rendered until `mounted` flips.
+    if (!open || !mounted) return
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const dialog = dialogRef.current
     const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -69,7 +70,7 @@ export default function Modal({ open, onClose, title, description, children, cla
       document.body.style.overflow = ''
       previousFocusRef.current?.focus()
     }
-  }, [open])
+  }, [open, mounted])
 
   if (!open || !mounted) return null
 

@@ -17,6 +17,7 @@ test('Modal exposes dialog semantics and manages keyboard focus', () => {
 test('Modal focus setup does not re-run when a caller passes a new inline onClose', () => {
   // Re-running it on every render moved focus to the first button after each keystroke.
   assert.match(source, /onCloseRef\.current\(\)/)
-  assert.match(source, /\}, \[open\]\)/)
+  assert.match(source, /\}, \[open, mounted\]\)/)
+  assert.match(source, /if \(!open \|\| !mounted\) return/)
   assert.doesNotMatch(source, /\[open, onClose\]/)
 })
