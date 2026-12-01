@@ -53,7 +53,7 @@ type ViewState = 'list' | 'detail'
  *  At Risk / Failed) and rendered here; the list no longer guesses. */
 function StatusPill({ type, value }: { type: 'deployment' | 'compliance'; value: RecordStatus | string }) {
   const config = type === 'deployment'
-    ? { Regular: [regularIcon, 'text-[#0f66c7]'], Trainee: [traineeIcon, 'text-[#088078]'] }[value as RecordStatus]
+    ? ({ Regular: [regularIcon, 'text-[#0f66c7]'], Trainee: [traineeIcon, 'text-[#088078]'], Ended: [pendingIcon, 'text-[#6b6b70]'] } as Record<string, [string, string]>)[value] ?? [pendingIcon, 'text-[#6b6b70]']
     : {
         Compliant: [doneIcon, 'text-[#17a34a]'],
         Pending: [pendingIcon, 'text-[#6b6b70]'],
@@ -331,7 +331,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                       <span className="tmj-dr-factory w-[170px] rounded-[14px] border border-[#e2e8f0] px-2.5 py-1 text-center text-xs text-[#525252] truncate">
                         {record.company_name || 'Unassigned'}
                       </span>
-                      <StatusPill type="deployment" value={record.employment_status} />
+                      <StatusPill type="deployment" value={record.status === 'Ended' ? 'Ended' : record.employment_status} />
                       <StatusPill type="compliance" value={record.compliance} />
                       <span className="tmj-dr-contract text-[13px] text-black">
                         {record.contract_end ? new Date(record.contract_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
@@ -718,7 +718,7 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
                 <h2 className="text-base font-medium mb-4 flex items-center gap-2"><img src={factoryIcon} alt="" className="h-4 w-4" />Deployment</h2>
                 <div className="flex flex-col gap-3 text-sm">
                   <div><span className="text-xs text-[#525252] block">Client Factory</span><strong>{record.company_name}</strong></div>
-                  <div><span className="text-xs text-[#525252] block">Status</span><StatusPill type="deployment" value={record.employment_status} /></div>
+                  <div><span className="text-xs text-[#525252] block">Status</span><StatusPill type="deployment" value={record.status === 'Ended' ? 'Ended' : record.employment_status} /></div>
                   <div><span className="text-xs text-[#525252] block">Position</span><strong>{record.position}</strong></div>
                 </div>
                 {userRole === 'HR Staff' && (

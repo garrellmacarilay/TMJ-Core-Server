@@ -28,3 +28,10 @@ test('Admin deployment records keeps the supplied Figma states truthful and loca
   assert.match(extension, /A reason is required to extend a contract/)
   assert.doesNotMatch(sources, /figma\.com\/api\/mcp\/asset/)
 })
+
+test('a worker whose latest deployment ended shows Ended, not their employment class', () => {
+  const source = read('./DeploymentRecords.tsx')
+  assert.match(source, /Ended: \[pendingIcon, 'text-\[#6b6b70\]'\]/)
+  const pills = source.match(/<StatusPill type="deployment" value=\{record\.status === 'Ended' \? 'Ended' : record\.employment_status\} \/>/g) ?? []
+  assert.equal(pills.length, 2)
+})
