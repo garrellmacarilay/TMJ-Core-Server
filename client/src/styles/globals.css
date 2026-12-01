@@ -1,6 +1,6 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Tailwind v4 entry. The v3 `@tailwind base/components/utilities` directives
+   are not processed by v4, which left every utility class undefined. */
+@import "tailwindcss";
 
 @theme {
   --color-primary-50: rgb(var(--color-primary-50));

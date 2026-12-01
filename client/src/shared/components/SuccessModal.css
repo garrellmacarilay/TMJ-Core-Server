@@ -5,7 +5,8 @@
 
 .applicant-success-modal {
   box-sizing: border-box;
-  width: min(560px, calc(100% - 32px));
+  /* The Modal overlay's p-4 already leaves 16px each side. */
+  width: min(560px, 100%);
   max-width: 560px;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
@@ -104,7 +105,7 @@
 
 @media (max-width: 520px) {
   .applicant-success-modal {
-    max-width: calc(100% - 32px);
+    max-width: 100%;
   }
 
   .applicant-success-modal__content {
