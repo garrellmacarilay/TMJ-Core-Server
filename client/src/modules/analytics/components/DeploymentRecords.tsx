@@ -108,6 +108,18 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   const [extendTarget, setExtendTarget] = useState<{ employee_id: string; name: string; company_name: string | null; contract_end: string } | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
+  // Close the row-action menu on Escape or any click outside it.
+  useEffect(() => {
+    if (!openMenuId) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenMenuId(null) }
+    const onDown = (e: MouseEvent) => {
+      if (!(e.target as Element).closest('[role="menu"], [data-actions-trigger]')) setOpenMenuId(null)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onDown)
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown) }
+  }, [openMenuId])
+
   const records = recordsData?.data ?? []
   const totalCount = recordsData?.count ?? 0
 
@@ -350,6 +362,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                       <div className="tmj-dr-action-cell relative">
                         <button
                           type="button"
+                          data-actions-trigger
                           aria-label={`Actions for ${workerName(record)} (${record.employee_no})`}
                           onClick={() => setOpenMenuId(openMenuId === record.employee_id ? null : record.employee_id)}
                           className="tmj-dr-action-button flex h-8 w-8 items-center justify-center rounded-lg hover:bg-[#f2f2f2]"
