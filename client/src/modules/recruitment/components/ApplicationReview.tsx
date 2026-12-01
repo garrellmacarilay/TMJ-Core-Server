@@ -102,7 +102,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
             [['Contact Number', personalInformation?.contact_number], ['Civil Status', personalInformation?.civil_status]],
             [['Email Address', applicantEmail], ['Place of Birth', personalInformation?.birth_place]],
             [['Gender', personalInformation?.gender], ['Nationality', personalInformation?.citizenship]],
-            [['Religion', personalInformation?.religion], ['Blood Type', null]],
+            [['Religion', personalInformation?.religion], ['Blood Type', personalInformation?.blood_type]],
             [['Height', personalInformation?.height ? `${personalInformation.height} cm` : null], ['Weight', personalInformation?.weight ? `${personalInformation.weight} kg` : null]],
             [['Home Address', personalInformation?.address], ['Languages Spoken', personalInformation?.language]],
           ],

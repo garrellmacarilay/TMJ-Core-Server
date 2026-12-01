@@ -106,6 +106,7 @@ test('Applicant review includes the four Figma states and a persisted document r
   assert.match(source, /applicant-review-6636/)
   assert.match(source, /Documents Uploaded/)
   assert.match(source, /Profile Details/)
+  assert.match(source, /\['Blood Type', personalInformation\?\.blood_type\]/)
   assert.match(source, /Uploaded Documents/)
   assert.match(source, /Preview not available — use Download to view the full file/)
   assert.match(source, /Reject Document/)
