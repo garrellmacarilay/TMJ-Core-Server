@@ -18,6 +18,10 @@ export default function Modal({ open, onClose, title, description, children, cla
   const [mounted, setMounted] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  // Callers often pass an inline onClose; keep it out of the effect deps so a re-render
+  // (e.g. typing in a field) does not re-run the focus setup and steal focus.
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   const titleId = useId()
   const descriptionId = useId()
 
@@ -37,7 +41,7 @@ export default function Modal({ open, onClose, title, description, children, cla
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab' || !dialog) return
@@ -65,7 +69,7 @@ export default function Modal({ open, onClose, title, description, children, cla
       document.body.style.overflow = ''
       previousFocusRef.current?.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open || !mounted) return null
 
