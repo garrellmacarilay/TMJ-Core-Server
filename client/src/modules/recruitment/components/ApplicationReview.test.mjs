@@ -117,3 +117,9 @@ test('Applicant review includes the four Figma states and a persisted document r
   assert.match(source, /detail\?\.status === 'Pending' && \(/)
   assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
 })
+
+test('decision dialog announces its title and description once', () => {
+  assert.match(source, /\[&>div>h2\]:sr-only \[&>div>p\]:sr-only/)
+  assert.match(source, /<h2 aria-hidden="true" className="min-h-7 text-center/)
+  assert.match(source, /<p aria-hidden="true" className="flex min-h-\[60px\]/)
+})

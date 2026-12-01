@@ -238,10 +238,11 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
             height="26"
           />
         </span>
-        <h2 className="min-h-7 text-center text-xl font-medium leading-7">
+        {/* Visual copies; the Modal's sr-only title and description name the dialog. */}
+        <h2 aria-hidden="true" className="min-h-7 text-center text-xl font-medium leading-7">
           {decisionModal === 'Approved' ? 'Approve Applicants' : 'Reject Applicants'}
         </h2>
-        <p className="flex min-h-[60px] w-full max-w-[356px] items-start justify-center text-center text-sm leading-[21px] text-[#525252]">
+        <p aria-hidden="true" className="flex min-h-[60px] w-full max-w-[356px] items-start justify-center text-center text-sm leading-[21px] text-[#525252]">
           {decisionDescription}
         </p>
         {decisionError && <div role="alert" className="w-full rounded-lg bg-red-50 px-3 py-2 text-xs text-[#b91c1c]">{decisionError}</div>}
