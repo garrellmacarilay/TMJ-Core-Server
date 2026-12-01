@@ -120,8 +120,8 @@ HR Manager (`admin@tmj-demo.com`, Gar signed in, Claude drove the browser pane),
 - Bugs found and fixed on this branch: Tailwind v4 entry missing, so no utility classes were generated (`8147253`;
   this was the cause of the "partly unstyled" browser-test screenshots); restyled dialogs lost accessible names (`211b9c9`);
   `/api/auth/users/roles` 500 under TMJ-121 (anon client, fixed with caller token, `d211982`).
-- **Question for Gar:** Reports "Active Workers" counts Active, non-archived *accounts* (10), not workers with an
-  active deployment (9 after the restore). Keep as is, or count deployed workers? Not changed.
+- **Active Workers (Gar decided 2026-12-01: count deployed workers, `71c6b8a`):** now Active account, not archived,
+  and at least one non-Ended deployment; the current-month trend uses the same rule. Live API returns 9 (was 10).
 
 Not yet done: HR Staff, Owner, Worker passes (each needs Gar to sign in as that account).
 
