@@ -33,7 +33,17 @@ export default function DeploymentRecordSelect({ label, value, options, placehol
   }, [open])
 
   return (
-    <div ref={rootRef} className="tmj-dr-select relative flex min-w-0 flex-col gap-1.5">
+    <div
+      ref={rootRef}
+      className="tmj-dr-select relative flex min-w-0 flex-col gap-1.5"
+      onKeyDown={(event) => {
+        // With the list open, Escape closes only the list, not the surrounding dialog (and its form).
+        if (event.key !== 'Escape' || !open) return
+        event.stopPropagation()
+        setOpen(false)
+        buttonRef.current?.focus()
+      }}
+    >
       <span className="tmj-dr-select__label text-[13px] font-medium text-black">{label}</span>
       <button
         ref={buttonRef}
@@ -44,7 +54,6 @@ export default function DeploymentRecordSelect({ label, value, options, placehol
         aria-required={required}
         onClick={() => setOpen((current) => !current)}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') setOpen(false)
           if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
             setOpen(true)

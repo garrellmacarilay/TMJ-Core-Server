@@ -40,3 +40,9 @@ test('HR Staff reach Master Lists (client factories, positions) from Records', (
   const source = read('./DeploymentRecords.tsx')
   assert.match(source, /portalRole === 'HR Staff' && \(\s*<button\s+type="button"\s+onClick=\{\(\) => onNavigate\('Master Lists'\)\}/)
 })
+
+test('select Escape closes only the open list, not the surrounding dialog', () => {
+  const select = read('./DeploymentRecordSelect.tsx')
+  assert.match(select, /event\.key !== 'Escape' \|\| !open/)
+  assert.match(select, /event\.stopPropagation\(\)/)
+})
