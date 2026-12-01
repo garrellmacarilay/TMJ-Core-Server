@@ -22,6 +22,7 @@ import ApplicationReview from '@/modules/recruitment/components/ApplicationRevie
 import ApplicantApplicationForm from '@/modules/applicants/components/ApplicantApplicationForm'
 import MasterList from '@/modules/employees/components/MasterList'
 import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardView'
+import { queryClient } from './query-client'
 
 type View = 'landing' | 'login' | 'contract-renewals' | 'my-account' | 'manager-reports' | 'owner-reports' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
 
@@ -89,6 +90,9 @@ export default function App() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
+    // Drop the signed-out account's cached records (RA 10173): the next
+    // account in this tab must not see them.
+    queryClient.clear()
     setView('landing')
     setNeedsPasswordChange(false)
   }

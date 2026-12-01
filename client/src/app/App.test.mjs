@@ -28,3 +28,7 @@ test('a new sign-in resets the view so workers do not land on Access Denied', ()
   // The Employee branch renders only on 'landing'; signing in from the login page left view = 'login'.
   assert.match(source, /useEffect\(\(\) => \{\s*setView\('landing'\)\s*\}, \[userId\]\)/)
 })
+
+test('signing out clears cached records before the next account signs in', () => {
+  assert.match(source, /await supabase\.auth\.signOut\(\)\s*\/\/[^\n]*\n[^\n]*\n\s*queryClient\.clear\(\)/)
+})
