@@ -1543,7 +1543,8 @@ export class WorkerService {
 
     const formatted = (data || []).map((row: any) => {
       const deployments: any[] = row.deployment || []
-      const deployment = deployments[0]
+      // The embed is unordered; the current assignment is the newest row.
+      const deployment = [...deployments].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0]
       const profile = row.profiles
       const fullName = [profile?.first_name, profile?.middle_name, profile?.last_name]
         .filter((part: string | null | undefined): part is string => Boolean(part && part.trim()))

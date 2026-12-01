@@ -52,3 +52,7 @@ test('extension validates dates, guards concurrency, and records history', () =>
   assert.match(extend, /if \(historyError\) \{\s*await client\.from\('deployment'\)\.update\(\{ contract_end: latest\.contract_end \}\)/)
   assert.match(extend, /writeAuditLog\(/)
 })
+
+test('employee master list shows the newest deployment, not an arbitrary embed row', () => {
+  assert.match(service, /const deployment = \[\.\.\.deployments\]\.sort\(\(a, b\) => String\(b\.created_at\)\.localeCompare\(String\(a\.created_at\)\)\)\[0\]/)
+})
