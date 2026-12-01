@@ -123,11 +123,25 @@ HR Manager (`admin@tmj-demo.com`, Gar signed in, Claude drove the browser pane),
 - **Active Workers (Gar decided 2026-12-01: count deployed workers, `71c6b8a`):** now Active account, not archived,
   and at least one non-Ended deployment; the current-month trend uses the same rule. Live API returns 9 (was 10).
 
-Not yet done: HR Staff, Owner, Worker passes (each needs Gar to sign in as that account).
+HR Staff (`staff@tmj-demo.com`):
+- Dashboard, Records, Applicants, Applicant Review, Master Lists (employees, clients, positions): real data, no app errors.
+- Add / edit / deactivate a position (approved writes): "Walkthrough Test Position", now Inactive; audited. One edit
+  went into the name field by mistake (a pane click, not an app bug); corrected, and both versions are in `logs`.
+- Reject Demo Applicant 05 (approved write): status Rejected with reason; the applicant notification row is created
+  (confirms `8cf9a7c` against live RLS); audited. Document rejection not exercised: demo applicants have no documents.
+- Fixed: Master Lists had no way in for HR Staff (`45d02ce`, link on Records); Records and Master Lists showed
+  Trainee/Regular for workers whose deployment Ended (`1ce78de`, `2d7e64a`); employee master list used an arbitrary
+  deployment instead of the newest (`90cee8f`); client master list counted deployment rows, not workers (`2d393a1`);
+  Applicant Review ignored blood type (`81e7639`); decision dialog announced its title twice (`4d689dc`).
+- **Needs Gar (governed, personal data):** Applicant Review "Email Address" is always blank. The email lives only in
+  Supabase Auth; showing it to HR Staff needs a service-role lookup, which widens PII access. Not built.
+- Noted, not fixed: `positions.updated_at` stays null after updates (no update trigger on that table).
+
+Not yet done: Owner and Worker passes.
 
 ## Remaining — cannot be finished without Gar
 
-1. **Signed-in walkthrough on dev** — HR Manager done (above); HR Staff, Owner, Worker still to do.
+1. **Signed-in walkthrough on dev** — HR Manager and HR Staff done (above); Owner, Worker still to do.
 2. **Excel import** — template, duplicate rule, account-creation rule, and the parser dependency.
 3. **Dispatch Slip / Dispatch Form** — flow still marked unresolved (open decision).
 4. **`compliance_status` auto-trigger** — open issue; blocks contract-expiry / document notifications.
