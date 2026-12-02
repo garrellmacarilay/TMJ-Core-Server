@@ -62,6 +62,22 @@ TMJ Core follows a three-tier architecture: a React + Vite + TypeScript presenta
 
 Backblaze B2 document buckets are private. Development and production use separate buckets, and all uploads/downloads pass through authorized server endpoints that issue short-lived signed URLs. Existing Supabase Storage objects remain read-only during migration and are not deleted without a separate, verified purge approval.
 
+Backblaze B2 storage configuration (development bucket `TMJCore`, region `us-east-005`):
+
+- **Access:** The bucket is private and server-side encryption is enabled. The server uses an application key limited to this bucket with read/write access; the master key is not used by the application. Signed download URLs expire after 60–900 seconds (default 300), and unsigned requests are rejected.
+- **Accepted uploads:** PDF, JPEG, and PNG, up to 10 MB per file.
+- **Deletion:** The bucket lifecycle is "keep only the last version," so deleting a document in the system removes it from B2 after Backblaze's short purge delay (about one day) instead of retaining prior versions indefinitely. This supports RA 10173 deletion and retention obligations.
+- **CORS:** Only the local development origin (`http://localhost:5173`) is allowed. The production origin must be added when the production bucket and Vercel deployment are approved. The `B2_*` environment variables must also be set in Vercel at that time.
+
+Government ID encryption (SSS, PhilHealth, Pag-IBIG, TIN; approved 2026-12-02):
+
+- **Scope:** Employee IDs (`government_identifiers`) and applicant IDs (`applicant_legal_information`) are encrypted at rest in the database (AES-256 via `pgcrypto`). A database trigger encrypts every write, so the application intake, HR corrections, and any future import are covered without separate code. The encryption key is stored in Supabase Vault (secret `gov_id_key`), never in source code or migrations.
+- **Who can read decrypted values:** Employee IDs — HR Staff, HR Manager/Admin, and the worker for their own record. Applicant IDs — HR Staff and the applicant for their own application. Agency Owner has no access. The server reads IDs only through authorized database functions (`get_government_identifiers`, `get_applicant_legal_information`); direct table reads no longer return plaintext.
+- **Auditability and display:** Audit log entries and previews show only the last four characters of an ID, never the full value.
+- **Write behavior:** A null value means "unchanged"; an empty value clears the stored ID.
+- **Operational requirements:** The Vault key must be backed up outside the database; losing it makes every encrypted ID unrecoverable. Key rotation is not yet defined. Supabase lists Vault as "public alpha," so its status should be confirmed before production use.
+- **Status:** Encryption on write is active in the development database. Encrypting any pre-existing rows (none at the time of writing) and removing access to the legacy plaintext columns remain pending separate approval.
+
 ## 5. User Roles
 
 | Role | Login Method | Interface | Key Capabilities |
@@ -208,7 +224,7 @@ These significantly improve the experience but the core workflow functions witho
 Out of scope for TMJ Core v1 but documented so early architectural decisions do not foreclose them later.
 
 - Two-factor authentication for HR Manager/Admin accounts, given their access to sensitive personal and government-ID data.
-- Encryption at rest for government ID numbers and scanned IDs, and formal data-retention/consent tracking under RA 10173.
+- Formal data-retention/consent tracking under RA 10173. (Government ID numbers are now encrypted at rest — see Technology Stack in §4; scanned ID files rely on Backblaze B2 server-side encryption.)
 - API/integration layer to SSS, PhilHealth, Pag-IBIG, or DMW/POEA online portals, and to a payroll system.
 - Configurable notification channels (in-app + email) and per-role notification preferences.
 - Custom or scheduled reports (e.g., an auto-generated weekly compliance summary).
