@@ -11,6 +11,8 @@ import {
 } from '../types'
 import { callSubmitApplication } from '../../../shared/utils/rpc'
 import { writeAuditLog } from '../../../shared/utils/audit'
+import { maskGovernmentIds } from '../../../shared/utils/mask-ids'
+import { fetchApplicantLegalInformation } from './legal-information'
 import { createNotification } from '../../notifications/services/notification.service'
 import {
   createPrivateDownloadUrl,
@@ -126,7 +128,7 @@ export class ApplicantService {
       .select(
         `id, profile_id, application_no, status, date_applied, remarks,
          profile:profiles(first_name, middle_name, last_name),
-         legal_information:applicant_legal_information!left(*),
+         legal_information:applicant_legal_information!left(id, applicant_id),
          educational_background:applicant_educational_background!left(*),
          employment_history:applicant_employment_history!left(*),
          documents:applicant_documents!left(id, applicant_id, requirement_id, file_asset_id, category, document_name, original_filename, file_type, file_size, uploaded_at, is_current, review_status, rejection_reason, reviewed_at),
@@ -141,6 +143,9 @@ export class ApplicantService {
     }
 
     const row = data as any
+    // Government IDs are decrypted by the database function, never read from the table.
+    const legalInfo = await fetchApplicantLegalInformation(client, applicantId)
+    if (legalInfo.error) throw new Error(legalInfo.error.message)
     // Superseded upload versions stay in the table for audit but are not reviewed.
     const docs = ((row.documents || []) as ApplicantDocument[]).filter((doc) => doc.is_current !== false)
 
@@ -195,9 +200,7 @@ export class ApplicantService {
         last_name: row.profile?.last_name ?? '',
       },
       personal_information: personalInfoRow ?? null,
-      legal_information: Array.isArray(row.legal_information)
-        ? row.legal_information[0] ?? null
-        : row.legal_information ?? null,
+      legal_information: legalInfo.data,
       educational_background: row.educational_background || [],
       employment_history: row.employment_history || [],
       documents: documentsWithPreviews,
@@ -235,7 +238,8 @@ export class ApplicantService {
       application_no: before.application_no,
       profile: before.profile,
       personal_information: before.personal_information,
-      legal_information: before.legal_information,
+      // Audit rows never hold full government IDs (last 4 only).
+      legal_information: maskGovernmentIds(before.legal_information as Record<string, unknown> | null),
       educational_background: before.educational_background,
       employment_history: before.employment_history,
     }
@@ -260,12 +264,23 @@ export class ApplicantService {
       if (error) throw new Error(error.message)
     }
 
-    // 3. Correct legal information (one row per applicant, upsert).
+    // 3. Correct legal information (one row per applicant). Update-then-insert
+    // rather than upsert: the encrypt-on-write trigger moves plaintext into the
+    // *_enc columns, and an ON CONFLICT upsert would overwrite the plaintext
+    // column with the trigger's NULL and silently keep the old encrypted value.
     if (legalInformation) {
-      const { error } = await client
+      const { data: updated, error: updateError } = await client
         .from('applicant_legal_information')
-        .upsert({ applicant_id: applicantId, ...legalInformation })
-      if (error) throw new Error(error.message)
+        .update(legalInformation)
+        .eq('applicant_id', applicantId)
+        .select('id')
+      if (updateError) throw new Error(updateError.message)
+      if (!updated || updated.length === 0) {
+        const { error: insertError } = await client
+          .from('applicant_legal_information')
+          .insert({ applicant_id: applicantId, ...legalInformation })
+        if (insertError) throw new Error(insertError.message)
+      }
     }
 
     // 4. Sync education rows.
@@ -293,7 +308,7 @@ export class ApplicantService {
     const correctedSections = {
       ...(profile ? { profile } : {}),
       ...(personalInformation ? { personal_information: personalInformation } : {}),
-      ...(legalInformation ? { legal_information: legalInformation } : {}),
+      ...(legalInformation ? { legal_information: maskGovernmentIds(legalInformation) } : {}),
       ...(educationalBackground ? { educational_background: educationalBackground } : {}),
       ...(employmentHistory ? { employment_history: employmentHistory } : {}),
     }
