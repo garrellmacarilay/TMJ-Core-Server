@@ -34,6 +34,7 @@ import type {
 } from '../types'
 import { writeAuditLog } from '../../../shared/utils/audit'
 import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
+import { fetchGovernmentIdentifiers } from './government-identifiers'
 
 /**
  * Sanitize a user-supplied search term for interpolation into a PostgREST
@@ -207,13 +208,8 @@ export class WorkerService {
         .single()
         .then(({ data, error }) => (error?.code === 'PGRST116' ? { data: null, error: null } : { data, error })),
 
-      // Government identifiers
-      userClient
-        .from('government_identifiers')
-        .select('*')
-        .eq('employee_id', employeeId)
-        .single()
-        .then(({ data, error }) => (error?.code === 'PGRST116' ? { data: null, error: null } : { data, error })),
+      // Government identifiers (decrypted via get_government_identifiers)
+      fetchGovernmentIdentifiers(userClient, employeeId),
 
       // Educational background
       userClient
@@ -948,7 +944,6 @@ export class WorkerService {
       .select(
         `id, profile_id, employee_no, employment_status, atm_account_no, vaccine, hired_at, created_at, updated_at, position_id, applicant_id,
          profiles!profile_id!inner(first_name, middle_name, last_name),
-         government_identifiers(sss_number, philhealth_number, pagibig_number, tin_number),
          personal_information(birth_date, birth_place, gender, civil_status, citizenship, religion, address, contact_number, father_name, mother_name, emergency_contact, emergency_contact_number),
          deployment(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
          employee_requirements(id, requirement_id, status, issue_date, expiration_date, remarks, verified_at, requirement:requirements!inner(name, validity_days, category:categories(type, name))),
@@ -965,7 +960,9 @@ export class WorkerService {
     const row = data as any
     const profile = row.profiles
     const deployment = (row.deployment || [])[0]
-    const govIds = row.government_identifiers ? row.government_identifiers[0] : null
+    const govIdsResult = await fetchGovernmentIdentifiers(client, employeeId)
+    if (govIdsResult.error) throw new Error(govIdsResult.error.message)
+    const govIds = govIdsResult.data
     const personalInfo = row.personal_information ? row.personal_information[0] : null
     const requirements = (row.employee_requirements || []).map((r: any) => ({
       id: r.id,
