@@ -4,7 +4,7 @@ import { HrController } from '../controllers/hr.controller'
 import { IdCardController } from '../controllers/id-card.controller'
 import { CoeController } from '../controllers/coe.controller'
 import { authenticate } from '../../../shared/middleware/auth.middleware'
-import { requirePermission, requireRole } from '../../../shared/middleware/role.middleware'
+import { requirePermission } from '../../../shared/middleware/role.middleware'
 
 export const workerRouter = Router()
 const controller = new WorkerController()
@@ -16,47 +16,45 @@ const coeController = new CoeController()
 workerRouter.use(authenticate)
 
 // Worker self-service routes (Employee role).
-workerRouter.get('/dashboard', requireRole('Employee'), controller.getDashboard)
-workerRouter.patch('/notifications/:id/read', requireRole('Employee'), controller.markNotificationRead)
+workerRouter.get('/dashboard', requirePermission('workers:self'), controller.getDashboard)
+workerRouter.patch('/notifications/:id/read', requirePermission('workers:self'), controller.markNotificationRead)
 
 // TMJ-120: role-owned employee surfaces. Owner retains read-only analytics and
 // the dedicated renewals drill-down; operational records belong to Staff and
 // Manager, while staff document/master-list tools remain Staff-only.
-const deploymentRoles = ['HR Staff', 'HR Manager']
-const analyticsRoles = ['HR Staff', 'HR Manager', 'Owner']
 
-workerRouter.get('/employees', requireRole(deploymentRoles), hrController.list)
-workerRouter.get('/employees/compliance/overview', requireRole(deploymentRoles), hrController.complianceOverview)
+workerRouter.get('/employees', requirePermission('workers:manage'), hrController.list)
+workerRouter.get('/employees/compliance/overview', requirePermission('workers:manage'), hrController.complianceOverview)
 // US-4.4: persistent compliance alerts (literal segment — precedes '/employees/:id').
-workerRouter.get('/employees/compliance/alerts', requireRole(deploymentRoles), hrController.complianceAlerts)
+workerRouter.get('/employees/compliance/alerts', requirePermission('workers:manage'), hrController.complianceAlerts)
 // US-4.5: analytics dashboard (literal segment — precedes '/employees/:id').
-workerRouter.get('/employees/analytics', requireRole(analyticsRoles), hrController.analytics)
+workerRouter.get('/employees/analytics', requirePermission('analytics:view'), hrController.analytics)
 // TMJ-121 matrix (Gar, 2026-11-30): Contract Renewals is read-only for every
 // role holding contracts:view — Owner, HR Manager, HR Staff.
 workerRouter.get('/employees/contract-renewals', requirePermission('contracts:view'), hrController.contractRenewals)
-workerRouter.get('/employees/reference', requireRole(deploymentRoles), hrController.reference)
+workerRouter.get('/employees/reference', requirePermission('workers:manage'), hrController.reference)
 // US-3.9: Master Lists (literal segments — must precede '/employees/:id').
-workerRouter.get('/employees/master/employees', requireRole('HR Staff'), hrController.employeeMasterList)
-workerRouter.get('/employees/master/companies', requireRole('HR Staff'), hrController.clientMasterList)
-workerRouter.get('/employees/:id', requireRole(deploymentRoles), hrController.get)
-workerRouter.post('/employees', requireRole(deploymentRoles), hrController.create)
-workerRouter.put('/employees/:id', requireRole(deploymentRoles), hrController.update)
+workerRouter.get('/employees/master/employees', requirePermission('catalog:manage'), hrController.employeeMasterList)
+workerRouter.get('/employees/master/companies', requirePermission('catalog:manage'), hrController.clientMasterList)
+workerRouter.get('/employees/:id', requirePermission('workers:manage'), hrController.get)
+workerRouter.post('/employees', requirePermission('workers:manage'), hrController.create)
+workerRouter.put('/employees/:id', requirePermission('workers:manage'), hrController.update)
 // TMJ-121 matrix (Gar, 2026-11-30): archive/restore need workers:archive;
 // extensions need contracts:extend; extension history needs contracts:view.
 workerRouter.patch('/employees/:id/archive', requirePermission('workers:archive'), hrController.archive)
 workerRouter.patch('/employees/:id/restore', requirePermission('workers:archive'), hrController.restore)
 workerRouter.post('/employees/:id/contract-extensions', requirePermission('contracts:extend'), hrController.extendContract)
 workerRouter.get('/employees/:id/contract-extensions', requirePermission('contracts:view'), hrController.contractExtensions)
-workerRouter.patch('/employees/:id/requirements/:requirementId', requireRole(deploymentRoles), hrController.updateRequirement)
+workerRouter.patch('/employees/:id/requirements/:requirementId', requirePermission('workers:manage'), hrController.updateRequirement)
 
 // US-3.5: Trainee / Regular ID template generation. `preview` returns the
 // auto-populated payload for the live preview modal; `generate` produces the
 // printable PDF and records the event in the audit trail.
-workerRouter.get('/employees/:id/id-card', requireRole('HR Staff'), idCardController.preview)
-workerRouter.post('/employees/:id/id-card', requireRole('HR Staff'), idCardController.generate)
+workerRouter.get('/employees/:id/id-card', requirePermission('documents:generate'), idCardController.preview)
+workerRouter.post('/employees/:id/id-card', requirePermission('documents:generate'), idCardController.generate)
 
 // US-3.6: Certificate of Employment generation.
-workerRouter.get('/employees/:id/coe', requireRole('HR Staff'), coeController.preview)
-workerRouter.post('/employees/:id/coe', requireRole('HR Staff'), coeController.generate)
+workerRouter.get('/employees/:id/coe', requirePermission('documents:generate'), coeController.preview)
+workerRouter.post('/employees/:id/coe', requirePermission('documents:generate'), coeController.generate)
 
 export default workerRouter

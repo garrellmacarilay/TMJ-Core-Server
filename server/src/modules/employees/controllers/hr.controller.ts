@@ -11,7 +11,6 @@ function handleClientError(err: any, res: Response, next: NextFunction) {
   if (err?.status >= 400 && err?.status < 500) return sendError(res, err.message, err.status)
   next(err)
 }
-import { requireRole } from '../../../shared/middleware/role.middleware'
 import type {
   HrEmployeeSortColumn,
   HrClientSortColumn,

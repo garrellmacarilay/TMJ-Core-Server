@@ -680,7 +680,7 @@ export class WorkerService {
     // Owner cannot read `logs` under RLS (logs_select_operational_hr). They get
     // a server-shaped summary instead: when, what, who, and the record number,
     // never the changed values, IP, or profile id. Approved by Gar 2026-12-01.
-    // callerRole comes from requireRole's database lookup, not the client.
+    // callerRole comes from requirePermission's database lookup, not the client.
     const ownerSummary = callerRole === 'Owner'
 
     // ---- Query 1: the roster ----------------------------------------------
