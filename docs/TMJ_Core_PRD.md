@@ -170,6 +170,7 @@ These requirements map to the Priority Features (Part A of the Feature List) and
 - Role-based dashboards so each role sees only the screens and actions defined for it.
 - Duplicate-account prevention and email/password-strength validation at signup.
 - Clear error messaging on invalid login credentials.
+- Password reset ("forgot password"): the login screen sends a Supabase reset link by email and replies identically whether or not the address has an account, so registered emails cannot be discovered. The link opens a set-new-password screen (minimum 8 characters). Requires the production origin in Supabase's redirect allowlist and custom SMTP before go-live.
 
 **Applicant & Deployed Worker Experience**
 - Online Application Portal covering Personal, Legal, Educational, and Employment History information, plus document upload across Educational, Government, Legal, and Other Requirements categories.
@@ -210,7 +211,6 @@ These requirements map to the Priority Features (Part A of the Feature List) and
 
 These significantly improve the experience but the core workflow functions without them; drawn from the Feature List's Recommended Additions (Part B).
 
-- Password reset / "forgot password" flow.
 - Document versioning — retain prior versions when a document is re-uploaded or renewed.
 - File type/size validation on document upload (PDF/JPG/PNG, size limits).
 - Data validation rules for government ID number formats (SSS/PhilHealth/Pag-IBIG) and duplicate-worker detection.
