@@ -13,6 +13,7 @@ export const TMJ_PERMISSIONS = [
   'analytics:view',
   'applications:self',
   'applications:review',
+  'audit:view',
   'catalog:manage',
   'contracts:extend',
   'contracts:view',
@@ -21,8 +22,10 @@ export const TMJ_PERMISSIONS = [
   'reports:view',
   'users:manage',
   'workers:archive',
+  'workers:details',
   'workers:manage',
   'workers:self',
+  'workers:view',
 ] as const
 
 export type TmjPermission = (typeof TMJ_PERMISSIONS)[number]
@@ -34,17 +37,21 @@ export const ROLE_PERMISSIONS: Readonly<Record<TmjRole, readonly TmjPermission[]
     'account:self',
     'analytics:view',
     'applications:review',
+    'audit:view',
     'catalog:manage',
     'contracts:extend',
     'contracts:view',
     'documents:generate',
     'notifications:self',
     'workers:archive',
+    'workers:details',
     'workers:manage',
+    'workers:view',
   ],
   'HR Manager': [
     'account:self',
     'analytics:view',
+    'audit:view',
     'contracts:extend',
     'contracts:view',
     'notifications:self',
@@ -52,6 +59,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<TmjRole, readonly TmjPermission[]
     'users:manage',
     'workers:archive',
     'workers:manage',
+    'workers:view',
   ],
   Owner: [
     'account:self',
@@ -59,6 +67,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<TmjRole, readonly TmjPermission[]
     'contracts:view',
     'notifications:self',
     'reports:view',
+    'workers:view',
   ],
 }
 
