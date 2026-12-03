@@ -15,6 +15,7 @@ export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginForm
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [forgotMode, setForgotMode] = useState(false)
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
@@ -49,6 +50,27 @@ export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginForm
     }
   }
 
+  // TMJ-012: same reply whether or not the email has an account, so the
+  // form cannot be used to discover who is registered (RA 10173).
+  const handleForgotPassword = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setSuccess('')
+    if (!email) {
+      setError('Enter your email address.')
+      return
+    }
+    setLoading(true)
+    try {
+      await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })
+    } catch {
+      // Deliberately ignored; see above.
+    } finally {
+      setLoading(false)
+    }
+    setSuccess('If that email has an account, a reset link has been sent.')
+  }
+
   const handleFacebookLogin = async () => {
     setError('')
     try {
@@ -74,13 +96,13 @@ export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginForm
           </div>
           {error && <div className="login-message login-error" role="alert">{error}</div>}
           {success && <div className="login-message login-success" role="status">{success}</div>}
-          <form onSubmit={handleLogin} className="login-form" aria-busy={loading}>
+          <form onSubmit={forgotMode ? handleForgotPassword : handleLogin} className="login-form" aria-busy={loading}>
             <div className="login-field">
               <label htmlFor="email">Email</label>
               <input id="email" name="email" type="email" autoComplete="username" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-describedby="email-help" required />
               <p id="email-help" className="login-help">Use the email assigned to your account</p>
             </div>
-            <div className="login-field">
+            {!forgotMode && <div className="login-field">
               <label htmlFor="password">Password</label>
               <div className="login-password">
                 <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="password-help" required />
@@ -89,15 +111,22 @@ export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginForm
                 </button>
               </div>
               <p id="password-help" className="login-help">Use 8 or more characters with a mix of letters and numbers</p>
-            </div>
-            <label className="login-remember" htmlFor="remember">
+            </div>}
+            {!forgotMode && <label className="login-remember" htmlFor="remember">
               <input id="remember" type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
               <span>Remember me</span>
-            </label>
-            <button type="submit" disabled={loading} className="login-submit">{loading ? 'Logging in...' : 'Login'}</button>
+            </label>}
+            <button type="submit" disabled={loading} className="login-submit">
+              {forgotMode ? (loading ? 'Sending...' : 'Send reset link') : (loading ? 'Logging in...' : 'Login')}
+            </button>
+            <button type="button" className="login-help" onClick={() => { setForgotMode(!forgotMode); setError(''); setSuccess('') }}>
+              {forgotMode ? 'Back to login' : 'Forgot password?'}
+            </button>
           </form>
-          <p className="login-divider">or</p>
-          <button type="button" onClick={handleFacebookLogin} className="login-facebook">Login with Facebook</button>
+          {!forgotMode && <>
+            <p className="login-divider">or</p>
+            <button type="button" onClick={handleFacebookLogin} className="login-facebook">Login with Facebook</button>
+          </>}
         </div>
       </section>
       <div className="login-photo">
