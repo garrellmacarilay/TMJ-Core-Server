@@ -5,9 +5,11 @@ import { cn } from '@/lib/utils'
 interface PasswordChangeFormProps {
   onSuccess: () => void
   onBackToLanding?: () => void
+  /** 'recovery' = reached through a password-reset email link. */
+  mode?: 'first-login' | 'recovery'
 }
 
-export default function PasswordChangeForm({ onSuccess, onBackToLanding }: PasswordChangeFormProps) {
+export default function PasswordChangeForm({ onSuccess, onBackToLanding, mode = 'first-login' }: PasswordChangeFormProps) {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showNewPassword, setShowNewPassword] = useState(false)
@@ -103,8 +105,10 @@ export default function PasswordChangeForm({ onSuccess, onBackToLanding }: Passw
 
           {/* Intro Headers */}
           <div className="mb-8">
-            <h1 className="text-4xl font-bold text-zinc-900 dark:text-white tracking-tight">Set your password</h1>
-            <p className="text-[0.95rem] text-zinc-500 dark:text-zinc-400 mt-1.5">This is your first login. Please create a new password.</p>
+            <h1 className="text-4xl font-bold text-zinc-900 dark:text-white tracking-tight">{mode === 'recovery' ? 'Reset your password' : 'Set your password'}</h1>
+            <p className="text-[0.95rem] text-zinc-500 dark:text-zinc-400 mt-1.5">
+              {mode === 'recovery' ? 'Choose a new password for your account.' : 'This is your first login. Please create a new password.'}
+            </p>
           </div>
 
           {/* Error / Success Banners */}
