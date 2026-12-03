@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react'
-import { supabase } from '@/shared/config/supabase'
+import { supabase, setRememberMe as persistSession } from '@/shared/config/supabase'
 import './LoginForm.css'
 
 interface LoginFormProps {
@@ -30,6 +30,7 @@ export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginForm
     }
 
     try {
+      persistSession(rememberMe)
       const { data, error: authError } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -74,6 +75,7 @@ export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginForm
   const handleFacebookLogin = async () => {
     setError('')
     try {
+      persistSession(rememberMe)
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: 'facebook',
       })
