@@ -170,6 +170,7 @@ These requirements map to the Priority Features (Part A of the Feature List) and
 - Role-based dashboards so each role sees only the screens and actions defined for it.
 - Duplicate-account prevention and email/password-strength validation at signup.
 - Clear error messaging on invalid login credentials.
+- Idle session timeout for all five roles: 15 minutes without activity signs the user out, with a 1-minute warning that only "Stay signed in" dismisses. Expiry is evaluated from the clock, so a sleeping device signs out on wake. Idle expiry and "Sign out" both clear cached records (RA 10173). "Remember me" keeps the session across browser restarts; otherwise it ends when the browser closes. Token lifetime is still a Supabase dashboard setting.
 - Password reset ("forgot password"): the login screen sends a Supabase reset link by email and replies identically whether or not the address has an account, so registered emails cannot be discovered. The link opens a set-new-password screen (minimum 8 characters). Requires the production origin in Supabase's redirect allowlist and custom SMTP before go-live.
 
 **Applicant & Deployed Worker Experience**
