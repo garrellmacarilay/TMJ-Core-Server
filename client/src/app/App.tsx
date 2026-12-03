@@ -2,12 +2,11 @@ import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/shared/config/supabase'
 import { useSession } from '@/modules/auth/hooks/useSession'
 import { useRole } from '@/modules/auth/hooks/useRole'
-import { useSessionTimeout } from '@/modules/auth/hooks/useSessionTimeout'
 import { validateHrRole } from '@/modules/auth/api/auth.api'
 import LoginForm from '@/modules/auth/components/LoginForm'
 import PasswordChangeForm from '@/modules/auth/components/PasswordChangeForm'
 import AccessDeniedView from '@/modules/auth/components/AccessDeniedView'
-import SessionTimeoutWarning from '@/modules/auth/components/SessionTimeoutWarning'
+import IdleSessionGuard from '@/modules/auth/components/IdleSessionGuard'
 import UserAccounts from '@/modules/auth/components/UserAccounts'
 import LandingPage from '@/modules/marketing/components/LandingPage'
 import Dashboard from '@/modules/analytics/components/Dashboard'
@@ -66,7 +65,17 @@ function pageToView(page: string, role?: string): View {
  */
 const HR_ROLES = ['HR Staff', 'HR Manager', 'Owner']
 
+// The idle guard sits beside the app so every role's screen is covered (TMJ-013).
 export default function App() {
+  return (
+    <>
+      <AppContent />
+      <IdleSessionGuard />
+    </>
+  )
+}
+
+function AppContent() {
   const { session, loading: loadingSession, setSession, recovering, setRecovering } = useSession()
   const [view, setView] = useState<View>('landing')
   const [needsPasswordChange, setNeedsPasswordChange] = useState(false)
@@ -80,13 +89,13 @@ export default function App() {
   // network/auth failure). Management views stay locked until this is true.
   const [hrRoleValidated, setHrRoleValidated] = useState<boolean | null>(null)
 
-  // Idle-timeout for the HR admin portal (US-3.0: "Session timeout and security validations").
-  // Only active once the user is confirmed to hold an HR operational role.
   const isHrRole = resolvedRole ? HR_ROLES.includes(resolvedRole) : false
-  const { showWarning, warningRemainingMs, staySignedIn } = useSessionTimeout(
-    Boolean(session && isHrRole),
-    () => setView('landing')
-  )
+
+  // A session that ends (logout or idle expiry) must not leave a pending
+  // forced password change for the next account in this tab.
+  useEffect(() => {
+    if (!session) setNeedsPasswordChange(false)
+  }, [session])
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
@@ -348,12 +357,6 @@ export default function App() {
               onNavigate={(page) => setView(pageToView(page, role))}
             />
           )}
-          <SessionTimeoutWarning
-            open={showWarning}
-            remainingMs={warningRemainingMs}
-            onStaySignedIn={staySignedIn}
-            onSignOut={() => setView('landing')}
-          />
         </>
       )
     }
