@@ -67,7 +67,7 @@ function pageToView(page: string, role?: string): View {
 const HR_ROLES = ['HR Staff', 'HR Manager', 'Owner']
 
 export default function App() {
-  const { session, loading: loadingSession, setSession } = useSession()
+  const { session, loading: loadingSession, setSession, recovering, setRecovering } = useSession()
   const [view, setView] = useState<View>('landing')
   const [needsPasswordChange, setNeedsPasswordChange] = useState(false)
   const userId = session?.user?.id ?? null
@@ -188,6 +188,20 @@ export default function App() {
       <div className="flex min-h-screen items-center justify-center font-sans bg-white dark:bg-zinc-950">
         <p className="text-zinc-500 dark:text-zinc-400 text-lg font-medium">Loading session...</p>
       </div>
+    )
+  }
+
+  // TMJ-012: opened from a password-reset email; set a new password first.
+  if (session && recovering) {
+    return (
+      <PasswordChangeForm
+        mode="recovery"
+        onSuccess={() => {
+          setRecovering(false)
+          handlePasswordChanged()
+        }}
+        onBackToLanding={() => setView('landing')}
+      />
     )
   }
 
