@@ -109,7 +109,7 @@ export class ApplicantController {
   }
 
   // --- US-3.4: HR Staff application review ---------------------------------
-  // These handlers expect the HR Staff-only `requireRole('HR Staff')`
+  // These handlers expect the `requirePermission('applications:review')`
   // middleware ahead of them (mounted in applicant.routes.ts);
   // `req.hrProfileId` is the acting HR user for audit attribution.
 
