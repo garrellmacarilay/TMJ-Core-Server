@@ -61,10 +61,10 @@ export function createB2Client(config: B2Config = getB2Config()): S3Client {
 
 export interface B2UploadInput {
   ownerId: string
-  scope: 'applicants' | 'workers' | 'generated'
+  scope: 'applicants' | 'workers' | 'generated' | 'avatars'
   category: string
   buffer: Buffer
-  contentType: 'application/pdf' | 'image/jpeg' | 'image/png'
+  contentType: 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/webp'
 }
 
 export interface B2UploadResult {
@@ -82,6 +82,7 @@ export async function uploadPrivateFile(input: B2UploadInput): Promise<B2UploadR
     'application/pdf': 'pdf',
     'image/jpeg': 'jpg',
     'image/png': 'png',
+    'image/webp': 'webp',
   }
   const safeCategory = input.category.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')
   if (!safeCategory) throw new Error('A valid document category is required.')
