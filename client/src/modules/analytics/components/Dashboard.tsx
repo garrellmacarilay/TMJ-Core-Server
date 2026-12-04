@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import {
   BarChart,
@@ -14,9 +14,7 @@ import {
 import { useComplianceOverview, useComplianceAlerts, useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
 import type { ComplianceOverview } from '@/modules/employees/api/hr.api'
 import AppSidebar from '@/shared/components/AppSidebar'
-import OwnerNotificationsModal from './OwnerNotificationsModal'
 
-const bellIcon = '/images/manager-dashboard/bell.svg'
 const workerIcon = '/images/manager-dashboard/worker.svg'
 const factoryIcon = '/images/manager-dashboard/factory.svg'
 const alertIcon = '/images/manager-dashboard/alert.svg'
@@ -81,8 +79,6 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ user, role, onLogout, onNavigate }: DashboardProps) {
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const notificationsTrigger = useRef<HTMLButtonElement>(null)
   const displayName = user.email?.endsWith('@tmj-demo.com')
     ? user.email.split('@')[0]
     : (user.user_metadata?.full_name || 'Carlo Ramirez')
@@ -127,10 +123,6 @@ export default function Dashboard({ user, role, onLogout, onNavigate }: Dashboar
 
       <main className="min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-[1104px]">
-          <div className="flex h-8 items-center justify-end">
-            <button ref={notificationsTrigger} type="button" aria-label="View notifications" aria-haspopup="dialog" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? 'owner-notifications-modal' : undefined} onClick={() => setNotificationsOpen((open) => !open)} className="flex h-8 w-8 items-center justify-center"><img src={bellIcon} alt="" className="h-[22px] w-[22px] object-contain" /></button>
-          </div>
-
           <header className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="text-2xl font-medium sm:text-[28px]">Welcome back, {firstName}</h1>
@@ -430,7 +422,6 @@ export default function Dashboard({ user, role, onLogout, onNavigate }: Dashboar
           </div>
         </div>
       </main>
-      {notificationsOpen && <OwnerNotificationsModal anchorRef={notificationsTrigger} onClose={() => setNotificationsOpen(false)} />}
     </div>
   )
 }

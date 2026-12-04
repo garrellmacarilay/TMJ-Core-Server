@@ -1,9 +1,7 @@
-import { useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import { useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
 import AppSidebar from '@/shared/components/AppSidebar'
-import OwnerNotificationsModal from './OwnerNotificationsModal'
 import './ManagerDashboard.css'
 
 const assetRoot = '/images/manager-dashboard'
@@ -22,8 +20,6 @@ interface ManagerDashboardProps {
 
 /** HR Manager/Admin analytics presentation reconstructed from Figma 10:4829. */
 export default function ManagerDashboard({ onLogout, onNavigate, user }: ManagerDashboardProps) {
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const notificationsTrigger = useRef<HTMLButtonElement>(null)
   const { data: analytics, isError, isLoading } = useAnalyticsDashboard()
   const displayName = user.email?.endsWith('@tmj-demo.com')
     ? user.email.split('@')[0]
@@ -59,12 +55,6 @@ export default function ManagerDashboard({ onLogout, onNavigate, user }: Manager
 
       <main className="manager-dashboard__main">
         <div className="manager-dashboard__content">
-          <div className="manager-dashboard__utility">
-            <button ref={notificationsTrigger} type="button" aria-label="View notifications" aria-haspopup="dialog" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? 'owner-notifications-modal' : undefined} onClick={() => setNotificationsOpen((open) => !open)}>
-              <img src={`${assetRoot}/bell.svg`} alt="" />
-            </button>
-          </div>
-
           <header className="manager-dashboard__welcome">
             <div>
               <h1>Welcome back, {firstName}</h1>
@@ -170,7 +160,6 @@ export default function ManagerDashboard({ onLogout, onNavigate, user }: Manager
           </div>
         </div>
       </main>
-      {notificationsOpen && <OwnerNotificationsModal anchorRef={notificationsTrigger} onClose={() => setNotificationsOpen(false)} />}
     </div>
   )
 }

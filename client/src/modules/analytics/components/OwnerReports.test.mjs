@@ -18,7 +18,7 @@ test('exports use the formula-safe CSV helper and native print for PDF', () => {
   assert.match(source, /onClick=\{\(\) => window\.print\(\)\}/)
   // The shared sidebar hides itself when printing; the report's own chrome is hidden in the print CSS.
   assert.match(sidebar, /print:hidden/)
-  assert.match(styles, /@media print \{[\s\S]*?\.owner-reports \.owner-topbar[\s\S]*?display: none !important/)
+  assert.match(styles, /@media print \{[\s\S]*?\.owner-reports \.owner-report-filters[\s\S]*?display: none !important/)
   // The feed has no date range; the period control must stay honest.
   assert.match(source, /id="owner-report-period" disabled/)
   assert.doesNotMatch(source, /not available in this read-only report view/)

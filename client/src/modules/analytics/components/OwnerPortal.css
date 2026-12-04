@@ -531,29 +531,6 @@
   margin: 0 auto;
 }
 
-.owner-topbar {
-  display: flex;
-  height: 32px;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.owner-topbar button {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.owner-topbar img {
-  width: 22px;
-  height: 22px;
-}
-
 .owner-page-header {
   display: flex;
   align-items: center;
@@ -913,7 +890,6 @@
 
 /* Reports: "Generate PDF" uses the browser's print / Save as PDF. Print only the report. */
 @media print {
-  .owner-reports .owner-topbar,
   .owner-reports .owner-report-filters {
     display: none !important;
   }

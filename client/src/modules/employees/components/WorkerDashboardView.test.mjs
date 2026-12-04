@@ -11,7 +11,7 @@ test('worker portal matches the Figma dashboard structure with local assets', ()
   for (const label of ['Dashboard', 'Compliance Complete', 'Missing Documents', 'Contract Ends In', 'Compliance Requirements', 'My Documents']) {
     assert.match(source, new RegExp(label))
   }
-  for (const asset of ['status.svg', 'contract.svg', 'bell.svg', 'compliance.svg', 'missing.svg', 'contract-end.svg', 'done.svg', 'failed.svg', 'complete.svg', 'partial.svg']) {
+  for (const asset of ['status.svg', 'contract.svg', 'compliance.svg', 'missing.svg', 'contract-end.svg', 'done.svg', 'failed.svg', 'complete.svg', 'partial.svg']) {
     assert.match(source, new RegExp(asset.replace('.', '\\.')))
   }
   assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
@@ -24,7 +24,6 @@ test('worker portal derives every status from the authenticated worker response'
   assert.match(source, /useWorkerDashboard\(\)/)
   assert.match(source, /requirements\.filter/)
   assert.match(source, /deployment\?\.contract_end/)
-  assert.match(source, /notifications\.filter/)
   assert.match(source, /documentCategories\.map/)
   assert.doesNotMatch(source, /9\/10|45 days|Juan Dela Cruz/)
 })
@@ -35,9 +34,8 @@ test('worker-only routing and document actions stay explicit', () => {
   assert.match(source, /title="Re-upload Document"/)
   assert.match(source, /Document-category preview is not available from the current worker API/)
   assert.match(source, /<AppSidebar[\s\S]*?role="Employee"[\s\S]*?onNavigate=/)
-  assert.match(source, /<OwnerNotificationsModal[\s\S]*?anchorRef=\{notificationsTrigger\}/)
-  assert.match(source, /items=\{notificationItems\}/)
-  assert.match(source, /onMarkRead=\{\(id\) => markRead\.mutate\(id\)\}/)
+  // The bell comes from the shared navigation (AppSidebar), not from this page.
+  assert.doesNotMatch(source, /OwnerNotificationsModal|View notifications|notificationsTrigger/)
   assert.doesNotMatch(source, /<Modal open=\{activePanel === 'notifications'\}/)
   assert.match(navigation, /Employee: 'Worker navigation'/)
   assert.match(source, /aria-busy="true"/)

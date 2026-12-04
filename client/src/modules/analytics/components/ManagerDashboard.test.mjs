@@ -32,7 +32,7 @@ test('manager dashboard uses live authorized analytics without fabricating reten
 })
 
 test('manager dashboard uses local Figma assets and responsive dimensions', () => {
-  for (const asset of ['bell.svg', 'worker.svg', 'factory.svg', 'alert.svg']) {
+  for (const asset of ['worker.svg', 'factory.svg', 'alert.svg']) {
     assert.match(source, new RegExp(asset.replace('.', '\\.')))
   }
   assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)

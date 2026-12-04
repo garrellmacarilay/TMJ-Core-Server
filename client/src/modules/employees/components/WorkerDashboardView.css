@@ -46,10 +46,6 @@
 .worker-portal__contract-button { height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: #000; cursor: pointer; font-size: 13px; font-weight: 500; }
 .worker-portal__contract-button[aria-pressed="true"] { box-shadow: 0 0 0 2px #feefe9; }
 .worker-portal__contract-button img { width: 18px; height: 18px; }
-.worker-portal__notification-button { position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
-.worker-portal__notification-button > img { width: 44px; height: 44px; }
-.worker-portal__notification-button > span { position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border: 1px solid #fff; border-radius: 50%; background: #f54a00; }
-
 .worker-portal__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .worker-portal__stats article { min-width: 0; display: flex; flex-direction: column; gap: 16px; overflow: hidden; padding: 20px 24px; border: 1px solid var(--worker-border); border-radius: 12px; background: #fff; }
 .worker-portal__stats article > div { height: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -129,7 +125,6 @@
   .worker-portal__main { gap: 16px; padding: 24px 16px 40px; }
   .worker-portal__header h1 { font-size: 24px; }
   .worker-portal__header-actions { width: 100%; flex-wrap: wrap; gap: 10px; }
-  .worker-portal__notification-button { margin-left: auto; }
   .worker-portal__stats article { padding: 18px 20px; }
   .worker-portal__card { padding: 18px 16px; }
   .worker-portal__detail-panel dl { grid-template-columns: 1fr; }

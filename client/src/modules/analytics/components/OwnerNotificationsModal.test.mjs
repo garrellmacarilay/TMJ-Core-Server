@@ -55,12 +55,20 @@ test('notification modal uses exact local assets and visual dimensions', () => {
   assert.match(styles, /\.owner-notifications__avatar[^}]*width: 40px/s)
 })
 
-test('authenticated administrative role bells anchor the shared popover', () => {
-  for (const roleView of [dashboard, reports, managerDashboard, staffDashboard]) {
-    assert.match(roleView, /ref=\{notificationsTrigger\}/)
-    assert.match(roleView, /aria-haspopup="dialog"/)
-    assert.match(roleView, /aria-expanded=\{notificationsOpen\}/)
-    assert.match(roleView, /owner-notifications-modal/)
-    assert.match(roleView, /<OwnerNotificationsModal[\s\S]*?anchorRef=\{notificationsTrigger\}/)
+test('no page draws its own bell: the shared navigation does, once, for every page', () => {
+  for (const page of [dashboard, reports, managerDashboard, staffDashboard]) {
+    assert.doesNotMatch(page, /OwnerNotificationsModal|notificationsTrigger|View notifications/)
   }
+  const bell = readFileSync(new URL('../../../shared/components/NotificationBell.tsx', import.meta.url), 'utf8')
+  assert.match(bell, /ref=\{trigger\}/)
+  assert.match(bell, /aria-haspopup="dialog"/)
+  assert.match(bell, /aria-expanded=\{open\}/)
+  assert.match(bell, /owner-notifications-modal/)
+  assert.match(bell, /<OwnerNotificationsModal[\s\S]*?anchorRef=\{trigger\}/)
+})
+
+test('the popover can open beside a sidebar bell and stays on screen', () => {
+  assert.match(source, /placement\?: 'below' \| 'right'/)
+  assert.match(source, /placement === 'right' && rect && rect\.right \+ 8 \+ width <= window\.innerWidth - 8/)
+  assert.match(source, /bottom: Math\.max\(8, window\.innerHeight - rect\.bottom\)/)
 })

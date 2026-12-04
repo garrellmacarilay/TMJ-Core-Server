@@ -1,8 +1,7 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { useWorkerDashboard, useMarkNotificationRead } from '../hooks/useWorkerDashboard'
+import { useWorkerDashboard } from '../hooks/useWorkerDashboard'
 import type { EmployeeRequirement } from '../types'
-import OwnerNotificationsModal, { toNotificationItem, type NotificationItem } from '@/modules/analytics/components/OwnerNotificationsModal'
 import Modal from '@/shared/components/Modal'
 import AppSidebar from '@/shared/components/AppSidebar'
 import './WorkerDashboardView.css'
@@ -26,10 +25,7 @@ interface WorkerDashboardViewProps {
 /** Deployed Worker self-service presentation reconstructed from Figma 10:2354. */
 export default function WorkerDashboardView({ user, onLogout, onNavigate }: WorkerDashboardViewProps) {
   const { data, isLoading, error } = useWorkerDashboard()
-  const markRead = useMarkNotificationRead()
   const [activePanel, setActivePanel] = useState<'dashboard' | 'contract' | 'profile'>('dashboard')
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const notificationsTrigger = useRef<HTMLButtonElement>(null)
   const [selectedRequirement, setSelectedRequirement] = useState<EmployeeRequirement | null>(null)
   const [reuploadRequirement, setReuploadRequirement] = useState<EmployeeRequirement | null>(null)
 
@@ -62,11 +58,8 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
   const employee = data?.employee
   const deployment = data?.deployment
   const requirements = data?.requirements ?? []
-  const notifications = data?.notifications ?? []
   const completedCount = requirements.filter((requirement) => requirement.status === 'Verified').length
   const missingCount = requirements.length - completedCount
-  const unreadCount = notifications.filter((notification) => !notification.is_read).length
-  const notificationItems: NotificationItem[] = notifications.map(toNotificationItem)
   const contractEnd = deployment?.contract_end ? new Date(deployment.contract_end) : null
   const contractDays = contractEnd && !Number.isNaN(contractEnd.getTime())
     ? Math.max(0, Math.ceil((contractEnd.getTime() - Date.now()) / 86_400_000))
@@ -125,10 +118,6 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
             <button type="button" className="worker-portal__contract-button" aria-pressed={activePanel === 'contract'} onClick={() => setActivePanel('contract')}>
               <img src={`${assetRoot}/contract.svg`} alt="" />
               Contract
-            </button>
-            <button ref={notificationsTrigger} type="button" className="worker-portal__notification-button" aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`} aria-haspopup="dialog" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? 'owner-notifications-modal' : undefined} onClick={() => setNotificationsOpen((open) => !open)}>
-              <img src={`${assetRoot}/bell.svg`} alt="" />
-              {unreadCount > 0 && <span aria-hidden="true" />}
             </button>
           </div>
         </header>
@@ -230,15 +219,6 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
               </dl>
             ) : <p className="worker-portal__empty">No personal information record was found.</p>}
           </section>
-        )}
-
-        {notificationsOpen && (
-          <OwnerNotificationsModal
-            anchorRef={notificationsTrigger}
-            items={notificationItems}
-            onClose={() => setNotificationsOpen(false)}
-            onMarkRead={(id) => markRead.mutate(id)}
-          />
         )}
 
         <Modal open={selectedRequirement !== null} onClose={() => setSelectedRequirement(null)} title={selectedRequirement?.requirement_name || 'Document'} description="Current requirement details from your worker record." className="max-w-[560px] rounded-[16px]">
