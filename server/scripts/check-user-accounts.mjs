@@ -38,12 +38,12 @@ for (const method of ['createUser', 'updateUser', 'deactivateUser', 'reactivateU
 }
 // Routes: every lifecycle operation is registered.
 for (const route of [
-  "authRouter.get('/users'",
-  "authRouter.post('/users'",
-  "authRouter.put('/users/:id'",
-  "authRouter.patch('/users/:id/deactivate'",
-  "authRouter.patch('/users/:id/reactivate'",
-  "authRouter.delete('/users/:id'",
+  "authRouter.get('/auth/users'",
+  "authRouter.post('/auth/users'",
+  "authRouter.put('/auth/users/:id'",
+  "authRouter.patch('/auth/users/:id/deactivate'",
+  "authRouter.patch('/auth/users/:id/reactivate'",
+  "authRouter.delete('/auth/users/:id'",
 ]) {
   assert.ok(authRoutes.includes(route), `auth.routes.ts missing ${route}`)
 }
@@ -104,11 +104,13 @@ for (const [i, block] of auditBlocks.entries()) {
 console.log('1b. password material confined to the create payload (never audited/echoed) OK')
 
 // --- 2. AC2: role-based access control ----------------------------------------
-// Account-management routes are restricted to HR Manager / Owner.
-const manageGuard = /requireRole\(\[?'?HR Manager'?,?\s*'Owner'?\]?\)/.test(authRoutes) ||
-  /requireRole\(accountAdminRoles\)/.test(authRoutes)
-assert.ok(manageGuard, 'account-management routes are not guarded by requireRole(HR Manager, Owner)')
-assert.ok(/accountAdminRoles = \['HR Manager', 'Owner'\]/.test(authRoutes), 'accountAdminRoles allow-list missing or wrong')
+// Account-management routes are guarded by the users:manage permission (HR Manager only in the
+// approved matrix; TMJ-020..025). Every /auth/users route line must carry the guard.
+const userRouteLines = authRoutes.split(/\r?\n/).filter((l) => l.includes("authRouter.") && l.includes("'/auth/users"))
+assert.ok(userRouteLines.length >= 7, 'expected the /auth/users routes (roles + 6 lifecycle) in auth.routes.ts')
+for (const line of userRouteLines) {
+  assert.ok(line.includes("requirePermission('users:manage')"), `account-management route is not guarded by users:manage: ${line.trim()}`)
+}
 // The roles list used by the create/edit forms comes from the server roles
 // table — the client never invents role ids.
 assert.ok(authController.includes("from('roles')"), 'controller does not read roles from the roles table')
@@ -118,10 +120,11 @@ assert.ok(/role_id:\s*params\.role_id/.test(authService), 'service does not writ
 assert.ok(/role_id = params\.role_id/.test(authService), 'service does not write role_id on update')
 // Self-deactivation / self-deletion guards (lockout prevention).
 assert.ok(/actorId === targetId/.test(authController), 'self-action guard (deactivate/delete yourself) missing')
-// The UI hides the management surface from HR Staff and blocks self-actions.
-assert.ok(/isHrManagerOrOwner/.test(userAccountsTsx), 'UserAccounts.tsx does not gate the UI on HR Manager/Owner')
+// The UI hides the management surface from everyone but HR Manager (the only role holding users:manage)
+// and blocks self-actions.
+assert.ok(/isHrManager\s*=\s*userRole === 'HR Manager'/.test(userAccountsTsx), 'UserAccounts.tsx does not gate the UI on HR Manager')
 assert.ok(userAccountsTsx.includes('isSelf'), 'UserAccounts.tsx does not mark the acting user row')
-console.log('2. role-based permissions (HR Manager/Owner guard, server roles, self-action guard) OK')
+console.log('2. role-based permissions (users:manage guard, server roles, self-action guard) OK')
 
 // --- 3. AC3: audit trail of account modifications -----------------------------
 // Every account mutation writes a user_management audit row.
@@ -157,10 +160,21 @@ for (const params of auditCalls) {
 console.log('3. audit trail (user_management module, attributed, before/after, fatal) OK')
 
 // --- 4. LIVE API validation ----------------------------------------------------
+if (!process.env.TMJ_CHECK_EMAIL || !process.env.TMJ_CHECK_PASSWORD) {
+  console.log('LIVE CHECKS SKIPPED: set TMJ_CHECK_EMAIL and TMJ_CHECK_PASSWORD (a seeded HR Manager demo account) to run them')
+  console.log('check-user-accounts: STATIC CHECKS PASSED (live checks skipped)')
+  process.exit(0)
+}
 const prog = `
 import assert from 'node:assert'
 const { createClient } = await import('@supabase/supabase-js')
+// Anonymous reads were closed by RLS (TMJ-020/121), so the positive checks need a signed-in
+// HR Manager; the anonymous client is kept for the two "must be refused" checks (4d, 4e).
+// Credentials come from the environment, never from this file.
+const anon =createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
 const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
+const signedIn = await sb.auth.signInWithPassword({ email: process.env.TMJ_CHECK_EMAIL, password: process.env.TMJ_CHECK_PASSWORD })
+assert.equal(signedIn.error, null, 'live check sign-in failed: ' + (signedIn.error?.message ?? ''))
 
 // 4a. The roles table exposes the five assignable roles for the form dropdown.
 const rolesProbe = await sb.from('roles').select('id, name').order('name')
@@ -189,17 +203,17 @@ console.log('4c. logs user_management module filter valid OK')
 
 // 4d. Anon insert against logs stays RLS-rejected (42501) — proving the
 // account-management audit writes really do need the caller's Bearer token.
-const anonProbe = await sb.from('logs').insert({ profile_id: null, module: 'user_management', action: 'Update' })
+const anonProbe = await anon.from('logs').insert({ profile_id: null, module: 'user_management', action: 'Update' })
 assert.ok(anonProbe.error, 'anon user_management log insert unexpectedly accepted')
 assert.equal(anonProbe.error.code, '42501', 'unexpected rejection code: ' + anonProbe.error.code)
 console.log('4d. anon user_management log insert RLS-rejected OK (42501)')
 
-// 4e. Anon SELECT on profiles returns ZERO ROWS (RLS) — the account list can
-// never leak through the anon key even if the token path were skipped.
-const leakProbe = await sb.from('profiles').select('id').limit(5)
-assert.equal(leakProbe.error, null, 'profiles anon select errored (unexpected): ' + (leakProbe.error?.message ?? ''))
-assert.equal((leakProbe.data ?? []).length, 0, 'profiles anon select leaked rows — RLS is not enforcing')
-console.log('4e. anon profiles select exposes zero rows OK')
+// 4e. Anon SELECT on profiles is refused (42501: no table grant) or returns zero rows — the
+// account list can never leak through the anon key even if the token path were skipped.
+const leakProbe = await anon.from('profiles').select('id').limit(5)
+const profilesClosed = leakProbe.error ? leakProbe.error.code === '42501' : (leakProbe.data ?? []).length === 0
+assert.ok(profilesClosed, 'profiles anon select leaked rows or failed unexpectedly: ' + (leakProbe.error?.message ?? (leakProbe.data ?? []).length + ' rows'))
+console.log('4e. anon profiles select exposes nothing OK')
 
 console.log('LIVE CHECKS PASSED')
 `
