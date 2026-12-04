@@ -55,9 +55,17 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+/**
+ * One grid definition for the header and every row, so the columns can never drift apart and the table always
+ * fits the page without a sideways scroll. Below 640px each account is a card; from 640px the Name, Email and
+ * Created cells share one "User" column; from 1280px every item has its own column.
+ */
+const COLUMNS_MID = 'sm:grid-cols-[minmax(0,1fr)_112px_92px_140px]'
+const COLUMNS_WIDE = 'xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_112px_92px_104px_204px]'
+
 function StatusPill({ value }: { value: string }) {
   return (
-    <span className={`inline-flex h-7 items-center justify-center rounded-[14px] px-2.5 text-xs font-medium ${STATUS_STYLES[value] ?? 'bg-[#f2f2f2] text-[#525252]'}`}>
+    <span className={`inline-flex h-7 w-fit items-center justify-center justify-self-start rounded-[14px] px-2.5 text-xs font-medium ${STATUS_STYLES[value] ?? 'bg-[#f2f2f2] text-[#525252]'}`}>
       {value}
     </span>
   )
@@ -65,7 +73,7 @@ function StatusPill({ value }: { value: string }) {
 
 function RolePill({ value }: { value: string }) {
   return (
-    <span className={`inline-flex h-7 items-center justify-center rounded-[14px] px-2.5 text-xs font-medium ${ROLE_STYLES[value] ?? 'bg-[#f2f2f2] text-[#525252]'}`}>
+    <span className={`inline-flex h-7 w-fit items-center justify-center justify-self-start rounded-[14px] px-2.5 text-xs font-medium ${ROLE_STYLES[value] ?? 'bg-[#f2f2f2] text-[#525252]'}`}>
       {value}
     </span>
   )
@@ -306,8 +314,8 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
           {isHrManager && (
             <>
               {/* Filters */}
-              <div className="mt-4 flex h-12 flex-wrap items-center gap-3 py-3">
-                <label className="flex h-8 w-[280px] items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-2.5">
+              <div className="mt-4 flex min-h-12 flex-wrap items-center gap-3 py-3">
+                <label className="flex h-9 w-full items-center gap-2 rounded-lg sm:w-[280px] border border-[#e2e8f0] bg-white px-2.5">
                   <img src={searchIcon} alt="" className="h-4 w-4" />
                   <input
                     value={search}
@@ -351,7 +359,7 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
 
               {/* Table */}
               <section className="overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
-                <div className="overflow-x-auto">
+                <div>
                   {accounts.isLoading ? (
                     <div className="flex h-64 items-center justify-center">
                       <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" />
@@ -361,29 +369,36 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
                       Failed to load user accounts: {accounts.error?.message || 'unknown error'}
                     </div>
                   ) : (
-                    <div className="min-w-[960px]">
-                      <div className="grid h-[45px] grid-cols-[220px_240px_150px_130px_140px_160px] items-center gap-x-2 bg-[#f9f9f9] px-5">
-                        <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Name</span>
-                        <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Email</span>
-                        <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Role</span>
-                        <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Status</span>
-                        <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Created</span>
-                        <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Actions</span>
+                    <div>
+                      <div className={`hidden h-[45px] grid-cols-[minmax(0,1fr)_112px_92px_140px] items-center gap-x-3 bg-[#f9f9f9] px-5 sm:grid xl:hidden`}>
+                        {['User', 'Role', 'Status', 'Actions'].map((h) => (
+                          <span key={h} className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">{h}</span>
+                        ))}
+                      </div>
+                      <div className="hidden h-[45px] grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_112px_92px_104px_204px] items-center gap-x-3 bg-[#f9f9f9] px-5 xl:grid">
+                        {['Name', 'Email', 'Role', 'Status', 'Created', 'Actions'].map((h) => (
+                          <span key={h} className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">{h}</span>
+                        ))}
                       </div>
                       {visibleUsers.map((u) => {
                         const isSelf = u.id === selfId
                         return (
-                          <div key={u.id} className="grid h-[60px] grid-cols-[220px_240px_150px_130px_140px_160px] items-center gap-x-2 border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
-                            <div className="flex min-w-0 flex-col">
-                              <strong className="truncate text-sm font-medium">
+                          <div key={u.id} className={`grid grid-cols-1 items-center gap-x-3 gap-y-2 border-b border-[#e2e8f0] px-5 py-3 hover:bg-[#fbfbfb] sm:min-h-[60px] ${COLUMNS_MID} ${COLUMNS_WIDE}`}>
+                            {/* Name, email and created date: one cell below 1280px, three grid cells from 1280px (contents). */}
+                            <div className="flex min-w-0 flex-col xl:contents">
+                              <strong className="truncate text-sm font-medium xl:order-1">
                                 {fullName(u)}{isSelf ? ' (you)' : ''}
                               </strong>
+                              <span className="truncate text-[13px] text-[#525252] xl:order-2" title={u.email ?? undefined}>{u.email ?? '—'}</span>
+                              <span className="text-xs text-[#767676] xl:order-5 xl:text-[13px] xl:text-[#525252]">
+                                <span className="xl:hidden">Created </span>{formatDate(u.created_at)}
+                              </span>
                             </div>
-                            <span className="truncate text-[13px] text-[#525252]">{u.email ?? '—'}</span>
-                            <RolePill value={u.role_name} />
-                            <StatusPill value={u.status} />
-                            <span className="text-[13px] text-[#525252]">{formatDate(u.created_at)}</span>
-                            <div className="flex items-center gap-1.5">
+                            <span className="flex gap-2 sm:contents">
+                              <span className="xl:order-3"><RolePill value={u.role_name} /></span>
+                              <span className="xl:order-4"><StatusPill value={u.status} /></span>
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5 xl:order-6">
                               {u.status === 'Active' ? (
                                 <>
                                   <button
