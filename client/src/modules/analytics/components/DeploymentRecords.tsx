@@ -20,6 +20,7 @@ import ExtendContractModal from './ExtendContractModal'
 import DeploymentRecordSelect from './DeploymentRecordSelect'
 import DeploymentRecordsFilterModal from './DeploymentRecordsFilterModal'
 import DeploymentRecordActionsMenu from './DeploymentRecordActionsMenu'
+import ImportExcelModal, { UploadIcon } from './ImportExcelModal'
 import './DeploymentRecords.css'
 
 const archiveIcon = '/images/archived-workers-4041/archive.svg'
@@ -79,6 +80,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   const [editingRecord, setEditingRecord] = useState<HrDeploymentRecordWithRequirements | null>(null)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [showFilters, setShowFilters] = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
@@ -198,12 +200,33 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                   Master Lists
                 </button>
               )}
+              {/* Bulk import from Excel is HR Staff only (workers:import). */}
+              {portalRole === 'HR Staff' && (
+                <button
+                  type="button"
+                  onClick={() => setShowImport(true)}
+                  className="tmj-dr-archived-button flex h-11 items-center gap-2 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium hover:bg-[#f9f9f9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
+                >
+                  <UploadIcon />
+                  Import Excel
+                </button>
+              )}
               <button type="button" onClick={handleCreate} className="tmj-dr-add-button h-12 rounded-[10px] bg-[#f54a00] px-4 text-[15px] font-medium text-white">+ Add Record</button>
             </div>
           </header>
 
           {errorMsg && <AlertBanner variant="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
           {successMsg && <AlertBanner variant="success" message={successMsg} onDismiss={() => setSuccessMsg(null)} />}
+          {portalRole === 'HR Staff' && (
+            <ImportExcelModal
+              open={showImport}
+              onClose={() => setShowImport(false)}
+              onImported={(outcome) => {
+                setShowImport(false)
+                setSuccessMsg(`Import complete: ${outcome.created} added, ${outcome.updated} updated${outcome.unchanged > 0 ? `, ${outcome.unchanged} already up to date` : ''}.`)
+              }}
+            />
+          )}
           <ArchiveWorkerModal
             worker={archiveTarget}
             onClose={() => setArchiveTarget(null)}
