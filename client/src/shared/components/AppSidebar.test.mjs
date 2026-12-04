@@ -160,12 +160,12 @@ test('page stylesheets cannot restyle the navigation: its buttons revert to the 
   assert.match(readFileSync(new URL('./AppSidebar.tsx', import.meta.url), 'utf8'), /<header id="app-topbar"/)
 })
 
-test('every role gets the notification bell, in the top bar and in the sidebar, on every page', () => {
+test('every role gets the notification bell, in the top bar and fixed top-right on desktop, on every page', () => {
   for (const role of ['Owner', 'HR Manager', 'HR Staff', 'Employee']) {
     for (const activePage of ['Dashboard', null]) {
       const html = render(role, activePage)
       assert.equal((html.match(/data-bell="topbar"/g) ?? []).length, 1, `${role} top bar`)
-      assert.equal((html.match(/data-bell="sidebar"/g) ?? []).length, 1, `${role} sidebar`)
+      assert.equal((html.match(/data-bell="floating"/g) ?? []).length, 1, `${role} top-right`)
       // The bell is not a navigation item: it sits outside the navigation landmark.
       assert.doesNotMatch(html.match(/<nav[\s\S]*?<\/nav>/)?.[0] ?? '', /data-bell/)
     }

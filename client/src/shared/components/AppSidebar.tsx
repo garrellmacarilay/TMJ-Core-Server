@@ -218,6 +218,9 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
         </div>
       )}
 
+      {/* Desktop: the bell is pinned to the top-right of the viewport */}
+      <NotificationBell variant="floating" />
+
       {/* Desktop sidebar */}
       <aside
         id="app-sidebar"
@@ -235,8 +238,6 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
         <nav aria-label={ROLE_NAV_ARIA_LABEL[role]} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
           {navItems(collapsed)}
         </nav>
-
-        <NotificationBell variant="sidebar" collapsed={collapsed} />
 
         {profile(collapsed)}
 

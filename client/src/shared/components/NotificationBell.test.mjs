@@ -32,37 +32,34 @@ const render = (props, unread) => {
   return renderToStaticMarkup(React.createElement(NotificationBell, props))
 }
 
-test('the bell announces how many notifications are unread and shows that number in the sidebar', () => {
-  const html = render({ variant: 'sidebar' }, 3)
+test('the bell announces how many notifications are unread and shows a dot while any are', () => {
+  const html = render({ variant: 'floating' }, 3)
   assert.match(html, /aria-label="View notifications, 3 unread"/)
-  assert.match(html, />Notifications</)
-  assert.match(html, /bg-\[#e7000b\][^>]*>3</)
+  assert.match(html, /size-2\.5 rounded-full[^>]*bg-\[#e7000b\]/)
   assert.match(html, /aria-haspopup="dialog"/)
   assert.match(html, /aria-expanded="false"/)
 })
 
-test('with nothing unread there is no badge, and a collapsed sidebar shows only the icon and a dot', () => {
-  const none = render({ variant: 'sidebar' }, 0)
+test('with nothing unread, or still loading, there is no dot', () => {
+  const none = render({ variant: 'floating' }, 0)
   assert.match(none, /aria-label="View notifications"/)
   assert.doesNotMatch(none, /bg-\[#e7000b\]/)
-  const collapsed = render({ variant: 'sidebar', collapsed: true }, 5)
-  assert.doesNotMatch(collapsed, />Notifications</)
-  assert.match(collapsed, /size-2\.5 rounded-full[^>]*bg-\[#e7000b\]/)
-  assert.doesNotMatch(render({ variant: 'sidebar' }, undefined), /bg-\[#e7000b\]/, 'still loading: no badge')
+  assert.doesNotMatch(render({ variant: 'floating' }, undefined), /bg-\[#e7000b\]/, 'still loading: no dot')
 })
 
-test('large counts are capped and the top bar variant is an icon button', () => {
-  assert.match(render({ variant: 'sidebar' }, 250), />99\+</)
+test('on desktop the bell is fixed to the top-right of the viewport; the top bar variant is its mobile twin', () => {
+  const floating = render({ variant: 'floating' }, 2)
+  assert.match(floating, /fixed[^"]*right-4[^"]*top-4[^"]*z-40[^"]*max-lg:hidden/)
   const top = render({ variant: 'topbar' }, 2)
-  assert.match(top, /ml-auto size-11/)
-  assert.doesNotMatch(top, />Notifications</)
+  assert.match(top, /ml-auto/)
+  assert.doesNotMatch(top, /fixed/)
   assert.match(top, /aria-label="View notifications, 2 unread"/)
 })
 
-test('the popover is closed until the bell is pressed and opens beside the sidebar bell, below the top-bar bell', () => {
+test('the popover is closed until the bell is pressed, and opens below the bell', () => {
   const source = readFileSync(new URL('./NotificationBell.tsx', import.meta.url), 'utf8')
-  assert.match(source, /\{open && \(\s*<OwnerNotificationsModal/)
-  assert.match(source, /placement=\{variant === 'sidebar' \? 'right' : 'below'\}/)
+  assert.match(source, /\{open && <OwnerNotificationsModal/)
+  assert.match(source, /placement="below"/)
 })
 
 // Structural guarantee: the bell lives in the navigation, so every page that has the navigation has it.
@@ -76,7 +73,7 @@ function files(dir) {
 test('every page that shows the navigation gets the bell from it, and no page draws a second one', () => {
   const sidebar = readFileSync(new URL('./AppSidebar.tsx', import.meta.url), 'utf8')
   assert.match(sidebar, /<NotificationBell variant="topbar" \/>/)
-  assert.match(sidebar, /<NotificationBell variant="sidebar" collapsed=\{collapsed\} \/>/)
+  assert.match(sidebar, /<NotificationBell variant="floating" \/>/)
 
   const pages = files(srcRoot).filter((f) => f.endsWith('.tsx') && !f.endsWith('AppSidebar.tsx'))
   const withNavigation = pages.filter((f) => readFileSync(f, 'utf8').includes('<AppSidebar'))
