@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { User } from '@supabase/supabase-js'
-import ProfileMenu from '@/shared/components/ProfileMenu'
+import AppSidebar from '@/shared/components/AppSidebar'
 import {
   useApplicationQueue,
   useApplicationForReview,
@@ -19,7 +19,6 @@ import type {
 } from '@/modules/applicants/api/applicant.api'
 import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
-import { useRole } from '@/modules/auth/hooks/useRole'
 
 const applicantsAssets = '/images/applicants-6583/'
 const applicantReviewAssets = '/images/applicant-review-6636/'
@@ -33,7 +32,6 @@ interface ApplicationReviewProps {
 }
 
 export default function ApplicationReview({ user, onLogout, onNavigate }: ApplicationReviewProps) {
-  const [collapsed, setCollapsed] = useState(false)
   const [viewState, setViewState] = useState<ViewState>('queue')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [decisionModal, setDecisionModal] = useState<'Approved' | 'Rejected' | null>(null)
@@ -46,9 +44,6 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
   const [rejectDocument, setRejectDocument] = useState<ApplicationReviewDetail['documents'][number] | null>(null)
   const [documentRejectionReason, setDocumentRejectionReason] = useState('')
   const [documentRejectionError, setDocumentRejectionError] = useState<string | null>(null)
-
-  const displayName = user.user_metadata?.full_name || 'HR Staff'
-  const { data: userRole } = useRole(user.id)
 
   const {
     data: queueData,
@@ -72,7 +67,6 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
   const rejectDocumentMutation = useRejectApplicationDocument()
 
   const applications = queueData?.data ?? []
-  const totalCount = queueData?.count ?? 0
   const selectedApplication = applications.find((application) => application.id === selectedId)
   const selectedApplicantName = detail
     ? `${detail.profile.first_name} ${detail.profile.last_name}`
@@ -167,54 +161,8 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
     }
   }
 
-  const sidebarItems = [
-    ['Dashboard', 'Dashboard', `${applicantsAssets}dashboard.svg`],
-    ['Records', 'Deployment Records', `${applicantsAssets}records.svg`],
-    ['Applicants', 'Application Review', `${applicantsAssets}applicants.svg`],
-  ]
-
   const sidebarNav = (
-    <aside id="application-sidebar" className={`${collapsed ? 'w-16 md:w-20' : 'w-16 md:w-[240px]'} sticky top-0 z-10 flex h-dvh shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-2 py-6 transition-[width] duration-200 md:px-4`}>
-      <div className="flex h-12 w-full shrink-0 items-center gap-2.5 overflow-hidden pb-3 pl-1 md:pl-3">
-        <img src={`${applicantsAssets}logo.png`} width="36" height="36" alt="TMJ Manpower" className="shrink-0 object-contain" />
-        {!collapsed && <span className="hidden whitespace-nowrap text-sm font-medium md:block">TMJ Manpower</span>}
-      </div>
-      <nav className="flex min-h-0 flex-col gap-1 overflow-y-auto" aria-label="Staff navigation">
-        {sidebarItems.map(([label, target, icon]) => (
-          <button
-            key={label}
-            type="button"
-            aria-label={label}
-            aria-current={target === 'Application Review' ? 'page' : undefined}
-            onClick={() => onNavigate(target)}
-            className={`flex h-11 w-full shrink-0 items-center gap-3 overflow-hidden rounded-lg p-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700] ${target === 'Application Review' ? 'bg-[#feefe9] text-[#f54a00]' : 'text-black hover:bg-[#f8f8f8]'}`}
-          >
-            <span className="flex size-5 shrink-0 items-center justify-center"><img src={icon} alt="" className="max-h-[22px] max-w-[22px] shrink-0 object-contain" /></span>
-            {!collapsed && <span className="hidden min-w-0 flex-1 whitespace-nowrap md:block">{label}</span>}
-            {!collapsed && label === 'Applicants' && (
-              <span
-                aria-label={queueLoading ? 'Loading pending applications' : queueError ? 'Application count unavailable' : `${totalCount} pending applications`}
-                className="hidden min-w-[20px] items-center justify-center rounded-[10px] bg-[#e7000b] px-[7px] py-0.5 text-[11px] font-medium text-white md:flex"
-              >
-                {queueLoading ? '…' : queueError ? '!' : totalCount}
-              </span>
-            )}
-          </button>
-        ))}
-      </nav>
-      <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="mt-auto flex h-[52px] w-full shrink-0 items-center gap-2.5 overflow-hidden px-1 py-2.5 text-left hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700] md:px-3">
-        <img src={`${applicantsAssets}profile.png`} alt="" width="32" height="32" className="shrink-0 rounded-full object-contain" />
-        {!collapsed && (
-          <span className="hidden min-w-0 flex-col whitespace-nowrap md:flex">
-            <strong className="truncate text-[13px] font-medium">{displayName}</strong>
-            <span className="text-[11px] text-[#525252]">{userRole || 'HR Staff'}</span>
-          </span>
-        )}
-      </ProfileMenu>
-      <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="application-sidebar" className="absolute -right-[22px] top-8 hidden size-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b83700] md:flex">
-        <img src={`${applicantsAssets}collapse.svg`} alt="" width="14" height="14" className={`transition-transform ${collapsed ? 'rotate-180' : ''}`} />
-      </button>
-    </aside>
+    <AppSidebar role="HR Staff" activePage="Applicants" user={user} onLogout={onLogout} onNavigate={onNavigate} />
   )
 
   const decisionDescription = decisionModal === 'Approved'

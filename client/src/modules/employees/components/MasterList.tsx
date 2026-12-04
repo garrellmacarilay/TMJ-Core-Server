@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useEmployeeMaster, useClientMaster, useHrReference, useCatalogPositions, useSaveCatalogEntry } from '@/modules/employees/hooks/useHrRecords'
 import CatalogEntryModal from './CatalogEntryModal'
-import { useRole } from '@/employees/hooks/useRole'
-import ProfileMenu from '@/shared/components/ProfileMenu'
+import AppSidebar from '@/shared/components/AppSidebar'
 import type { EmployeeMasterRow, ClientMasterRow, EmployeeSortColumn, ClientSortColumn } from '@/modules/employees/api/hr.api'
 import AlertBanner from '@/shared/components/AlertBanner'
 import { downloadCsv } from '@/shared/utils/exportCsv'
@@ -19,12 +18,6 @@ import { downloadCsv } from '@/shared/utils/exportCsv'
  * ones) and every client factory with worker rollups.
  */
 
-const logoImage = '/images/archived-workers-4041/logo.png'
-const profileImage = '/images/archived-workers-4041/profile.png'
-const dashboardIcon = '/images/archived-workers-4041/dashboard.svg'
-const deploymentIcon = '/images/archived-workers-4041/deployment.svg'
-const accountsIcon = '/images/archived-workers-4041/accounts.svg'
-const collapseIcon = '/images/archived-workers-4041/collapse.svg'
 const searchIcon = '/images/deployment-records-4538/search.svg'
 
 type MasterTab = 'employees' | 'companies' | 'positions'
@@ -92,7 +85,6 @@ interface MasterListProps {
 }
 
 export default function MasterList({ user, onLogout, onNavigate }: MasterListProps) {
-  const [collapsed, setCollapsed] = useState(false)
   const [tab, setTab] = useState<MasterTab>('employees')
   const [catalogEntry, setCatalogEntry] = useState<{ kind: 'company' | 'position'; id?: string; values: Record<string, string | null> } | null>(null)
   const [catalogNotice, setCatalogNotice] = useState<{ variant: 'success' | 'error'; message: string } | null>(null)
@@ -104,9 +96,6 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
   const [empDirection, setEmpDirection] = useState<SortDirection>('asc')
   const [clientSort, setClientSort] = useState<ClientSortColumn>('company_name')
   const [clientDirection, setClientDirection] = useState<SortDirection>('asc')
-
-  const { data: userRole } = useRole()
-  const displayName = user.user_metadata?.full_name || 'HR Staff'
 
   // Debounce search so typing doesn't fire a request per keystroke.
   useEffect(() => {
@@ -201,42 +190,7 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
   }
 
   const sidebarNav = (
-    <aside className={`${collapsed ? 'w-20' : 'w-[240px]'} relative flex shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-4 py-6 transition-[width] duration-200`}>
-      <div className="flex h-12 w-full items-center gap-2.5 overflow-hidden pb-3 pl-3">
-        <img src={logoImage} alt="TMJ Manpower" className="h-9 w-9 shrink-0 object-contain" />
-        {!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
-      </div>
-      <nav className="flex flex-col gap-1" aria-label="Main navigation">
-        {[
-          ['Dashboard', dashboardIcon],
-          ['Records', deploymentIcon],
-          ['Applicants', accountsIcon],
-        ].map(([label, icon], idx) => (
-          <button
-            key={`${label}-${idx}`}
-            type="button"
-            onClick={() => onNavigate(label)}
-            className="flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left text-black hover:bg-[#f8f8f8]"
-          >
-            <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
-            {!collapsed && <span className="whitespace-nowrap text-sm font-medium">{label}</span>}
-          </button>
-        ))}
-      </nav>
-      <div className="flex-1" />
-      <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]">
-        <img src={profileImage} alt="" className="h-8 w-8 shrink-0 object-contain" />
-        {!collapsed && (
-          <span className="flex flex-col whitespace-nowrap">
-            <strong className="text-[13px] font-medium">{displayName}</strong>
-            <span className="text-[11px] text-[#525252]">{userRole || 'HR Staff'}</span>
-          </span>
-        )}
-      </ProfileMenu>
-      <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="absolute right-[-16px] top-8 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]">
-        <img src={collapseIcon} alt="" className={`h-3.5 w-3.5 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
-      </button>
-    </aside>
+    <AppSidebar role="HR Staff" activePage="Records" user={user} onLogout={onLogout} onNavigate={onNavigate} />
   )
 
   const listError = tab === 'employees' ? employees.error : tab === 'companies' ? clients.error : positions.error

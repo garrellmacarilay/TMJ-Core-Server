@@ -20,6 +20,7 @@ const result = await build({
       contents: args.path.includes('useApplicationReview')
         ? `
           export const useApplicationQueue = params => { globalThis.applicationQueueParams = params; return globalThis.applicationQueue }
+          export const usePendingApplicationCount = () => ({ data: globalThis.applicationQueue?.data?.count, isLoading: Boolean(globalThis.applicationQueue?.isLoading), isError: Boolean(globalThis.applicationQueue?.isError) })
           export const useApplicationForReview = () => ({ data: null, refetch() {} })
           export const useUpdateApplicationData = () => ({ isPending: false, mutateAsync: async () => ({}) })
           export const useDecideApplication = () => ({ isPending: false, mutateAsync: async () => ({}) })
