@@ -233,7 +233,9 @@ export class AuthService {
 
     const emailById = await authUsersResult
 
-    return (profilesResult.data ?? []).map((row: any) => ({
+    // Imported workers (Excel import) have a profile but no login yet. They are not user accounts, so they are not
+    // listed here: the activate/deactivate/edit actions of this page act on the login.
+    return (profilesResult.data ?? []).filter((row: any) => emailById.has(row.id)).map((row: any) => ({
       id: row.id,
       email: emailById.get(row.id) || null,
       first_name: row.first_name,
