@@ -115,7 +115,7 @@ export class HrController {
    * failed worker counts, submitted/missing/expired/expiring-soon totals,
    * and an urgent-alerts count. Every badge is computed on read from
    * `employee_requirements` — no stored compliance column is involved (the
-   * `compliance_status` trigger design is an open issue).
+   * `compliance_status` is computed on read, decided 2026-12-04).
    */
   complianceOverview = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -188,7 +188,7 @@ export class HrController {
    *
    * Itemizes every document expiring in the critical 14–30 day band. The
    * alerts are derived on read from `employee_requirements` — no stored alert
-   * table (the `compliance_status` trigger design is an open issue) — so an
+   * table (`compliance_status` is computed on read, decided 2026-12-04) — so an
    * alert stays active exactly as long as the underlying document is still
    * expiring, and disappears when the requirement is resolved. The client
    * tracks persistence across refetches to set the `escalated` flag.

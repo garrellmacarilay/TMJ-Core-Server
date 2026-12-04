@@ -62,8 +62,8 @@ export function sanitizeOrFilterValue(value: string): string {
  *  - missing    — the remainder: no document on file at all
  * (`Pending` with no issue_date, or any non-Submitted/Verified row).
  *
- * No stored compliance column is touched — the `compliance_status` trigger
- * design is an open issue (rules/AGENTS.md), so the badge stays a read-time
+ * No stored compliance column is touched — Gar decided on 2026-12-04 that
+ * `compliance_status` is computed on read (rules/AGENTS.md), so the badge stays a read-time
  * derivation, consistent with US-2.1 and US-3.9.
  */
 export function summarizeRequirements(reqs: any[]): HrRequirementSummary {
@@ -665,8 +665,8 @@ export class WorkerService {
    *
    * Every metric is derived on read from `employees` / `deployment` /
    * `employee_requirements` / `logs` — no stored analytics column, no
-   * trigger, no separate analytics table (the `compliance_status` trigger
-   * design is an open issue; this follows the same read-derived discipline
+   * trigger, no separate analytics table (`compliance_status` is computed
+   * on read, decided 2026-12-04; this follows the same read-derived discipline
    * as US-4.2/US-4.4).
    *
    * Three parallel queries under the HR caller's token:

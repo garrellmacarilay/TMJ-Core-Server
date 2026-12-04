@@ -76,8 +76,8 @@ export interface HrDeploymentRecord {
  * on read from `employee_requirements` — `submitted` is the Submitted count,
  * `expiring_soon` counts documents whose expiration_date falls within the
  * 30-day lapse window and which are not yet Expired. No stored
- * `compliance_status` column or trigger is involved (that design remains an
- * open issue — see rules/AGENTS.md); the badge is recomputed on every read
+ * `compliance_status` column or trigger is involved (decided 2026-12-04: it is
+ * computed on read — see rules/AGENTS.md); the badge is recomputed on every read
  * and the UI refetches automatically after any requirement mutation.
  */
 export interface HrRequirementSummary {
@@ -90,8 +90,8 @@ export interface HrRequirementSummary {
 }
 
 /** Derived compliance badge for a worker, computed on read from the
- *  requirement summary. Kept as a string (not a DB column) per the open
- *  `compliance_status` design issue. */
+ *  requirement summary. Kept as a string (not a DB column): `compliance_status`
+ *  is computed on read (decided 2026-12-04). */
 export type ComplianceBadge = 'Compliant' | 'Pending' | 'At Risk' | 'Failed'
 
 /** A deployment record row joined with its requirement checklist summary and
@@ -445,8 +445,8 @@ export interface AnalyticsAuditEntry {
  *
  * Every metric is derived on read from `employees` / `deployment` /
  * `employee_requirements` / `logs` — there is no stored analytics column, no
- * trigger, and no separate analytics table (the `compliance_status` trigger
- * design is an open issue; this module follows the same read-derived
+ * trigger, and no separate analytics table (`compliance_status` is computed
+ * on read, decided 2026-12-04; this module follows the same read-derived
  * discipline as US-4.2/US-4.4). */
 export interface AnalyticsDashboard {
   /** Total employees on file (all profile statuses — the roster count). */
@@ -471,8 +471,8 @@ export interface AnalyticsDashboard {
 
 /** Enterprise-wide compliance rollup returned by the overview endpoint.
  *  Every count is derived on read from `employee_requirements` — no stored
- *  compliance column exists (the `compliance_status` trigger design is an
- *  open issue). `expiring_soon` counts documents whose expiration_date is
+ *  compliance column exists (`compliance_status` is computed on read,
+ *  decided 2026-12-04). `expiring_soon` counts documents whose expiration_date is
  *  within the 30-day lapse window and whose status is not yet Expired. */
 export interface ComplianceOverview {
   total_workers: number
@@ -494,8 +494,8 @@ export interface ComplianceOverview {
 
 /** One itemized persistent alert: a document expiring in the critical 14–30
  *  day band. Alert state is DERIVED ON READ from `employee_requirements` —
- *  there is no stored alert table (the `compliance_status` trigger design is
- *  an open issue), so an alert disappears exactly when the underlying
+ *  there is no stored alert table (`compliance_status` is computed on read,
+ *  decided 2026-12-04), so an alert disappears exactly when the underlying
  *  requirement row stops being in the expiring band (verified, re-issued, or
  *  lapsed). */
 export interface ComplianceAlert {
