@@ -24,7 +24,7 @@ export default defineConfig(({ command, mode }) => {
       rollupOptions: {
         output: {
           // Split the big libraries out of the app entry so they download in parallel and stay cached
-          // across deploys. Charts load only with the dashboards that draw them.
+          // across deploys. recharts is left to Rollup: it is only reached from the dashboards, so it stays an on-demand chunk.
           manualChunks(id) {
             const path = id.replace(/\\/g, '/') // Windows ids use backslashes
             if (!path.includes('/node_modules/')) return undefined
@@ -32,7 +32,6 @@ export default defineConfig(({ command, mode }) => {
             if (/\/node_modules\/(react-router|react-router-dom)\//.test(path)) return 'vendor-router'
             if (path.includes('/node_modules/@supabase/')) return 'vendor-supabase'
             if (path.includes('/node_modules/@tanstack/')) return 'vendor-query'
-            if (/\/node_modules\/(recharts|d3-[^/]+|victory-vendor|decimal\.js-light|es-toolkit|immer|redux|react-redux|@reduxjs)\//.test(path)) return 'vendor-charts'
             return undefined
           },
         },
