@@ -21,6 +21,12 @@ npm run dev               # http://localhost:5173, proxies /api to http://localh
 | `npm test` | Unit and source-level tests (`node --test`) |
 | `npx tsc --noEmit` | Type check |
 
+## Deploy (Vercel)
+
+Import this repo in Vercel; `vercel.json` already sets the Vite preset, build, output and SPA routing. Set
+`VITE_API_URL` (`https://<service>.onrender.com/api`), `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the project
+settings. The build fails on Vercel if `VITE_API_URL` is missing. Full steps: `DEPLOYMENT.md` in TMJ-Core-Server.
+
 ## Roles
 
 Applicant, Deployed Worker, HR Staff, HR Manager/Admin and Agency Owner. Each role gets its own screens, and access is
