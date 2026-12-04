@@ -35,6 +35,7 @@ import { writeAuditLog } from '../../../shared/utils/audit'
 import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
 import { fetchGovernmentIdentifiers } from './government-identifiers'
 import { complianceFor, fetchEmployeeCompliance } from './employee-compliance'
+import { employeeSearchFilter } from './employee-search'
 
 /**
  * Sanitize a user-supplied search term for interpolation into a PostgREST
@@ -310,10 +311,7 @@ export class WorkerService {
 
     // Search: match name (profile), employee number, or department.
     if (search) {
-      const safeSearch = sanitizeOrFilterValue(search)
-      query = query.or(
-        `profiles.first_name.ilike.%${safeSearch}%,profiles.middle_name.ilike.%${safeSearch}%,profiles.last_name.ilike.%${safeSearch}%,employee_no.ilike.%${safeSearch}%,deployment.department.ilike.%${safeSearch}%,deployment.position.ilike.%${safeSearch}%`
-      )
+      query = query.or(await employeeSearchFilter(client, sanitizeOrFilterValue(search)))
     }
 
     if (status) {
@@ -522,9 +520,7 @@ export class WorkerService {
     )
 
     if (safeSearch) {
-      query = query.or(
-        `profiles.first_name.ilike.%${safeSearch}%,profiles.middle_name.ilike.%${safeSearch}%,profiles.last_name.ilike.%${safeSearch}%,employee_no.ilike.%${safeSearch}%,deployment.department.ilike.%${safeSearch}%,deployment.position.ilike.%${safeSearch}%`
-      )
+      query = query.or(await employeeSearchFilter(client, safeSearch))
     }
     if (status) query = query.eq('employment_status', status)
     if (company_id) query = query.eq('deployment.company_id', company_id)
@@ -884,11 +880,10 @@ export class WorkerService {
       .from('employees')
       .select(
         `id, profile_id, employee_no, employment_status, atm_account_no, vaccine, hired_at, created_at, updated_at, position_id, applicant_id,
-         profiles!profile_id!inner(first_name, middle_name, last_name),
-         personal_information(birth_date, birth_place, gender, civil_status, citizenship, religion, address, contact_number, father_name, mother_name, emergency_contact, emergency_contact_number),
+         profiles!profile_id!inner(first_name, middle_name, last_name,
+           personal_information(birth_date, birth_place, gender, civil_status, citizenship, religion, address, contact_number, father_name, mother_name, emergency_contact, emergency_contact_number)),
          deployment(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
-         employee_requirements(id, requirement_id, status, issue_date, expiration_date, remarks, verified_at, requirement:requirements!inner(name, validity_days, category:categories(type, name))),
-         applicant_stage_history(id, stage, started_at, completed_at, remarks, created_by)`
+         employee_requirements(id, requirement_id, status, issue_date, expiration_date, remarks, verified_at, requirement:requirements!inner(name, validity_days, category:categories(type, name)))`
       )
       .eq('id', employeeId)
       .single()
@@ -904,7 +899,10 @@ export class WorkerService {
     const govIdsResult = await fetchGovernmentIdentifiers(client, employeeId)
     if (govIdsResult.error) throw new Error(govIdsResult.error.message)
     const govIds = govIdsResult.data
-    const personalInfo = row.personal_information ? row.personal_information[0] : null
+    // personal_information hangs off the profile (profile_id), not the employee; PostgREST returns one row as an
+    // object for a unique foreign key and a list otherwise.
+    const embeddedInfo = row.profiles?.personal_information
+    const personalInfo = (Array.isArray(embeddedInfo) ? embeddedInfo[0] : embeddedInfo) ?? null
     const requirements = (row.employee_requirements || []).map((r: any) => ({
       id: r.id,
       requirement_id: r.requirement_id,
