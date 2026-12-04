@@ -43,6 +43,18 @@ test('worker-only routing and document actions stay explicit', () => {
   assert.match(source, /aria-busy="true"/)
 })
 
+test('the requirement View modal shows its details on a white surface with a visible border', () => {
+  const tile = styles.match(/\.worker-portal__detail-panel dl > div \{([^}]*)\}/)?.[1] ?? ''
+  assert.match(tile, /background: #ffffff;/)
+  assert.match(tile, /border: 1px solid var\(--worker-border\)/)
+  assert.doesNotMatch(tile, /#f9f9f9|#f5f5f5|#fafafa/)
+  // The modal is portalled outside .worker-portal, so the variable must be declared on the panel itself,
+  // otherwise the border silently computes to none.
+  assert.match(styles, /\.worker-portal__detail-panel \{ --worker-border: #e2e8f0;/)
+  // Label/value text keeps its dark ink on the white tile.
+  assert.match(styles, /\.worker-portal__detail-panel dt \{ color: #525252;/)
+})
+
 test('worker portal stays usable on narrow screens and reduced motion', () => {
   assert.match(styles, /@media \(max-width: 767px\)/)
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/)
