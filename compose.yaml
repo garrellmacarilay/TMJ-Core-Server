@@ -1,0 +1,56 @@
+# Local development: frontend (Vite, hot reload) + backend (tsx watch, hot reload).
+# The database stays on hosted Supabase and files on Backblaze B2, so no DB container.
+#
+#   docker compose up --build -d
+#   Frontend: http://localhost:5173   Backend: http://localhost:3000 (health: /healthz)
+#
+# Browser -> http://localhost:<port> (host ports). Container -> container uses the service
+# name (http://server:3000); the frontend proxies /api there, so the browser only talks to :5173.
+# Requires server/.env and client/.env (copy from each .env.example).
+
+name: tmj-core
+
+services:
+  server:
+    build:
+      context: ./server
+      target: dev
+    env_file: ./server/.env
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+    ports:
+      - "${SERVER_PORT:-3000}:3000"
+    volumes:
+      - ./server/src:/app/src
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks: [tmj]
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile.dev
+    environment:
+      VITE_PROXY_TARGET: http://server:3000
+      CHOKIDAR_USEPOLLING: "true"
+    env_file: ./client/.env
+    ports:
+      - "${CLIENT_PORT:-5173}:5173"
+    volumes:
+      - ./client:/app
+      - client_node_modules:/app/node_modules
+    depends_on:
+      server:
+        condition: service_healthy
+    networks: [tmj]
+
+volumes:
+  client_node_modules:
+
+networks:
+  tmj:
