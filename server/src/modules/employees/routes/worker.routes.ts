@@ -3,6 +3,8 @@ import { WorkerController } from '../controllers/worker.controller'
 import { HrController } from '../controllers/hr.controller'
 import { IdCardController } from '../controllers/id-card.controller'
 import { CoeController } from '../controllers/coe.controller'
+import { EmployeeImportController } from '../controllers/employee-import.controller'
+import { employeeImportUpload } from '../middleware/employee-import-upload'
 import { authenticate } from '../../../shared/middleware/auth.middleware'
 import { requirePermission } from '../../../shared/middleware/role.middleware'
 
@@ -11,6 +13,7 @@ const controller = new WorkerController()
 const hrController = new HrController()
 const idCardController = new IdCardController()
 const coeController = new CoeController()
+const employeeImportController = new EmployeeImportController()
 
 // All routes require authentication.
 workerRouter.use(authenticate)
@@ -36,6 +39,11 @@ workerRouter.get('/employees/reference', requirePermission('workers:manage'), hr
 // US-3.9: Master Lists (literal segments — must precede '/employees/:id').
 workerRouter.get('/employees/master/employees', requirePermission('catalog:manage'), hrController.employeeMasterList)
 workerRouter.get('/employees/master/companies', requirePermission('catalog:manage'), hrController.clientMasterList)
+// Excel import (HR Staff only, workers:import). Literal segments — must precede '/employees/:id'. The upload is
+// parsed only after the permission check.
+workerRouter.get('/employees/import/template', requirePermission('workers:import'), employeeImportController.template)
+workerRouter.post('/employees/import/preview', requirePermission('workers:import'), employeeImportUpload, employeeImportController.preview)
+workerRouter.post('/employees/import/commit', requirePermission('workers:import'), employeeImportUpload, employeeImportController.commit)
 workerRouter.get('/employees/:id', requirePermission('workers:manage'), hrController.get)
 workerRouter.post('/employees', requirePermission('workers:manage'), hrController.create)
 workerRouter.put('/employees/:id', requirePermission('workers:manage'), hrController.update)
