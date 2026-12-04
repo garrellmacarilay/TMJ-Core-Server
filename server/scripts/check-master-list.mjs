@@ -104,8 +104,17 @@ assert.equal(client.total_workers, 3)
 console.log('1d. client worker rollup OK (Ended excluded from active)')
 
 // --- 2. Live-shape validation against the real PostgREST API ---
+// Anonymous reads of profiles/employees were closed by RLS (TMJ-020/121), so this section needs a
+// signed-in HR user (TMJ_CHECK_EMAIL / TMJ_CHECK_PASSWORD, e.g. the seeded HR Manager demo account).
+// Credentials come from the environment, never from this file. Without them the section is skipped.
+const liveCreds = Boolean(process.env.TMJ_CHECK_EMAIL && process.env.TMJ_CHECK_PASSWORD)
+if (!liveCreds) {
+  console.log('2. LIVE SHAPE CHECKS SKIPPED: set TMJ_CHECK_EMAIL and TMJ_CHECK_PASSWORD (a seeded HR Manager demo account) to run them')
+} else {
 const { createClient } = await import('@supabase/supabase-js')
 const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
+const signedIn = await sb.auth.signInWithPassword({ email: process.env.TMJ_CHECK_EMAIL, password: process.env.TMJ_CHECK_PASSWORD })
+assert.equal(signedIn.error, null, 'live check sign-in failed: ' + (signedIn.error?.message ?? ''))
 
 // 2a. The two-phase search the service implements: profiles or() on own
 // columns, then employees or() folding the ids in via profile_id.in.(...).
@@ -122,7 +131,7 @@ console.log('2a. profiles search phase valid OK')
 // 2b. Employee master select + or(search) + status/company filters + sorts
 const q1 = await sb.from('employees').select(
   \`id, profile_id, employee_no, employment_status, hired_at, created_at,
-   profiles!inner(first_name, middle_name, last_name, status),
+   profiles!profile_id!inner(first_name, middle_name, last_name, status),
    deployment!left(company_id, position, department, contract_start, contract_end, status, created_at, company:client_companies(company_name))\`,
   { count: 'exact' }
 )
@@ -154,6 +163,7 @@ const q3 = await sb.from('client_companies').select(
   .range(0, 999)
 assert.equal(q3.error, null, 'client master query shape rejected: ' + (q3.error?.message ?? ''))
 console.log('2d. client master query shape valid OK')
+}
 
 // --- 3. Sort allow-list: unknown columns never reach order() ---
 const EMPLOYEE_SORT_KEYS = ['employee_no', 'full_name', 'company_name', 'employment_status', 'contract_end', 'created_at']
@@ -192,7 +202,7 @@ const sanitizeOrFilterValue = (v) => v.replace(/[,()\\\\]/g, '')
 assert.equal(sanitizeOrFilterValue('a,b(c)\\\\d'), 'abcd')
 console.log('4. CSV escaping + formula-injection guard OK')
 
-console.log('ALL MASTER LIST CHECKS PASSED')
+console.log(liveCreds ? 'ALL MASTER LIST CHECKS PASSED' : 'MASTER LIST CHECKS PASSED (live shape checks skipped)')
 `
 
 const srcDir = join(process.cwd(), 'src')
