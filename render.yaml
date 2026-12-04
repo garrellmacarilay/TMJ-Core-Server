@@ -1,0 +1,39 @@
+# Render Blueprint for the backend (Docker web service). Lives at the repo root of TMJ-Core-Server.
+# Secrets are never stored here: `sync: false` makes Render prompt for each value in the dashboard.
+services:
+  - type: web
+    name: tmj-core-server
+    runtime: docker
+    plan: free # Free tier sleeps after ~15 min idle (cold start ~30-60 s). Upgrade only with approval.
+    region: singapore
+    branch: main
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    dockerCommand: node dist/index.js
+    healthCheckPath: /healthz
+    # Deploy only after the GitHub Actions checks pass, and only when server/ changed.
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - server/**
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGINS # the Vercel production URL, e.g. https://tmj-core.vercel.app
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: B2_ENDPOINT
+        sync: false
+      - key: B2_REGION
+        sync: false
+      - key: B2_KEY_ID
+        sync: false
+      - key: B2_APPLICATION_KEY
+        sync: false
+      - key: B2_BUCKET
+        sync: false
