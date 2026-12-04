@@ -11,3 +11,8 @@ test('globals.css uses the Tailwind v4 entry so utility classes are generated', 
   // v3 directives are ignored by v4 and silently produce no utilities.
   assert.doesNotMatch(css, /^@tailwind (?:base|components|utilities);/m)
 })
+
+test('the dark: variant follows the app .dark class, not the operating system setting', () => {
+  // Without this, an OS in dark mode turns every `dark:` utility on (dark modals under a light app theme).
+  assert.match(css, /@custom-variant dark \(&:where\(\.dark, \.dark \*\)\);/)
+})

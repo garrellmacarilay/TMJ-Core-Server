@@ -2,6 +2,11 @@
    are not processed by v4, which left every utility class undefined. */
 @import "tailwindcss";
 
+/* `dark:` follows the app's own theme (ThemeContext sets `.dark` on <html>), not the operating system's
+   prefers-color-scheme. The app screens are designed light; without this a user whose OS is in dark mode
+   got dark dialogs (e.g. Add Client Factory) with light-designed fields. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-primary-50: rgb(var(--color-primary-50));
   --color-primary-100: rgb(var(--color-primary-100));
