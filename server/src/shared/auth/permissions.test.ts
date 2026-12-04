@@ -16,6 +16,14 @@ test('migrations seed exactly the permission keys in permissions.ts', () => {
   assert.deepEqual(seeded, [...TMJ_PERMISSIONS].sort())
 })
 
+test('current_user_has_permission requires an Active profile (latest definition)', () => {
+  const files = (require('node:fs') as typeof import('node:fs')).readdirSync(dir).filter((f) => /^\d+_.*\.sql$/.test(f)).sort()
+  const bodies = files
+    .map((f) => readFileSync(join(dir, f), 'utf8'))
+    .filter((s) => /create or replace function public\.current_user_has_permission/i.test(s))
+  assert.match(bodies[bodies.length - 1], /p\.status = 'Active'::public\.profile_status/)
+})
+
 test('migrations seed exactly the role/permission pairs in ROLE_PERMISSIONS', () => {
   const seeded = [...sql.matchAll(/\('([A-Za-z ]+)','([a-z]+:[a-z]+)'\)/g)].map((m) => `${m[1]}|${m[2]}`).sort()
   const expected = TMJ_ROLES.flatMap((role) => ROLE_PERMISSIONS[role].map((p) => `${role}|${p}`)).sort()
