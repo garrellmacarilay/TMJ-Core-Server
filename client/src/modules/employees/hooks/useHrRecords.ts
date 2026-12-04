@@ -280,7 +280,7 @@ export function useUpdateHrRecord() {
 }
 
 /** Refresh every view an archive/restore/extension can change. */
-function invalidateWorkerViews(queryClient: ReturnType<typeof useQueryClient>) {
+export function invalidateWorkerViews(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: HR_RECORDS_QUERY_KEY })
   queryClient.invalidateQueries({ queryKey: HR_RECORD_QUERY_KEY })
   // US-4.5: these change headcount, churn, and the renewal list.
