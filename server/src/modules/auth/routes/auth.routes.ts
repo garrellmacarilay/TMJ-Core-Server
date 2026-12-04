@@ -1,10 +1,13 @@
 import { Router } from 'express'
 import { AuthController } from '../controllers/auth.controller'
+import { AvatarController } from '../controllers/avatar.controller'
+import { avatarUpload } from '../middleware/avatar-upload'
 import { authenticate } from '../../../shared/middleware/auth.middleware'
 import { requirePermission } from '../../../shared/middleware/role.middleware'
 
 export const authRouter = Router()
 const authController = new AuthController()
+const avatarController = new AvatarController()
 
 // Supabase Status check
 authRouter.get('/supabase-status', authController.getStatus)
@@ -14,6 +17,10 @@ authRouter.use(authenticate)
 
 authRouter.get('/auth/me', authController.getCurrentUser)
 authRouter.patch('/auth/me', requirePermission('account:self'), authController.updateCurrentUser)
+// Own profile photo only: the id comes from the verified session, never from the request.
+authRouter.get('/auth/me/avatar', requirePermission('account:self'), avatarController.get)
+authRouter.put('/auth/me/avatar', requirePermission('account:self'), avatarUpload, avatarController.put)
+authRouter.delete('/auth/me/avatar', requirePermission('account:self'), avatarController.remove)
 authRouter.get('/password-change-required', authController.checkPasswordChange)
 authRouter.post('/change-password', authController.changePassword)
 

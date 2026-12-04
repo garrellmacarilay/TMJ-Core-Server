@@ -1,5 +1,6 @@
 import { supabase } from '../../../config/supabase'
 import { z } from 'zod'
+import { avatarService } from './avatar.service'
 
 /** US-4.6 AC1: account creation input. Password strength is enforced here
  *  (the PRD requires password-strength validation at signup) and email is
@@ -303,6 +304,10 @@ export class AuthService {
    */
   async deleteUser(userId: string): Promise<void> {
     const sb = serviceRoleClient()
+
+    // RA 10173: deleting the account must not leave the person's photo behind in storage. Best effort and
+    // logged: a storage hiccup must not stop an authorised account deletion.
+    await avatarService.purge(userId).catch((err) => console.error('[auth] could not delete the profile photo while deleting the account:', err?.message))
 
     const { error } = await sb.auth.admin.deleteUser(userId)
     if (error) {
