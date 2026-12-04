@@ -2,16 +2,10 @@ import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useHrRecords, useRestoreHrRecord } from '@/modules/employees/hooks/useHrRecords'
 import AlertBanner from '@/shared/components/AlertBanner'
-import ProfileMenu from '@/shared/components/ProfileMenu'
+import AppSidebar from '@/shared/components/AppSidebar'
 import './ArchivedWorkers.css'
 
 const assets = '/images/archived-workers-4041'
-const navigation = [
-  ['Dashboard', `${assets}/dashboard.svg`],
-  ['Deployment Records', `${assets}/deployment.svg`],
-  ['User Accounts', `${assets}/accounts.svg`],
-  ['Reports', `${assets}/reports.svg`],
-] as const
 const archivedDateFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
@@ -25,7 +19,6 @@ interface ArchivedWorkersProps {
 }
 
 export default function ArchivedWorkers({ user, onLogout, onNavigate }: ArchivedWorkersProps) {
-  const [collapsed, setCollapsed] = useState(false)
   const [restoreNotice, setRestoreNotice] = useState<{ variant: 'success' | 'error'; message: string } | null>(null)
   const { data, isLoading, isError, refetch } = useHrRecords({ archived: true, limit: 1000 })
   const restore = useRestoreHrRecord()
@@ -38,53 +31,10 @@ export default function ArchivedWorkers({ user, onLogout, onNavigate }: Archived
       onError: (error) => setRestoreNotice({ variant: 'error', message: error.message }),
     })
   }
-  const displayName = user.user_metadata?.full_name || 'Carlo Ramirez'
 
   return (
     <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-black">
-      <aside
-        style={collapsed ? { width: 80 } : undefined}
-        className="archived-workers-sidebar relative flex shrink-0 flex-col gap-2 border-r border-[#e2e8f0] bg-white px-4 py-6 transition-[width] duration-200"
-      >
-        <div className="flex h-12 w-full items-center gap-2.5 overflow-hidden pb-3 pl-3">
-          <img src={`${assets}/logo.png`} alt="TMJ Manpower" className="h-9 w-9 shrink-0 object-contain" />
-          {!collapsed && <span className="archived-workers-sidebar-label whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
-        </div>
-
-        <nav className="flex flex-col gap-1" aria-label="HR Manager navigation">
-          {navigation.map(([label, icon]) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => onNavigate(label)}
-              aria-current={label === 'Deployment Records' ? 'page' : undefined}
-              className="flex h-11 w-full items-center gap-3 overflow-hidden rounded-lg p-3 text-left text-black hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
-            >
-              <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
-              {!collapsed && <span className="archived-workers-sidebar-label whitespace-nowrap text-sm font-normal">{label}</span>}
-            </button>
-          ))}
-        </nav>
-
-        <div className="flex-1" />
-        <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="flex h-[52px] w-full items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]">
-          <img src={`${assets}/profile.png`} alt="" className="h-8 w-8 shrink-0 object-contain" />
-          {!collapsed && (
-            <span className="archived-workers-profile-label flex-col whitespace-nowrap">
-              <strong className="text-[13px] font-medium">{displayName}</strong>
-              <span className="text-[11px] text-[#525252]">HR Manager</span>
-            </span>
-          )}
-        </ProfileMenu>
-        <button
-          type="button"
-          onClick={() => setCollapsed((current) => !current)}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="archived-workers-collapse absolute right-[-22px] top-8 h-11 w-11 items-center justify-center rounded-[22px] border-[1.5px] border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
-        >
-          <img src={`${assets}/collapse.svg`} alt="" className={`h-3.5 w-3.5 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
-        </button>
-      </aside>
+      <AppSidebar role="HR Manager" activePage="Deployment Records" user={user} onLogout={onLogout} onNavigate={onNavigate} />
 
       <main className="archived-workers-main min-w-0 flex-1 overflow-x-hidden pb-8">
         <div className="mx-auto max-w-[1200px]">

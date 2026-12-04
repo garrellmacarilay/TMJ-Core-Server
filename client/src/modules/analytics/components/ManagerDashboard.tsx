@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import { useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
-import ProfileMenu from '@/shared/components/ProfileMenu'
+import AppSidebar from '@/shared/components/AppSidebar'
 import OwnerNotificationsModal from './OwnerNotificationsModal'
 import './ManagerDashboard.css'
 
@@ -14,13 +14,6 @@ const historyDateFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
 })
 
-const navigation = [
-  ['Dashboard', 'dashboard.svg'],
-  ['Deployment Records', 'application-review.svg'],
-  ['User Accounts', 'accounts.svg'],
-  ['Reports', 'reports.svg'],
-] as const
-
 interface ManagerDashboardProps {
   onLogout: () => void
   onNavigate: (page: string) => void
@@ -29,7 +22,6 @@ interface ManagerDashboardProps {
 
 /** HR Manager/Admin analytics presentation reconstructed from Figma 10:4829. */
 export default function ManagerDashboard({ onLogout, onNavigate, user }: ManagerDashboardProps) {
-  const [collapsed, setCollapsed] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const notificationsTrigger = useRef<HTMLButtonElement>(null)
   const { data: analytics, isError, isLoading } = useAnalyticsDashboard()
@@ -63,51 +55,7 @@ export default function ManagerDashboard({ onLogout, onNavigate, user }: Manager
 
   return (
     <div className="manager-dashboard">
-      <aside className={`manager-dashboard__sidebar ${collapsed ? 'is-collapsed' : ''}`}>
-        <div className="manager-dashboard__brand">
-          <img src={`${assetRoot}/logo.png`} alt="TMJ Manpower" />
-          {!collapsed && <span>TMJ Manpower</span>}
-        </div>
-
-        <nav className="manager-dashboard__nav" aria-label="Admin navigation">
-          {navigation.map(([label, icon]) => {
-            const active = label === 'Dashboard'
-            return (
-              <button
-                key={label}
-                type="button"
-                onClick={() => {
-                  if (!active) onNavigate(label)
-                }}
-                aria-current={active ? 'page' : undefined}
-                className={`manager-dashboard__nav-button ${active ? 'is-active' : ''}`}
-              >
-                <img src={`${assetRoot}/${icon}`} alt="" className={icon === 'application-review.svg' ? 'is-application-icon' : ''} />
-                {!collapsed && <span>{label}</span>}
-              </button>
-            )
-          })}
-        </nav>
-
-        <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} className="manager-dashboard__profile">
-          <img src={`${assetRoot}/profile.png`} alt="" />
-          {!collapsed && (
-            <span>
-              <strong>{displayName}</strong>
-              <small>HR Manager</small>
-            </span>
-          )}
-        </ProfileMenu>
-
-        <button
-          type="button"
-          onClick={() => setCollapsed((value) => !value)}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="manager-dashboard__collapse"
-        >
-          <img src={`${assetRoot}/collapse.svg`} alt="" className={collapsed ? 'is-collapsed' : ''} />
-        </button>
-      </aside>
+      <AppSidebar role="HR Manager" activePage="Dashboard" user={user} onLogout={onLogout} onNavigate={onNavigate} />
 
       <main className="manager-dashboard__main">
         <div className="manager-dashboard__content">

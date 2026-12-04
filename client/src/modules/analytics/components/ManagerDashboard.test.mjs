@@ -5,14 +5,19 @@ import test from 'node:test'
 const source = readFileSync(new URL('./ManagerDashboard.tsx', import.meta.url), 'utf8')
 const styles = readFileSync(new URL('./ManagerDashboard.css', import.meta.url), 'utf8')
 const app = readFileSync(new URL('../../../app/App.tsx', import.meta.url), 'utf8')
+const navigation = readFileSync(new URL('../../../shared/navigation/navigation.ts', import.meta.url), 'utf8')
+const sidebar = readFileSync(new URL('../../../shared/components/AppSidebar.tsx', import.meta.url), 'utf8')
 
 test('manager dashboard matches the approved Admin navigation boundary', () => {
+  // The Manager's items come from the shared role navigation, rendered by the shared sidebar.
+  const managerItems = navigation.match(/'HR Manager': \[([\s\S]*?)\],/)?.[1] ?? ''
   for (const label of ['Dashboard', 'Deployment Records', 'User Accounts', 'Reports']) {
-    assert.match(source, new RegExp(`\\['${label}'`))
+    assert.match(managerItems, new RegExp(`label: '${label}'`))
   }
-  assert.doesNotMatch(source, /\['Application Review'/)
-  assert.doesNotMatch(source, /\['Master Lists'/)
-  assert.match(source, /aria-label="Admin navigation"/)
+  assert.doesNotMatch(managerItems, /Application Review|Master Lists/)
+  assert.match(source, /<AppSidebar role="HR Manager" activePage="Dashboard"/)
+  assert.match(navigation, /'HR Manager': 'Admin navigation'/)
+  assert.match(sidebar, /aria-label=\{ROLE_NAV_ARIA_LABEL\[role\]\}/)
 })
 
 test('manager dashboard uses live authorized analytics without fabricating retention', () => {
@@ -27,11 +32,12 @@ test('manager dashboard uses live authorized analytics without fabricating reten
 })
 
 test('manager dashboard uses local Figma assets and responsive dimensions', () => {
-  for (const asset of ['logo.png', 'profile.png', 'dashboard.svg', 'accounts.svg', 'reports.svg', 'collapse.svg', 'bell.svg', 'worker.svg', 'factory.svg', 'alert.svg']) {
+  for (const asset of ['bell.svg', 'worker.svg', 'factory.svg', 'alert.svg']) {
     assert.match(source, new RegExp(asset.replace('.', '\\.')))
   }
   assert.doesNotMatch(source, /figma\.com\/api\/mcp\/asset/)
-  assert.match(styles, /\.manager-dashboard__sidebar[^}]*width: 240px/s)
+  assert.match(sidebar, /w-\[240px\]/)
+  assert.doesNotMatch(styles, /manager-dashboard__sidebar/)
   assert.match(styles, /\.manager-dashboard__content[^}]*max-width: 1104px/s)
   assert.match(styles, /grid-template-columns: minmax\(0, 1fr\) 360px/)
   assert.match(styles, /@media \(max-width: 767px\)/)
