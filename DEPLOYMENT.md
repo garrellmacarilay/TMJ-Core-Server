@@ -122,4 +122,4 @@ Rolling a code deploy back never touches the schema; write migrations so the pre
 | Render health check fails | The app must listen on Render's `PORT`; it does by default, so check logs for a crash. |
 | Compose: client stuck "waiting" | `docker compose ps`; the server must be healthy. `docker compose logs server`. |
 | Compose: no hot reload on Windows | Both services poll for changes (Vite via `CHOKIDAR_USEPOLLING`, backend via nodemon `--legacy-watch`); make sure the repo is on a Docker-shared drive. |
-| Compose: `failed to execute bake: read |0: file already closed` | Docker Desktop 4.43 / Compose bug. Run `COMPOSE_BAKE=false docker compose up --build -d` (PowerShell: `$env:COMPOSE_BAKE = 'false'` first), or update Docker Desktop. |
+| Compose: `failed to execute bake: read \|0: file already closed` | Docker Desktop 4.43 / Compose bug. Run `COMPOSE_BAKE=false docker compose up --build -d` (PowerShell: `$env:COMPOSE_BAKE = 'false'` first), or update Docker Desktop. |
