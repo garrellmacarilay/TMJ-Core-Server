@@ -15,7 +15,6 @@ import type {
   Position,
   ReferenceRequirement,
   HrRequirementStatus,
-  HrRequirementSummary,
   HrEmployeeMasterRow,
   HrEmployeeSortColumn,
   HrClientMasterRow,
@@ -35,6 +34,7 @@ import type {
 import { writeAuditLog } from '../../../shared/utils/audit'
 import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
 import { fetchGovernmentIdentifiers } from './government-identifiers'
+import { complianceFor, fetchEmployeeCompliance } from './employee-compliance'
 
 /**
  * Sanitize a user-supplied search term for interpolation into a PostgREST
@@ -47,84 +47,6 @@ import { fetchGovernmentIdentifiers } from './government-identifiers'
  */
 export function sanitizeOrFilterValue(value: string): string {
   return value.replace(/[,()\\]/g, '')
-}
-
-/**
- * US-4.2: derive a requirement checklist summary from the raw
- * `employee_requirements` rows joined into a list query.
- *
- * Every bucket is computed on read from `status` + `expiration_date`:
- *  - submitted  — status = 'Submitted' (document received, not yet verified)
- *  - verified  — status = 'Verified'
- *  - expired   — status = 'Expired' (past its expiration_date)
- *  - expiring_soon — not yet Expired, but expiration_date falls within the
- *    30-day lapse window. This is the "upcoming lapse" signal AC2 asks for.
- *  - missing    — the remainder: no document on file at all
- * (`Pending` with no issue_date, or any non-Submitted/Verified row).
- *
- * No stored compliance column is touched — Gar decided on 2026-12-04 that
- * `compliance_status` is computed on read (rules/AGENTS.md), so the badge stays a read-time
- * derivation, consistent with US-2.1 and US-3.9.
- */
-export function summarizeRequirements(reqs: any[]): HrRequirementSummary {
-  let submitted = 0
-  let verified = 0
-  let expired = 0
-  let expiring_soon = 0
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const lapseWindowEnd = new Date(today)
-  lapseWindowEnd.setDate(lapseWindowEnd.getDate() + 30)
-
-  for (const r of reqs || []) {
-    const status = r.status
-    if (status === 'Verified') verified++
-    else if (status === 'Submitted') submitted++
-    else if (status === 'Expired') expired++
-    else if (status === 'Pending' || status === 'Rejected') {
-      // No verified document on file — count as missing unless it has already
-      // lapsed (Expired is counted above).
-    }
-
-    // Upcoming lapse: the document has an expiration_date in the 30-day
-    // window and is not already Expired. A document that has already lapsed
-    // is counted in `expired`, not here.
-    if (status !== 'Expired' && r.expiration_date) {
-      const expDate = new Date(r.expiration_date)
-      if (!Number.isNaN(expDate.getTime())) {
-        if (expDate < today) {
-          // Past its date but not yet marked Expired — treat as lapsed for
-          // alerting purposes (the row will still show Failed).
-          expired++
-        } else if (expDate <= lapseWindowEnd) {
-          expiring_soon++
-        }
-      }
-    }
-  }
-
-  const total = reqs?.length || 0
-  const missing = Math.max(0, total - verified - submitted - expired)
-  return { total, verified, submitted, missing, expired, expiring_soon }
-}
-
-/**
- * US-4.2: derive the per-worker compliance badge from a requirement summary.
- *
- *  Failed    — at least one document has already lapsed (Expired)
- *  At Risk   — no lapsed documents, but at least one expires within the
- *              30-day window
- *  Pending   — documents are on file but incomplete (missing or submitted
- *              but not verified)
- *  Compliant — every requirement is Verified
- *
- * This is a read-time value, not a stored column — see `summarizeRequirements`.
- */
-export function deriveComplianceBadge(summary: HrRequirementSummary): ComplianceBadge {
-  if (summary.expired > 0) return 'Failed'
-  if (summary.expiring_soon > 0) return 'At Risk'
-  if (summary.missing > 0 || summary.submitted > 0) return 'Pending'
-  return 'Compliant'
 }
 
 function httpError(status: number, message: string) {
@@ -355,9 +277,9 @@ export class WorkerService {
     search?: string
     status?: string
     company_id?: string
-    /** US-4.3: filter by the derived compliance badge. The badge is computed
-     *  on read (see `deriveComplianceBadge`) — there is no stored column to
-     *  query — so this filter is applied in JS over the fetched rows. */
+    /** US-4.3: filter by the derived compliance badge. The badge comes from the
+     *  `employee_compliance` view (TMJ-060), read for the fetched rows, so this
+     *  filter is applied in JS over the fetched page. */
     compliance?: ComplianceBadge
     /** true: only archived workers; otherwise archived workers are excluded. */
     archived?: boolean
@@ -377,8 +299,7 @@ export class WorkerService {
       `id, profile_id, employee_no, employment_status, atm_account_no, hired_at, created_at, updated_at, position_id, applicant_id, archived_at, archive_reason,
        archiver:profiles!archived_by(first_name, last_name),
        profiles!profile_id!inner(first_name, middle_name, last_name, status),
-       deployment!left(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
-       employee_requirements(id, status, issue_date, expiration_date)`,
+       deployment!left(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at)`,
       { count: 'exact' }
     )
 
@@ -415,14 +336,17 @@ export class WorkerService {
       throw new Error(error.message)
     }
 
+    // Requirement counts + badge for exactly the fetched employees, from the
+    // database view (one copy of the rules, shared with analytics).
+    const complianceByEmployee = await fetchEmployeeCompliance(client, (data || []).map((row: any) => row.id))
+
     const formatted = (data || []).map((row: any) => {
       const profile = row.profiles
       // Latest deployment by created_at (ties fall back to the later contract
       // start) — the embed arrives pre-sorted by the query's order clause.
       const deployments: any[] = row.deployment || []
       const deployment = deployments[0]
-      const reqs = row.employee_requirements || []
-      const summary = summarizeRequirements(reqs)
+      const { requirements, compliance } = complianceFor(complianceByEmployee, row.id)
       return {
         id: row.id,
         employee_id: row.id,
@@ -450,13 +374,13 @@ export class WorkerService {
         archived_at: row.archived_at ?? null,
         archive_reason: row.archive_reason ?? null,
         archived_by_name: row.archiver ? `${row.archiver.first_name} ${row.archiver.last_name}`.trim() : null,
-        requirements: summary,
-        compliance: deriveComplianceBadge(summary),
+        requirements,
+        compliance,
       } as HrDeploymentRecordWithRequirements
     })
 
-    // US-4.3: the compliance filter is applied AFTER the badge is derived
-    // (there is no stored column to push into the PostgREST query). When the
+    // US-4.3: the compliance filter is applied AFTER the badge is read from the
+    // view (employees cannot embed the view, so it is a second read). When the
     // filter is active the reported count is the filtered count; when it is
     // not, the PostgREST `count` (the true total for the SQL filters) is
     // preserved so the UI's "X of Y" stays accurate.
@@ -473,7 +397,7 @@ export class WorkerService {
    * badges into an enterprise rollup: compliant / pending / at-risk / failed
    * counts, totals for every requirement bucket, and an urgent-alerts count
    * (documents already expired, plus those expiring within the 30-day lapse
-   * window). The badge is derived on read — see `deriveComplianceBadge`.
+   * window). The badge comes from the `employee_compliance` view.
    */
   async getComplianceOverview(params: {
     accessToken: string
@@ -693,8 +617,7 @@ export class WorkerService {
       .select(
         `id, employee_no, created_at, archived_at,
          profiles!profile_id!inner(status, first_name, middle_name, last_name),
-         deployment(id, department, company_id, company:client_companies(company_name), contract_end, status, created_at),
-         employee_requirements(status, expiration_date)`
+         deployment(id, department, company_id, company:client_companies(company_name), contract_end, status, created_at)`
       )
       .order('created_at', { ascending: false })
       .order('created_at', { foreignTable: 'deployment', ascending: false })
@@ -761,6 +684,11 @@ export class WorkerService {
         : null,
     }))
 
+    // Per-employee compliance for the whole roster, from the same database view
+    // the worker list uses, so the urgent-alerts tile and the compliance
+    // overview tile cannot disagree.
+    const complianceByEmployee = await fetchEmployeeCompliance(client)
+
     // ---- Roster aggregation (all derived in JS — PostgREST has no embed
     //      aggregates on this api version, same as the US-3.9 rollups) -------
     const today = new Date()
@@ -813,12 +741,11 @@ export class WorkerService {
       }
 
       // Urgent alerts (worker-level, consistent with US-4.2's overview:
-      // `expired > 0 || expiring_soon > 0`). Reusing summarizeRequirements
-      // keeps this counter and the compliance-overview counter from drifting
-      // apart — they must agree or the two dashboard tiles contradict each
-      // other.
-      const summary = summarizeRequirements(row.employee_requirements || [])
-      if (summary.expired > 0 || summary.expiring_soon > 0) urgent_alerts++
+      // `expired > 0 || expiring_soon > 0`). Reading the same view keeps this
+      // counter and the compliance-overview counter from drifting apart — they
+      // must agree or the two dashboard tiles contradict each other.
+      const { requirements } = complianceFor(complianceByEmployee, row.id)
+      if (requirements.expired > 0 || requirements.expiring_soon > 0) urgent_alerts++
 
       const firstActivity = deployments.length
         ? Math.min(...deployments.map((d: any) => new Date(d.created_at).getTime()))
