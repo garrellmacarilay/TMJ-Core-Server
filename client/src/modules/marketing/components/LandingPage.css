@@ -16,7 +16,7 @@
 .landing-container { width: min(var(--width-content), calc(100% - 48px)); margin-inline: auto; }
 .landing-skip { position: absolute; top: 8px; left: 8px; z-index: 10; padding: 12px; background: white; transform: translateY(-150%); }
 .landing-skip:focus { transform: none; }
-.landing-header { display: flex; align-items: center; gap: 20px; min-height: 60px; }
+.landing-header { display: flex; align-items: center; gap: 20px; min-height: 60px; padding-top: 24px; }
 .landing-brand { display: flex; align-items: center; gap: 20px; color: var(--landing-muted) !important; margin-right: auto; white-space: nowrap; }
 .landing-header nav { display: flex; gap: 40px; color: var(--landing-muted); }
 .landing-actions { display: flex; gap: 18px; }
