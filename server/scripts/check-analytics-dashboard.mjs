@@ -6,9 +6,9 @@
 // Covers:
 //  1. AC1 — Metrics: Total Active Headcount, Active Factories, Urgent Alerts
 //     counter, all derived on read from the roster (no stored analytics
-//     column, no trigger — the `compliance_status` trigger design stays an
-//     open issue; urgent alerts reuse summarizeRequirements so this counter
-//     and US-4.2's overview counter cannot drift apart).
+//     column, no trigger — compliance_status is computed in the database on
+//     read, TMJ-060; urgent alerts read the same employee_compliance view as
+//     US-4.2's overview so the two counters cannot drift apart).
 //  2. AC2 — Charts: department/client drill-down (distinct worker counts per
 //     bucket) + churn/retention trend (contracts ended vs active headcount,
 //     last 3 calendar months, buckets bounded on BOTH sides so old Ended
@@ -19,11 +19,12 @@
 //     CRUD actions (Create/Update/Delete) with the actor's name via the
 //     profiles embed; a failing logs query throws (not silent-empty).
 //  5. RBAC + wiring: route registered BEFORE '/employees/:id' behind
-//     requireRole(hrRoles); the client hook invalidates analytics on every
+//     requirePermission('analytics:view'); the client hook invalidates analytics on every
 //     HR mutation so derived metrics stay current.
-//  6. LIVE API: the roster embed (deployment + company join + requirements)
-//     and the logs CRUD filter parse against the live PostgREST API; anon
-//     reads stay RLS-rejected (zero rows).
+//  6. LIVE API (needs TMJ_CHECK_EMAIL / TMJ_CHECK_PASSWORD, a seeded HR Manager):
+//     the roster embed (deployment + company join), the employee_compliance
+//     view and the logs CRUD filter parse against the live PostgREST API; anon
+//     reads stay refused.
 
 import { execSync } from 'node:child_process'
 import { writeFileSync, unlinkSync, readFileSync } from 'node:fs'
@@ -48,11 +49,14 @@ assert.ok(analyticsBlock.includes("status === 'Active'"), 'active headcount does
 assert.ok(analyticsBlock.includes('total_active_factories'), 'Active Factories metric missing')
 assert.ok(analyticsBlock.includes("status !== 'Ended'"), 'active factories do not derive from non-Ended deployments')
 assert.ok(analyticsBlock.includes('urgent_alerts'), 'Urgent Alerts counter missing')
-// Urgent alerts reuse the US-4.2 summary so the two dashboard counters agree.
+// Urgent alerts read the same employee_compliance view as the US-4.2 overview so the two dashboard
+// counters agree, and the rules are not re-implemented in the server (TMJ-060).
 assert.ok(
-  analyticsBlock.includes('summarizeRequirements') && /expired > 0 \|\| summary\.expiring_soon > 0/.test(analyticsBlock),
-  'urgent_alerts does not reuse summarizeRequirements — it would drift from the US-4.2 overview counter'
+  analyticsBlock.includes('fetchEmployeeCompliance') && /requirements\.expired > 0 \|\| requirements\.expiring_soon > 0/.test(analyticsBlock),
+  'urgent_alerts does not read the employee_compliance view — it would drift from the US-4.2 overview counter'
 )
+assert.ok(!analyticsBlock.includes('summarizeRequirements'), 'analytics re-implements the compliance rules in the server instead of reading the view')
+assert.ok(!analyticsBlock.includes('employee_requirements('), 'analytics roster still embeds raw requirement rows instead of reading the view')
 // Read-derived discipline: no writes, no stored analytics state.
 assert.ok(!analyticsBlock.includes('.insert('), 'the analytics endpoint writes rows — metrics must stay derived on read')
 assert.ok(!analyticsBlock.includes('.update('), 'the analytics endpoint mutates rows — metrics must stay derived on read')
@@ -98,47 +102,70 @@ const analyticsRouteLineIdx = workerRoutes.split('\n').findIndex((l) => l.includ
 const detailRouteLineIdx = workerRoutes.split('\n').findIndex((l) => l.includes("workerRouter.get('/employees/:id'"))
 assert.ok(analyticsRouteLineIdx !== -1 && detailRouteLineIdx !== -1 && analyticsRouteLineIdx < detailRouteLineIdx, 'analytics route registered after /employees/:id — it would 404')
 const analyticsRouteLine = workerRoutes.split('\n').find((l) => l.includes('/employees/analytics')) ?? ''
-assert.ok(analyticsRouteLine.includes('requireRole(hrRoles)'), 'analytics route is not behind requireRole(hrRoles)')
+assert.ok(analyticsRouteLine.includes("requirePermission('analytics:view')"), "analytics route is not behind requirePermission('analytics:view')")
 // Client: hook exists and every HR mutation invalidates the analytics key.
 assert.ok(useHrRecords.includes('HR_ANALYTICS_QUERY_KEY'), 'analytics query key constant missing')
-for (const hook of ['useCreateHrRecord', 'useUpdateHrRecord', 'useArchiveHrRecord', 'useUpdateHrRequirement']) {
+// Archive/restore invalidate through the shared invalidateWorkerViews helper, so a hook counts if it
+// references the key directly OR calls that helper — and the helper itself must invalidate analytics.
+const sharedInvalidator = useHrRecords.split('function invalidateWorkerViews')[1]?.split('\n}\n')[0] ?? ''
+assert.ok(sharedInvalidator.includes('HR_ANALYTICS_QUERY_KEY'), 'invalidateWorkerViews does not invalidate the analytics dashboard')
+for (const hook of ['useCreateHrRecord', 'useUpdateHrRecord', 'useArchiveHrRecord', 'useRestoreHrRecord', 'useUpdateHrRequirement']) {
   const hookBody = useHrRecords.split(`export function ${hook}`)[1]?.split('export function')[0] ?? ''
-  assert.ok(hookBody.includes('HR_ANALYTICS_QUERY_KEY'), `${hook} does not invalidate the analytics dashboard`)
+  assert.ok(
+    hookBody.includes('HR_ANALYTICS_QUERY_KEY') || hookBody.includes('invalidateWorkerViews('),
+    `${hook} does not invalidate the analytics dashboard`
+  )
 }
 assert.ok(hrApi.includes('fetchAnalyticsDashboard') && hrApi.includes('/employees/analytics'), 'client API function for the analytics endpoint missing')
 console.log('5. analytics route HR-guarded (before /employees/:id); mutations invalidate the dashboard OK')
 
 // --- 6. LIVE API validation ---------------------------------------------------------
+// Anonymous reads are closed by RLS, so the positive probes need a signed-in HR Manager
+// (TMJ_CHECK_EMAIL / TMJ_CHECK_PASSWORD, e.g. the seeded demo account); the anonymous client stays for
+// the "must be refused" probes. Credentials come from the environment, never from this file.
+if (!process.env.TMJ_CHECK_EMAIL || !process.env.TMJ_CHECK_PASSWORD) {
+  console.log('LIVE CHECKS SKIPPED: set TMJ_CHECK_EMAIL and TMJ_CHECK_PASSWORD (a seeded HR Manager demo account) to run them')
+  console.log('check-analytics-dashboard: STATIC CHECKS PASSED (live checks skipped)')
+  process.exit(0)
+}
 const prog = `
 import assert from 'node:assert'
 const { createClient } = await import('@supabase/supabase-js')
+const anon = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
 const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
+const signedIn = await sb.auth.signInWithPassword({ email: process.env.TMJ_CHECK_EMAIL, password: process.env.TMJ_CHECK_PASSWORD })
+assert.equal(signedIn.error, null, 'live check sign-in failed: ' + (signedIn.error?.message ?? ''))
 
 // 6a. The roster embed the analytics query uses (profiles + deployment +
-//     company join + requirement rows) must parse against the live API.
+//     company join) must parse against the live API.
 const shapeProbe = await sb.from('employees').select(
-  'id, employee_no, created_at, ' +
-  'profiles!inner(status, first_name, middle_name, last_name), ' +
-  'deployment(id, department, company_id, company:client_companies(company_name), contract_end, status, created_at), ' +
-  'employee_requirements(status, expiration_date)'
+  'id, employee_no, created_at, archived_at, ' +
+  'profiles!profile_id!inner(status, first_name, middle_name, last_name), ' +
+  'deployment(id, department, company_id, company:client_companies(company_name), contract_end, status, created_at)'
 ).limit(1)
 assert.equal(shapeProbe.error, null, 'analytics roster embed rejected: ' + (shapeProbe.error?.message ?? ''))
 console.log('6a. analytics roster embed valid OK')
+
+// 6a2. The compliance view the urgent-alerts counter reads (TMJ-060) parses and covers the roster.
+const viewProbe = await sb.from('employee_compliance').select('employee_id, total, verified, submitted, missing, expired, expiring_soon, compliance_status').range(0, 4999)
+assert.equal(viewProbe.error, null, 'employee_compliance view rejected: ' + (viewProbe.error?.message ?? ''))
+const rosterCount = await sb.from('employees').select('id', { count: 'exact', head: true })
+assert.equal(viewProbe.data.length, rosterCount.count, 'employee_compliance does not cover every readable employee')
+console.log('6a2. employee_compliance view valid and covers the roster OK')
 
 // 6b. The logs CRUD filter parses (in() over the audit_action enum).
 const logsProbe = await sb.from('logs').select('id, profile_id, module, action, old_values, new_values, ip_address, created_at').in('action', ['Create', 'Update', 'Delete']).limit(1)
 assert.equal(logsProbe.error, null, 'logs CRUD filter rejected: ' + (logsProbe.error?.message ?? ''))
 console.log('6b. logs CRUD filter (in over audit_action) valid OK')
 
-// 6c. Anon reads expose nothing — analytics can only be reached with an
-//     HR-role Bearer token (RLS filters SELECT rows to an empty set).
-const anonEmployees = await sb.from('employees').select('id')
-assert.equal(anonEmployees.error, null, 'employees anon probe errored unexpectedly: ' + (anonEmployees.error?.message ?? ''))
-assert.equal(anonEmployees.data?.length ?? -1, 0, 'anon token can read employees rows — RLS exposure')
-const anonLogs = await sb.from('logs').select('id')
-assert.equal(anonLogs.error, null, 'logs anon probe errored unexpectedly: ' + (anonLogs.error?.message ?? ''))
-assert.equal(anonLogs.data?.length ?? -1, 0, 'anon token can read logs rows — RLS exposure')
-console.log('6c. anon analytics reads expose zero rows OK (RLS)')
+// 6c. Anon reads expose nothing — analytics can only be reached with an HR-role Bearer token
+//     (no table grant: 42501, or RLS filters SELECT rows to an empty set).
+for (const table of ['employees', 'logs', 'employee_compliance']) {
+  const probe = await anon.from(table).select('*').limit(1)
+  const closed = probe.error ? probe.error.code === '42501' : (probe.data?.length ?? -1) === 0
+  assert.ok(closed, 'anon token can read ' + table + ' — exposure: ' + (probe.error?.message ?? (probe.data?.length + ' rows')))
+}
+console.log('6c. anon analytics reads expose nothing OK (RLS)')
 
 console.log('LIVE CHECKS PASSED')
 `
