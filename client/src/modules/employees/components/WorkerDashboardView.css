@@ -10,99 +10,8 @@
 .worker-portal button,
 .worker-portal summary { font: inherit; }
 
-.worker-portal__sidebar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  width: 240px;
-  height: 100vh;
-  display: flex;
-  flex: 0 0 240px;
-  flex-direction: column;
-  gap: 8px;
-  padding: 24px 16px;
-  border-right: 1px solid var(--worker-border);
-  background: #fff;
-  transition: width 180ms ease, flex-basis 180ms ease;
-}
-
-.worker-portal__sidebar.is-collapsed { width: 80px; flex-basis: 80px; }
-
-.worker-portal__brand {
-  height: 48px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  overflow: hidden;
-  padding: 0 0 12px 12px;
-}
-
-.worker-portal__brand img { width: 36px; height: 36px; flex: 0 0 auto; object-fit: contain; }
-.worker-portal__brand span { font-size: 14px; font-weight: 500; white-space: nowrap; }
-
-.worker-portal__nav button {
-  width: 100%;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  overflow: hidden;
-  padding: 12px;
-  border: 0;
-  border-radius: 8px;
-  background: #feefe9;
-  color: #171717;
-  cursor: pointer;
-  text-align: left;
-}
-
-.worker-portal__nav button:focus-visible,
 .worker-portal button:focus-visible,
 .worker-portal summary:focus-visible { outline: 3px solid rgba(245, 74, 0, .35); outline-offset: 2px; }
-.worker-portal__nav img { width: 20px; height: 20px; flex: 0 0 auto; }
-.worker-portal__nav span { font-size: 14px; font-weight: 500; white-space: nowrap; }
-.worker-portal__sidebar-spacer { flex: 1; }
-
-.worker-portal__profile-trigger {
-  display: grid;
-  width: 100%;
-  height: 52px;
-  grid-template-columns: 32px minmax(0, 1fr) 16px;
-  align-items: center;
-  gap: 10px;
-  box-sizing: border-box;
-  padding: 10px 12px;
-  overflow: hidden;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.worker-portal__profile-trigger:hover { background: #f8f8f8; }
-.worker-portal__profile-trigger > img:first-child { width: 32px; height: 32px; object-fit: contain; }
-.worker-portal__profile-trigger > img:last-child { width: 16px; height: 16px; }
-.worker-portal__profile-trigger span { min-width: 0; display: flex; flex-direction: column; text-align: left; white-space: nowrap; }
-.worker-portal__profile-trigger strong { overflow: hidden; font-size: 13px; font-weight: 500; text-overflow: ellipsis; }
-.worker-portal__profile-trigger small { color: #525252; font-size: 11px; }
-.worker-portal__sidebar.is-collapsed .worker-portal__profile-trigger { display: flex; padding: 10px 8px; }
-
-.worker-portal__collapse {
-  position: absolute;
-  top: 32px;
-  left: calc(100% - 22px);
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  padding: 0;
-  border: 1.5px solid var(--worker-border);
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 2px 6px rgba(0,0,0,.12);
-  cursor: pointer;
-}
-.worker-portal__collapse img { width: 14px; height: 14px; transition: transform 180ms ease; }
-.worker-portal__collapse img.is-collapsed { transform: rotate(180deg); }
 
 .worker-portal__main {
   min-width: 0;
@@ -205,8 +114,6 @@
 @keyframes worker-spin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .worker-portal__sidebar,
-  .worker-portal__collapse img { transition: none; }
   .worker-portal-state__spinner { animation-duration: 1.8s; }
 }
 
@@ -218,17 +125,6 @@
 
 @media (max-width: 767px) {
   .worker-portal { flex-direction: column; }
-  .worker-portal__sidebar,
-  .worker-portal__sidebar.is-collapsed { position: relative; width: 100%; height: auto; min-height: 0; flex-basis: auto; display: grid; grid-template-columns: 1fr auto; padding: 14px 16px; border-right: 0; border-bottom: 1px solid var(--worker-border); }
-  .worker-portal__brand { height: 42px; padding: 0; }
-  .worker-portal__brand img { width: 32px; height: 32px; }
-  .worker-portal__nav { grid-column: 1 / -1; }
-  .worker-portal__nav button { width: max-content; }
-  .worker-portal__sidebar-spacer,
-  .worker-portal__collapse { display: none; }
-  .worker-portal__profile-trigger { grid-column: 2; grid-row: 1; width: 44px; display: flex; padding: 6px; }
-  .worker-portal__profile-trigger span,
-  .worker-portal__profile-trigger > img:last-child { display: none; }
   .worker-portal__main { gap: 16px; padding: 24px 16px 40px; }
   .worker-portal__header h1 { font-size: 24px; }
   .worker-portal__header-actions { width: 100%; flex-wrap: wrap; gap: 10px; }

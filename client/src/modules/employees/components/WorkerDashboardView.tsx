@@ -4,7 +4,7 @@ import { useWorkerDashboard, useMarkNotificationRead } from '../hooks/useWorkerD
 import type { EmployeeRequirement } from '../types'
 import OwnerNotificationsModal, { toNotificationItem, type NotificationItem } from '@/modules/analytics/components/OwnerNotificationsModal'
 import Modal from '@/shared/components/Modal'
-import ProfileMenu from '@/shared/components/ProfileMenu'
+import AppSidebar from '@/shared/components/AppSidebar'
 import './WorkerDashboardView.css'
 
 const assetRoot = '/images/worker-portal'
@@ -27,7 +27,6 @@ interface WorkerDashboardViewProps {
 export default function WorkerDashboardView({ user, onLogout, onNavigate }: WorkerDashboardViewProps) {
   const { data, isLoading, error } = useWorkerDashboard()
   const markRead = useMarkNotificationRead()
-  const [collapsed, setCollapsed] = useState(false)
   const [activePanel, setActivePanel] = useState<'dashboard' | 'contract' | 'profile'>('dashboard')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const notificationsTrigger = useRef<HTMLButtonElement>(null)
@@ -102,41 +101,15 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
 
   return (
     <div className="worker-portal">
-      <aside className={`worker-portal__sidebar ${collapsed ? 'is-collapsed' : ''}`}>
-        <div className="worker-portal__brand">
-          <img src={`${assetRoot}/logo.png`} alt="TMJ Manpower" />
-          {!collapsed && <span>TMJ Manpower</span>}
-        </div>
-
-        <nav className="worker-portal__nav" aria-label="Worker navigation">
-          <button type="button" aria-current="page" onClick={() => setActivePanel('dashboard')}>
-            <img src={`${assetRoot}/dashboard.svg`} alt="" />
-            {!collapsed && <span>Dashboard</span>}
-          </button>
-        </nav>
-
-        <div className="worker-portal__sidebar-spacer" />
-
-        <ProfileMenu user={user} onLogout={onLogout} onNavigate={onNavigate} displayName={displayName} className="worker-portal__profile-trigger">
-          <img src={`${assetRoot}/profile.png`} alt="" />
-          {!collapsed && (
-            <span>
-              <strong>{displayName}</strong>
-              <small>{employee?.employment_status || 'Deployed'} Employee</small>
-            </span>
-          )}
-          {!collapsed && <img src={`${assetRoot}/menu-chevron.svg`} alt="" />}
-        </ProfileMenu>
-
-        <button
-          type="button"
-          className="worker-portal__collapse"
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          onClick={() => setCollapsed((value) => !value)}
-        >
-          <img src={`${assetRoot}/collapse.svg`} alt="" className={collapsed ? 'is-collapsed' : ''} />
-        </button>
-      </aside>
+      <AppSidebar
+        role="Employee"
+        activePage="Dashboard"
+        user={user}
+        onLogout={onLogout}
+        onNavigate={(page) => (page === 'Dashboard' ? setActivePanel('dashboard') : onNavigate(page))}
+        displayName={displayName}
+        roleLabel={`${employee?.employment_status || 'Deployed'} Employee`}
+      />
 
       <main className="worker-portal__main">
         <header className="worker-portal__header">
