@@ -24,7 +24,8 @@ Thumbs.db
 .agents/
 .agent/
 .claude/
-.github/
+**/.github/*
+!**/.github/workflows/
 CLAUDE.md
 
 

@@ -1,0 +1,30 @@
+name: Client CI
+
+# Validation only. Vercel deploys through its Git integration (production from main, previews
+# for other branches/PRs); there is no deploy step here, so nothing is deployed twice.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+        env:
+          # Public placeholders so the bundle builds; real values live in Vercel.
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-placeholder
+          VITE_API_URL: https://example.onrender.com/api

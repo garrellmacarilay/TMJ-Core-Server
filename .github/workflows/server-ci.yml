@@ -1,0 +1,49 @@
+name: Server CI
+
+# Validation only. Render deploys through its own Git integration once these checks pass
+# (autoDeployTrigger: checksPass in render.yaml), so there is no second deploy trigger here.
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', '.github/workflows/server-ci.yml']
+  pull_request:
+    paths: ['server/**', '.github/workflows/server-ci.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run build # tsc type check + compile
+      - run: npm test
+        env:
+          # Unit tests only need these to exist; no real project is contacted.
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_ANON_KEY: ci-placeholder
+          SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: test-and-build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: server
+          target: prod
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
