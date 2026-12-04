@@ -101,15 +101,16 @@ Do not silently resolve standing issues, even if a solution seems obvious. Conti
 ## 6. Known Open Issues — Do Not Resolve Silently
 
 These issues are explicitly unresolved and require confirmation before deciding their intended behavior:
-- The design for automatically triggering `compliance_status` updates is undecided.
 - User Stories 3.7 and 3.8 are duplicated or mislabeled and have near-identical acceptance criteria.
 - The Facebook login scope differs between the Feature List and User Stories.
 
 When a task touches one of these issues, explain the conflict and ask for a decision. Do not choose an interpretation silently.
 
-### Resolved issue
+### Resolved issues
 
 The outdated OCR-era wording in User Story 3.4 has been resolved. Its wording should describe the Online Application Portal end to end. See `rules/TASKS.md` entry `TMJ-035` for the project's record of this decision.
+
+`compliance_status` design (TMJ-060) was decided by Gar on 2026-12-04: it is computed in the database on read from requirement status and expiry date. Do not add a stored column or a trigger for it without a new approval. See `rules/TASKS.md` entry `TMJ-060`.
 
 ## 7. Architecture and Coding Conventions
 

@@ -257,11 +257,10 @@ The following are unresolved as of this draft and should be closed out before th
 
 | Question | Owner |
 |---|---|
-| Should `compliance_status` be recalculated via a database trigger function whenever a document record changes, or computed on read? This affects the Compliance & Notification module's implementation. | Engineering (database schema) |
 | Facebook/social login appears in the User Stories for Applicant and Deployed Worker but is not listed in the Feature List's Authentication & Access section — should social login be confirmed as in-scope for TMJ Core v1? | Product / Group 11 |
 | A duplicate DOI was flagged in the RRL references (Chapter 2) — which citation is the correct, published source, and does the reference list need correction before the defense? | Group 11 (academic paper) |
 
-Resolved requirements: User Story 3.4 describes review of applicant-entered information and uploaded documents from the Online Application Portal; OCR is removed (TMJ-035). On 2026-11-26, Gar confirmed that User Story 3.7 is a distinct legal-size Dispatch Form and User Story 3.8 is a distinct 80 mm Dispatch Slip. The remaining open questions above remain unresolved.
+Resolved requirements: User Story 3.4 describes review of applicant-entered information and uploaded documents from the Online Application Portal; OCR is removed (TMJ-035). On 2026-11-26, Gar confirmed that User Story 3.7 is a distinct legal-size Dispatch Form and User Story 3.8 is a distinct 80 mm Dispatch Slip. On 2026-12-04, Gar decided how `compliance_status` is kept current (TMJ-060): it is computed in the database on read, from each requirement's status and expiry date, with no stored column and no trigger. It is therefore always current, including documents that lapse as time passes, and lists, filters and analytics will share one set of rules. A stored column can be reconsidered later only if performance requires it, and would need separate approval. The remaining open questions above remain unresolved.
 
 ## 10. Timeline Considerations
 

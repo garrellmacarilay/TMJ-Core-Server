@@ -85,7 +85,7 @@ are still pending for most items (see `.agent/state.json`).
 - `pending-review/00004`, `00005`: **retire** as superseded by TMJ-121; **draft** (not apply) the 00002 ordering fix.
 - 00002 reconcile migration + dev apply order: **approved**; `migrations/20261126102900_tmj_121_reconcile_00002_applicant_tables.sql`, plan in `server/supabase/APPLY_PLAN_dev.md`. Gar applies to dev; production is a separate gate.
 - Applicant re-upload: **draft** a server-side versioned re-upload endpoint. Applicant notifications: **not approved**.
-- Still undecided: Dispatch Slip/Form flow, `compliance_status` auto-trigger.
+- Still undecided: Dispatch Slip/Form flow. (`compliance_status` decided 2026-12-04: computed in the database on read, no trigger.)
 
 ## Gated items needing Gar's decision (original list)
 
@@ -93,7 +93,7 @@ are still pending for most items (see `.agent/state.json`).
 2. Opening Contract Renewals to Manager and Staff (RBAC change; TMJ-121 approval mentions it, but the route still says Owner-only).
 3. Dispatch Slip / Dispatch Form flow (marked unresolved).
 4. Applying pending-review migrations 00004 and 00005.
-5. Open issue: `compliance_status` auto-trigger design (AGENTS.md §6), which affects worker document verification.
+5. Decided 2026-12-04: `compliance_status` is computed in the database on read (no stored column, no trigger). The database view itself is still to be drafted.
 
 ## Session 2026-11-30 (late) — "finish it now"
 
@@ -168,7 +168,7 @@ Walkthrough complete for HR Manager, HR Staff, Worker, Owner. Applicant role not
 1. **Signed-in walkthrough on dev** — done for HR Manager, HR Staff, Worker, Owner (above). Open: applicant email in review (governed).
 2. **Excel import** — template, duplicate rule, account-creation rule, and the parser dependency.
 3. **Dispatch Slip / Dispatch Form** — flow still marked unresolved (open decision).
-4. **`compliance_status` auto-trigger** — open issue; blocks contract-expiry / document notifications.
+4. **`compliance_status`** — decided 2026-12-04 (computed on read in the database, no trigger). Remaining: draft the database view (governed), then contract-expiry / document notifications need a scheduled check.
 5. **User Stories 3.7/3.8**, **Facebook login scope** — open issues (AGENTS.md §6).
 6. **Approve or reject the re-upload draft** (`4d21e60`, `476f47a`).
 7. **Production rollout** of the 12 migrations + reconciling TMJ_Core's migration history (separate approval).
@@ -239,4 +239,4 @@ rejection reason the applicant already receives in the decision notification. Ot
 internal. Labels: Pending "Under review", Approved, Rejected "Not approved", Hired.
 
 Non-gated options: (a) generate notifications
-from more real events (contract expiry, document review), which depends on the open `compliance_status` trigger decision.
+from more real events (contract expiry, document review). The `compliance_status` question is decided (computed on read, 2026-12-04), but expiry notifications still need a scheduled check.
