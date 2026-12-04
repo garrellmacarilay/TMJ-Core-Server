@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
+import { isTmjRole, type TmjRole } from '../../../shared/auth/permissions'
 
 export interface NotificationRow {
   id: string
@@ -42,16 +43,37 @@ export function parseListQuery(query: Record<string, unknown>): NotificationList
  * INSERT on `notifications` ("creation is server-only"), so this uses the
  * service role. Callers must already have authorized the triggering action.
  * Returns false instead of throwing so the action it reports on is not undone.
+ *
+ * Role targeting: every workflow names the role(s) the message is meant for (`audience`). The recipient's
+ * profile is checked first, and a notification for someone whose role is not in the audience (or whose
+ * profile is missing or inactive) is not created, so a wrong id or a changed role can never route a message
+ * to the wrong kind of user.
  */
-export async function createNotification(row: {
-  sender_id: string | null
-  receiver_id: string
-  title: string
-  message: string
-  type: NotificationRow['type']
-}): Promise<boolean> {
+export async function createNotification(
+  row: {
+    sender_id: string | null
+    receiver_id: string
+    title: string
+    message: string
+    type: NotificationRow['type']
+  },
+  audience: readonly TmjRole[],
+  admin: () => any = getSupabaseAdmin,
+): Promise<boolean> {
   try {
-    const { error } = await getSupabaseAdmin().from('notifications').insert(row)
+    const client = admin()
+    const { data: receiver, error: lookupError } = await client
+      .from('profiles')
+      .select('status, roles(name)')
+      .eq('id', row.receiver_id)
+      .maybeSingle()
+    if (lookupError) throw lookupError
+    const roleName = (Array.isArray(receiver?.roles) ? receiver.roles[0]?.name : receiver?.roles?.name) as string | undefined
+    if (!receiver || receiver.status !== 'Active' || !isTmjRole(roleName) || !audience.includes(roleName)) {
+      console.error(`[notifications] not created: the recipient is not an active ${audience.join(' / ')}.`)
+      return false
+    }
+    const { error } = await client.from('notifications').insert(row)
     if (error) throw error
     return true
   } catch (err) {

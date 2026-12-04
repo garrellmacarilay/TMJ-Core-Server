@@ -407,7 +407,7 @@ export class ApplicantService {
         ? `Your application ${current.application_no} has been approved.`
         : `Your application ${current.application_no} was rejected.${remarks ? ` Reason: ${remarks}` : ''}`,
       type: isApprove ? 'Approval' : 'Decline',
-    })
+    }, ['Applicant'])
 
     await writeAuditLog({
       profileId: actingProfileId,

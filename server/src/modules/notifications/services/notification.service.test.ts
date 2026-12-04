@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { isUuid, parseListQuery } from './notification.service'
+import { createNotification, isUuid, parseListQuery } from './notification.service'
 
 test('list query is clamped and defaults are safe', () => {
   assert.deepEqual(parseListQuery({}), { limit: 20, offset: 0, unreadOnly: false })
@@ -30,10 +30,84 @@ test('every query is scoped to the caller and guarded by notifications:self', ()
   assert.ok(routes.indexOf("'/read-all'") < routes.indexOf("'/:id/read'"))
 })
 
-test('server-side notification creation is non-fatal and used by application decisions', () => {
-  const service = readFileSync(join(__dirname, 'notification.service.ts'), 'utf8')
+test('application decisions notify the applicant, and only an applicant', () => {
   const applicants = readFileSync(join(__dirname, '../../applicants/services/applicant.service.ts'), 'utf8')
-  assert.match(service, /export async function createNotification[\s\S]*?getSupabaseAdmin\(\)\.from\('notifications'\)\.insert\(row\)[\s\S]*?return false/)
   assert.match(applicants, /await createNotification\(\{\s*sender_id: actingProfileId,\s*receiver_id: current\.profile_id/)
+  assert.match(applicants, /type: isApprove \? 'Approval' : 'Decline',\s*\}, \['Applicant'\]\)/)
   assert.doesNotMatch(applicants, /client\.from\('notifications'\)\.insert/)
+})
+
+type Receiver = { status: string; roles: { name: string } | Array<{ name: string }> } | null
+
+/** Fake service-role client: one canned recipient profile, and a record of what was inserted. */
+function fakeAdmin(receiver: Receiver, opts: { lookupError?: string; insertError?: string } = {}) {
+  const inserted: unknown[] = []
+  const looked: string[] = []
+  return {
+    inserted,
+    looked,
+    admin: () => ({
+      from: (table: string) =>
+        table === 'profiles'
+          ? {
+              select: () => ({
+                eq: (_column: string, id: string) => {
+                  looked.push(id)
+                  return { maybeSingle: async () => ({ data: receiver, error: opts.lookupError ? { message: opts.lookupError } : null }) }
+                },
+              }),
+            }
+          : {
+              insert: async (value: unknown) => {
+                inserted.push(value)
+                return { error: opts.insertError ? { message: opts.insertError } : null }
+              },
+            },
+    }),
+  }
+}
+const row = { sender_id: 's1', receiver_id: 'r1', title: 'Reminder', message: 'm', type: 'Reminder' as const }
+
+test('a notification is created only for an active recipient whose role is in the intended audience', async () => {
+  const ok = fakeAdmin({ status: 'Active', roles: { name: 'HR Staff' } })
+  assert.equal(await createNotification(row, ['HR Staff', 'HR Manager'], ok.admin), true)
+  assert.deepEqual(ok.inserted, [row])
+  assert.deepEqual(ok.looked, ['r1'])
+  // The embedded role may come back as a one-element list.
+  const listed = fakeAdmin({ status: 'Active', roles: [{ name: 'Owner' }] })
+  assert.equal(await createNotification(row, ['Owner'], listed.admin), true)
+})
+
+test('a recipient of the wrong role, an inactive one or a missing one gets nothing', async () => {
+  const cases: Receiver[] = [
+    { status: 'Active', roles: { name: 'Applicant' } },
+    { status: 'Active', roles: { name: 'Owner' } },
+    { status: 'Inactive', roles: { name: 'HR Staff' } },
+    { status: 'Active', roles: { name: 'Not A Role' } },
+    null,
+  ]
+  const silence = console.error
+  console.error = () => {}
+  try {
+    for (const receiver of cases) {
+      const fake = fakeAdmin(receiver)
+      assert.equal(await createNotification(row, ['HR Staff'], fake.admin), false)
+      assert.deepEqual(fake.inserted, [], JSON.stringify(receiver))
+    }
+  } finally {
+    console.error = silence
+  }
+})
+
+test('lookup and insert failures are reported as false, never thrown', async () => {
+  const silence = console.error
+  console.error = () => {}
+  try {
+    const lookup = fakeAdmin({ status: 'Active', roles: { name: 'HR Staff' } }, { lookupError: 'down' })
+    assert.equal(await createNotification(row, ['HR Staff'], lookup.admin), false)
+    const insert = fakeAdmin({ status: 'Active', roles: { name: 'HR Staff' } }, { insertError: 'denied' })
+    assert.equal(await createNotification(row, ['HR Staff'], insert.admin), false)
+  } finally {
+    console.error = silence
+  }
 })
