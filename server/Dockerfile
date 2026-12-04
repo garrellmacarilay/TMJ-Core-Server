@@ -1,17 +1,18 @@
 # syntax=docker/dockerfile:1
-# Targets: dev (tsx watch, used by compose.yaml) and prod (default, used by Render).
+# Targets: dev (nodemon + tsx, used by compose.yaml) and prod (default, used by Render).
 
 FROM node:24-alpine AS base
 WORKDIR /app
 COPY package.json package-lock.json ./
 
-# ---- dev: all deps, source bind-mounted by compose, hot reload ----
+# ---- dev: all deps, source bind-mounted by compose, hot reload (nodemon is global, dev image only) ----
 FROM base AS dev
 ENV NODE_ENV=development
-RUN npm ci
+RUN npm ci && npm install -g nodemon
 COPY . .
 EXPOSE 3000
-CMD ["npx", "tsx", "watch", "src/index.ts"]
+# Polling (--legacy-watch): bind mounts from Windows/macOS do not deliver file events to the container.
+CMD ["nodemon", "--legacy-watch", "--watch", "src", "--ext", "ts", "--exec", "tsx src/index.ts"]
 
 # ---- build: compile TypeScript ----
 FROM base AS build
