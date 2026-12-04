@@ -31,6 +31,25 @@ export function useApplicationQueue(params: {
   })
 }
 
+/**
+ * Pending-application count for the HR Staff sidebar badge. Sits under the queue key, so approving or
+ * rejecting an application refreshes it. Only `count` is used, so a single row is requested.
+ */
+export function usePendingApplicationCount(enabled: boolean) {
+  return useQuery({
+    queryKey: [...APPLICATION_QUEUE_QUERY_KEY, 'pending-count'],
+    queryFn: async () => {
+      const result = await fetchApplicationQueue({ status: 'Pending', limit: 1 })
+      if (!result.success || !result.data) {
+        throw new Error(result.error || 'Failed to load applications')
+      }
+      return result.data.count
+    },
+    enabled,
+    staleTime: 1 * 60 * 1000,
+  })
+}
+
 /** Hook to fetch a single application's full record for review. */
 export function useApplicationForReview(applicantId: string | null) {
   return useQuery({
