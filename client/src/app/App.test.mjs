@@ -16,12 +16,14 @@ test('authenticated Applicants land on the Online Application Portal', () => {
   assert.ok(applicantGate > -1 && applicantGate < managementView)
 })
 
-test('HR Managers can open the archived workers view', () => {
+test('HR Manager and HR Staff can open the archived workers view; every other role is denied', () => {
   assert.match(source, /import ArchivedWorkers from '@\/modules\/analytics\/components\/ArchivedWorkers'/)
   assert.match(source, /case 'Archived Workers':\s+return 'archived-workers'/)
-  assert.match(source, /view === 'archived-workers'/)
-  assert.match(source, /role === 'HR Manager'/)
-  assert.match(source, /<ArchivedWorkers user=\{session\.user\}/)
+  const gate = source.match(/if \(view === 'archived-workers'\) \{([\s\S]*?)\n    \}/)?.[1] ?? ''
+  assert.match(gate, /role === 'HR Manager' \|\| role === 'HR Staff'/)
+  assert.match(gate, /<ArchivedWorkers role=\{role\} user=\{session\.user\}/)
+  assert.match(gate, /<AccessDeniedView/)
+  assert.doesNotMatch(gate, /Owner|Employee|Applicant/)
 })
 
 test('a new sign-in resets the view so workers do not land on Access Denied', () => {
