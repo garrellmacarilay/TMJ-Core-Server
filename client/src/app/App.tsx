@@ -298,9 +298,10 @@ function AppContent() {
         : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
+    // Archive and restore are held by HR Staff and HR Manager (workers:archive); the server enforces the same.
     if (view === 'archived-workers') {
-      return role === 'HR Manager'
-        ? <ArchivedWorkers user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
+      return role === 'HR Manager' || role === 'HR Staff'
+        ? <ArchivedWorkers role={role} user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
         : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 

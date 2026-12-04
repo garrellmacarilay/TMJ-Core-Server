@@ -13,12 +13,14 @@ const archivedDateFormatter = new Intl.DateTimeFormat('en-US', {
 })
 
 interface ArchivedWorkersProps {
+  /** HR Staff and HR Manager both hold workers:archive; the page keeps each role's own navigation. */
+  role: 'HR Manager' | 'HR Staff'
   user: User
   onLogout: () => void
   onNavigate: (page: string) => void
 }
 
-export default function ArchivedWorkers({ user, onLogout, onNavigate }: ArchivedWorkersProps) {
+export default function ArchivedWorkers({ role, user, onLogout, onNavigate }: ArchivedWorkersProps) {
   const [restoreNotice, setRestoreNotice] = useState<{ variant: 'success' | 'error'; message: string } | null>(null)
   const { data, isLoading, isError, refetch } = useHrRecords({ archived: true, limit: 1000 })
   const restore = useRestoreHrRecord()
@@ -34,7 +36,7 @@ export default function ArchivedWorkers({ user, onLogout, onNavigate }: Archived
 
   return (
     <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-black">
-      <AppSidebar role="HR Manager" activePage="Deployment Records" user={user} onLogout={onLogout} onNavigate={onNavigate} />
+      <AppSidebar role={role} activePage={role === 'HR Manager' ? 'Deployment Records' : 'Records'} user={user} onLogout={onLogout} onNavigate={onNavigate} />
 
       <main className="archived-workers-main min-w-0 flex-1 overflow-x-hidden pb-8">
         <div className="mx-auto max-w-[1200px]">
