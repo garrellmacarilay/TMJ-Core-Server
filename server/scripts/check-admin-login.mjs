@@ -83,32 +83,50 @@ assert.ok(/validateHrRole[\s\S]*action:\s*'Login'/.test(authController), 'valida
 // are rejected 42501 — verified live in check-data-integrity 6b).
 const loginAuditBlock = authController.split("action: 'Login'")[1]?.split('})')[0] ?? ''
 // accessToken appears in the params object that contains action: 'Login'.
-const auditCallBlock = authController.split('writeAuditLog(').slice(1).map((b) => b.split('}).catch')[0] ?? b)[0]
+// Select the writeAuditLog call that records the Login action (other calls in this file audit
+// user-management mutations), not simply the first call in the file.
+const auditCallBlock = authController
+  .split('writeAuditLog(')
+  .slice(1)
+  .map((b) => b.split('}).catch')[0] ?? b)
+  .find((b) => b.includes("action: 'Login'")) ?? ''
+assert.ok(auditCallBlock.length > 0, 'no writeAuditLog call records the Login action')
 assert.ok(/accessToken:\s*req\.accessToken/.test(auditCallBlock), 'login audit write does not pass the caller access token — the insert would fail RLS (42501)')
 assert.ok(/profileId:\s*userId/.test(auditCallBlock), 'login audit write is not attributed to the acting user')
 // Best-effort semantics: a failed audit row must not block the already-
 // committed Supabase session (contrast with US-3.11's fatal mutation audits —
 // this is a read-path event, not a record mutation).
-assert.ok(/\.catch\(/.test(authController.split('writeAuditLog(')[1] ?? ''), 'login audit write is not failure-tolerant (must not block a committed session)')
+const loginCallRaw = authController.split('writeAuditLog(').slice(1).find((b) => b.includes("action: 'Login'")) ?? ''
+assert.ok(/\}\)\.catch\(/.test(loginCallRaw), 'login audit write is not failure-tolerant (must not block a committed session)')
 // The audit module name is registered.
 assert.ok(/module:\s*'auth'/.test(auditCallBlock), "login audit write does not use the 'auth' module")
 console.log('3. login sessions audited (Login action, attributed, non-blocking) OK')
 
 // --- 4. LIVE API validation --------------------------------------------------
+// Anonymous reads of logs/profiles are closed by RLS, so the positive probes need a signed-in HR user
+// (TMJ_CHECK_EMAIL / TMJ_CHECK_PASSWORD, e.g. the seeded HR Manager demo account); the anonymous client
+// stays for the "must be refused" probe. Credentials come from the environment, never from this file.
+if (!process.env.TMJ_CHECK_EMAIL || !process.env.TMJ_CHECK_PASSWORD) {
+  console.log('LIVE CHECKS SKIPPED: set TMJ_CHECK_EMAIL and TMJ_CHECK_PASSWORD (a seeded HR Manager demo account) to run them')
+  console.log('check-admin-login: STATIC CHECKS PASSED (live checks skipped)')
+  process.exit(0)
+}
 const prog = `
 import assert from 'node:assert'
 const { createClient } = await import('@supabase/supabase-js')
+const anon = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
 const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
+const signedIn = await sb.auth.signInWithPassword({ email: process.env.TMJ_CHECK_EMAIL, password: process.env.TMJ_CHECK_PASSWORD })
+assert.equal(signedIn.error, null, 'live check sign-in failed: ' + (signedIn.error?.message ?? ''))
 
 // The audit_action enum admits 'Login' (the row the validation endpoint writes).
 const enumProbe = await sb.from('logs').select('id').eq('action', 'Login').limit(1)
 assert.equal(enumProbe.error, null, 'logs.action = Login filter rejected: ' + (enumProbe.error?.message ?? ''))
 console.log('4a. logs.action = Login query valid against live API OK')
 
-// The audit row the endpoint writes must satisfy logs_insert_any's RLS check
-// (auth.role() = 'authenticated'). An anon insert — what the write would be
-// without the caller token — must stay rejected.
-const anonProbe = await sb.from('logs').insert({ profile_id: null, module: 'auth', action: 'Login' })
+// Audit rows are appended by the server (service role); a browser client — here anon — must not be
+// able to insert them through the Data API.
+const anonProbe = await anon.from('logs').insert({ profile_id: null, module: 'auth', action: 'Login' })
 assert.ok(anonProbe.error, 'anon Login insert unexpectedly accepted')
 assert.equal(anonProbe.error.code, '42501', 'unexpected rejection code: ' + anonProbe.error.code)
 console.log('4b. anon Login insert RLS-rejected OK (42501)')
