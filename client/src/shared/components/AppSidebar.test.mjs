@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import test from 'node:test'
+import { build } from 'esbuild'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+// Bundle the real AppSidebar with only the two things that need a browser/data layer replaced.
+const result = await build({
+  entryPoints: [fileURLToPath(new URL('./AppSidebar.tsx', import.meta.url))],
+  bundle: true,
+  write: false,
+  platform: 'node',
+  format: 'cjs',
+  packages: 'external',
+  alias: { '@': fileURLToPath(new URL('../..', import.meta.url)) },
+  plugins: [{ name: 'app-sidebar-fixtures', setup(b) {
+    b.onResolve({ filter: /useApplicationReview|ProfileMenu/ }, (args) => ({ path: args.path, namespace: 'fixture' }))
+    b.onLoad({ filter: /.*/, namespace: 'fixture' }, (args) => ({
+      contents: args.path.includes('useApplicationReview')
+        ? 'export const usePendingApplicationCount = (enabled) => { globalThis.pendingEnabled = enabled; return globalThis.pending }'
+        : 'export default function ProfileMenu(props) { return props.children }',
+    }))
+  } }],
+})
+const module = { exports: {} }
+new Function('require', 'module', 'exports', result.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports)
+const AppSidebar = module.exports.default
+const source = readFileSync(new URL('./AppSidebar.tsx', import.meta.url), 'utf8')
+
+function render(role, activePage, extra = {}) {
+  globalThis.pending = { data: 4, isLoading: false, isError: false }
+  return renderToStaticMarkup(React.createElement(AppSidebar, {
+    role, activePage, user: { id: 'u1', email: 'someone@example.com', user_metadata: { full_name: 'Maria Santos' } },
+    onLogout() {}, onNavigate() {}, ...extra,
+  }))
+}
+const labelsIn = (html) => [...html.matchAll(/<button[^>]*aria-label="([^"]+)"[^>]*aria-controls|<button type="button" aria-label="([^"]+)"/g)].map((m) => m[1] ?? m[2])
+  .filter((label) => !/sidebar/i.test(label))
+
+test('each role sees exactly its own navigation, in order, under its own landmark', () => {
+  const expected = {
+    Owner: ['Dashboard', 'Reports'],
+    'HR Manager': ['Dashboard', 'Deployment Records', 'User Accounts', 'Reports'],
+    'HR Staff': ['Dashboard', 'Records', 'Applicants'],
+    Employee: ['Dashboard'],
+  }
+  const landmark = { Owner: 'Owner navigation', 'HR Manager': 'Admin navigation', 'HR Staff': 'Staff navigation', Employee: 'Worker navigation' }
+  for (const [role, labels] of Object.entries(expected)) {
+    const html = render(role, 'Dashboard')
+    assert.deepEqual(labelsIn(html), labels, `${role} items`)
+    assert.match(html, new RegExp(`<nav aria-label="${landmark[role]}"`))
+  }
+})
+
+test('the active item is marked for assistive tech and styled; others are not', () => {
+  const html = render('HR Manager', 'User Accounts')
+  assert.match(html, /aria-label="User Accounts" aria-current="page"[^>]*bg-\[#feefe9\]/)
+  assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1)
+  assert.equal((render('HR Manager', null).match(/aria-current="page"/g) ?? []).length, 0)
+})
+
+test('only HR Staff gets the pending-applications badge, and only HR Staff fetches it', () => {
+  const staff = render('HR Staff', 'Applicants')
+  assert.equal(globalThis.pendingEnabled, true)
+  assert.match(staff, /aria-label="4 pending applications"/)
+  assert.doesNotMatch(render('HR Manager', 'Dashboard'), /pending applications/)
+  assert.equal(globalThis.pendingEnabled, false)
+  globalThis.pending = { data: undefined, isLoading: true, isError: false }
+  assert.match(renderToStaticMarkup(React.createElement(AppSidebar, { role: 'HR Staff', activePage: 'Dashboard', user: { id: 'u', user_metadata: {} }, onLogout() {}, onNavigate() {} })), /Loading pending applications/)
+  globalThis.pending = { data: undefined, isLoading: false, isError: true }
+  assert.match(renderToStaticMarkup(React.createElement(AppSidebar, { role: 'HR Staff', activePage: 'Dashboard', user: { id: 'u', user_metadata: {} }, onLogout() {}, onNavigate() {} })), /Application count unavailable/)
+})
+
+test('the sidebar is pinned to the viewport: only the nav scrolls and the profile stays at the bottom', () => {
+  const html = render('HR Staff', 'Dashboard')
+  assert.match(html, /<aside id="app-sidebar"[^>]*class="[^"]*\bsticky\b[^"]*\btop-0\b[^"]*\bh-dvh\b/)
+  assert.match(html, /<nav [^>]*class="[^"]*\bmin-h-0\b[^"]*\bflex-1\b[^"]*\boverflow-y-auto\b/)
+  assert.ok(html.indexOf('</nav>') < html.indexOf('rounded-full object-cover'), 'profile comes after the nav')
+  assert.match(source, /className=\{cn\('flex h-\[52px\] w-full shrink-0 items-center/)
+  assert.match(source, /print:hidden/)
+})
+
+test('icons are inline SVG that follow the text colour, and the display name falls back sensibly', () => {
+  const html = render('HR Staff', 'Dashboard')
+  assert.match(html, /<svg aria-hidden="true"[^>]*stroke="currentColor"/)
+  assert.doesNotMatch(html, /<img[^>]*\.svg/)
+  assert.match(html, /<strong[^>]*>Maria Santos<\/strong>/)
+  assert.match(render('Owner', 'Dashboard', { displayName: 'Override Name', roleLabel: 'Custom role' }), /Override Name[\s\S]*Custom role/)
+  const demo = renderToStaticMarkup(React.createElement(AppSidebar, { role: 'HR Staff', activePage: null, user: { id: 'd', email: 'staff@tmj-demo.com', user_metadata: { full_name: 'Demo Staff' } }, onLogout() {}, onNavigate() {} }))
+  assert.match(demo, /<strong[^>]*>staff<\/strong>/)
+})
