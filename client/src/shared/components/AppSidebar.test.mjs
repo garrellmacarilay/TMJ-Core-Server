@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { build } from 'esbuild'
 import React from 'react'
+globalThis.h = React.createElement
 import { renderToStaticMarkup } from 'react-dom/server'
 
 // Bundle the real AppSidebar with only the two things that need a browser/data layer replaced.
@@ -18,10 +19,12 @@ const result = await build({
   packages: 'external',
   alias: { '@': fileURLToPath(new URL('../..', import.meta.url)) },
   plugins: [{ name: 'app-sidebar-fixtures', setup(b) {
-    b.onResolve({ filter: /useApplicationReview|useAvatar|ProfileMenu/ }, (args) => ({ path: args.path, namespace: 'fixture' }))
+    b.onResolve({ filter: /useApplicationReview|useAvatar|ProfileMenu|NotificationBell/ }, (args) => ({ path: args.path, namespace: 'fixture' }))
     b.onLoad({ filter: /.*/, namespace: 'fixture' }, (args) => ({
       contents: args.path.includes('useApplicationReview')
         ? 'export const usePendingApplicationCount = (enabled) => { globalThis.pendingEnabled = enabled; return globalThis.pending }'
+        : args.path.includes('NotificationBell')
+          ? "export default function NotificationBell(props) { return globalThis.h('button', { type: 'button', 'data-bell': props.variant, 'aria-label': 'View notifications' }) }"
         : args.path.includes('useAvatar')
           ? 'export const useAvatarUrl = (userId) => { globalThis.avatarUserId = userId; return { data: globalThis.avatarUrl ?? null } }'
           : 'export default function ProfileMenu(props) { globalThis.profileMenuAvatar = props.avatarUrl; return props.children }',
@@ -155,4 +158,16 @@ test('page stylesheets cannot restyle the navigation: its buttons revert to the 
   assert.match(css, /#app-sidebar button,\s*#app-sidebar-drawer button,\s*#app-topbar button \{\s*font: revert-layer;\s*\}/)
   // The rule only reaches the top bar if the component carries that id.
   assert.match(readFileSync(new URL('./AppSidebar.tsx', import.meta.url), 'utf8'), /<header id="app-topbar"/)
+})
+
+test('every role gets the notification bell, in the top bar and in the sidebar, on every page', () => {
+  for (const role of ['Owner', 'HR Manager', 'HR Staff', 'Employee']) {
+    for (const activePage of ['Dashboard', null]) {
+      const html = render(role, activePage)
+      assert.equal((html.match(/data-bell="topbar"/g) ?? []).length, 1, `${role} top bar`)
+      assert.equal((html.match(/data-bell="sidebar"/g) ?? []).length, 1, `${role} sidebar`)
+      // The bell is not a navigation item: it sits outside the navigation landmark.
+      assert.doesNotMatch(html.match(/<nav[\s\S]*?<\/nav>/)?.[0] ?? '', /data-bell/)
+    }
+  }
 })

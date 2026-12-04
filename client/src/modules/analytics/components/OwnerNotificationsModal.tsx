@@ -16,6 +16,8 @@ interface OwnerNotificationsModalProps {
   items?: NotificationItem[]
   onClose: () => void
   onMarkRead?: (id: string) => void
+  /** `below` (default): under the bell, right-aligned. `right`: beside a bell in the sidebar, bottom-aligned with it. */
+  placement?: 'below' | 'right'
 }
 
 export interface NotificationItem {
@@ -73,7 +75,7 @@ export function toNotificationItem(notification: Pick<UserNotification, 'id' | '
 }
 
 /** Compact Figma 10:2873 notifications popover anchored below the active bell. */
-export default function OwnerNotificationsModal({ anchorRef, items: providedItems, onClose, onMarkRead }: OwnerNotificationsModalProps) {
+export default function OwnerNotificationsModal({ anchorRef, items: providedItems, onClose, onMarkRead, placement = 'below' }: OwnerNotificationsModalProps) {
   // Without caller-supplied items, the popover loads the signed-in user's own notifications.
   const selfLoaded = providedItems === undefined
   const myNotifications = useMyNotifications(selfLoaded)
@@ -82,7 +84,7 @@ export default function OwnerNotificationsModal({ anchorRef, items: providedItem
   const dialogRef = useRef<HTMLElement>(null)
   const [activeCategory, setActiveCategory] = useState<NotificationCategory>('All')
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set())
-  const [position, setPosition] = useState({ left: 8, maxHeight: 480, top: 72 })
+  const [position, setPosition] = useState<{ left: number; maxHeight: number; top?: number; bottom?: number }>({ left: 8, maxHeight: 480, top: 72 })
   const tabs = categories.map((category) => ({
     category,
     count: category === 'All' ? items.length : items.filter((notification) => notification.category === category).length,
@@ -97,6 +99,11 @@ export default function OwnerNotificationsModal({ anchorRef, items: providedItem
     const updatePosition = () => {
       const rect = anchorRef?.current?.getBoundingClientRect()
       const width = Math.min(420, window.innerWidth - 16)
+      if (placement === 'right' && rect && rect.right + 8 + width <= window.innerWidth - 8) {
+        // Beside the sidebar bell, its bottom edge level with the bell's, so it never runs off the screen.
+        setPosition({ left: rect.right + 8, bottom: Math.max(8, window.innerHeight - rect.bottom), maxHeight: Math.max(96, Math.min(480, rect.bottom - 8)) })
+        return
+      }
       const top = (rect?.bottom ?? 64) + 8
       setPosition({
         left: Math.max(8, Math.min((rect?.right ?? window.innerWidth - 8) - width, window.innerWidth - width - 8)),
@@ -129,7 +136,7 @@ export default function OwnerNotificationsModal({ anchorRef, items: providedItem
       window.removeEventListener('scroll', updatePosition, true)
       trigger?.focus()
     }
-  }, [anchorRef, onClose])
+  }, [anchorRef, onClose, placement])
 
   return createPortal(
       <section

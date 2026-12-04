@@ -5,7 +5,7 @@ import type { NavIconName } from '@/shared/navigation/navigation'
  * weight and the active/hover colour come from one place instead of five different asset folders.
  * The shapes are the ones from the approved Figma exports.
  */
-const SHAPES: Record<NavIconName | 'chevron' | 'menu' | 'close', { viewBox: string; paths: string[] }> = {
+const SHAPES: Record<NavIconName | 'chevron' | 'menu' | 'close' | 'bell', { viewBox: string; paths: string[] }> = {
   dashboard: {
     viewBox: '0 0 20 20',
     paths: [
@@ -57,6 +57,7 @@ const SHAPES: Record<NavIconName | 'chevron' | 'menu' | 'close', { viewBox: stri
   chevron: { viewBox: '0 0 14 14', paths: ['M8.75 10.5L5.25 7L8.75 3.5'] },
   menu: { viewBox: '0 0 20 20', paths: ['M3.33333 5.83333H16.6667', 'M3.33333 10H16.6667', 'M3.33333 14.1667H16.6667'] },
   close: { viewBox: '0 0 20 20', paths: ['M5 5L15 15', 'M15 5L5 15'] },
+  bell: { viewBox: '0 0 20 20', paths: ['M5 7.5a5 5 0 0 1 10 0c0 5.83 2.5 7.5 2.5 7.5h-15S5 13.33 5 7.5', 'M8.58 17.5a1.67 1.67 0 0 0 2.84 0'] },
 }
 
 interface NavIconProps {

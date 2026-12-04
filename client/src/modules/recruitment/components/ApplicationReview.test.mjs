@@ -15,7 +15,7 @@ const result = await build({
   format: 'cjs',
   packages: 'external',
   plugins: [{ name: 'application-review-fixtures', setup(build) {
-    build.onResolve({ filter: /useApplicationReview|useAvatar|useRole|ProfileMenu|Modal|AlertBanner|applicant\.api$/ }, args => ({ path: args.path, namespace: 'fixture' }))
+    build.onResolve({ filter: /useApplicationReview|useAvatar|useRole|ProfileMenu|NotificationBell|Modal|AlertBanner|applicant\.api$/ }, args => ({ path: args.path, namespace: 'fixture' }))
     build.onLoad({ filter: /.*/, namespace: 'fixture' }, args => ({
       contents: args.path.includes('useApplicationReview')
         ? `
@@ -26,6 +26,8 @@ const result = await build({
           export const useDecideApplication = () => ({ isPending: false, mutateAsync: async () => ({}) })
           export const useRejectApplicationDocument = () => ({ isPending: false, mutate() {} })
         `
+        : args.path.includes('NotificationBell')
+          ? 'export default function NotificationBell() { return null }'
         : args.path.includes('useAvatar')
           ? 'export const useAvatarUrl = () => ({ data: null })'
         : args.path.includes('useRole')

@@ -40,6 +40,8 @@ export function useMyNotifications(enabled = true) {
     queryFn: () => request<NotificationPage>('?limit=50'),
     enabled,
     staleTime: 60 * 1000,
+    // New notifications reach the bell without a page reload.
+    refetchInterval: 60 * 1000,
   })
 }
 

@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js'
 import { cn } from '@/lib/utils'
 import { usePendingApplicationCount } from '@/modules/applicants/hooks/useApplicationReview'
 import { useAvatarUrl } from '@/modules/auth/hooks/useAvatar'
+import NotificationBell from '@/shared/components/NotificationBell'
 import ProfileMenu from '@/shared/components/ProfileMenu'
 import NavIcon from '@/shared/components/NavIcon'
 import UserAvatar from '@/shared/components/UserAvatar'
@@ -181,6 +182,7 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
         </button>
         <img src={LOGO} alt="" width="32" height="32" className="h-8 w-8 shrink-0 object-contain" />
         <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>
+        <NotificationBell variant="topbar" />
       </header>
 
       {drawerOpen && (
@@ -233,6 +235,8 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
         <nav aria-label={ROLE_NAV_ARIA_LABEL[role]} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
           {navItems(collapsed)}
         </nav>
+
+        <NotificationBell variant="sidebar" collapsed={collapsed} />
 
         {profile(collapsed)}
 
