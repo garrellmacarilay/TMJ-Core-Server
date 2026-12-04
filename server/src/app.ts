@@ -17,7 +17,33 @@ const applicantUpload = multer({ storage: multer.memoryStorage() })
 
 export const app = express()
 
-app.use(cors())
+app.disable('x-powered-by')
+
+// Liveness probe for Render/Docker. Deliberately does not touch Supabase so a database
+// blip does not get the container restarted.
+app.get('/healthz', (_req: Request, res: Response) => {
+  res.json({ status: 'ok' })
+})
+
+// CORS: the browser sends a Bearer token (no cookies), so credentials mode is not needed.
+// CORS_ORIGINS is a comma-separated allowlist (e.g. the Vercel URL). In production an unset
+// list means no cross-origin browser access; outside production it stays open for local dev.
+const corsOrigins = (process.env.CORS_ORIGINS ?? '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''))
+  .filter(Boolean)
+if (process.env.NODE_ENV === 'production' && corsOrigins.length === 0) {
+  console.warn('CORS_ORIGINS is not set: cross-origin browser requests will be blocked.')
+}
+app.use(
+  cors(
+    corsOrigins.length > 0
+      ? { origin: corsOrigins }
+      : process.env.NODE_ENV === 'production'
+        ? { origin: false }
+        : undefined,
+  ),
+)
 app.use(express.json())
 
 // Parse multipart bodies only for the Applicant document-upload endpoint.
