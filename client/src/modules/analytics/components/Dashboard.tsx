@@ -122,7 +122,7 @@ export default function Dashboard({ user, role, onLogout, onNavigate }: Dashboar
     : (analytics?.client_drilldown ?? [])
 
   return (
-    <div className="flex min-h-screen bg-[#f5f5f5] text-[#0d0d0d] font-sans">
+    <div className="flex min-h-screen bg-[#f5f5f5] text-[#0d0d0d] font-sans max-lg:flex-col">
       <AppSidebar role="HR Staff" activePage="Dashboard" user={user} onLogout={onLogout} onNavigate={(page) => onNavigate?.(page)} />
 
       <main className="min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-12">

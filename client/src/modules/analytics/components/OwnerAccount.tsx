@@ -140,7 +140,7 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Own
   }
 
   return (
-    <div className="owner-portal owner-account">
+    <div className="owner-portal owner-account max-lg:flex-col">
       <AppSidebar role={role} activePage={null} onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
       <main className="owner-account__main">

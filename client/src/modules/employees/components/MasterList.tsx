@@ -197,7 +197,7 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
   const listLoading = tab === 'employees' ? employees.isLoading : tab === 'companies' ? clients.isLoading : positions.isLoading
 
   return (
-    <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
+    <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d] max-lg:flex-col">
       {sidebarNav}
 
       <main className="min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-10">

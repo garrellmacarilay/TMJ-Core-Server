@@ -40,7 +40,7 @@ export default function OwnerDashboard({ onLogout, onNavigate, user }: OwnerDash
   const trend = analytics?.churn_retention ?? []
 
   return (
-    <div className="owner-portal owner-dashboard">
+    <div className="owner-portal owner-dashboard max-lg:flex-col">
       <AppSidebar role="Owner" activePage="Dashboard" onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
       <main className="owner-main">

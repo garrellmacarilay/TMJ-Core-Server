@@ -38,7 +38,7 @@ export default function ContractRenewals({ user, onLogout, onNavigate, role = 'O
   })
 
   return (
-    <div className="owner-portal owner-renewals">
+    <div className="owner-portal owner-renewals max-lg:flex-col">
       <AppSidebar role={role} activePage="Dashboard" onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
       <main className="owner-main">

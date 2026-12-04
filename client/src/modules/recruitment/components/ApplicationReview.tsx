@@ -230,7 +230,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
 
   if (viewState === 'review' && selectedId) {
     return (
-      <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
+      <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d] max-lg:flex-col">
         {sidebarNav}
         <main className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto px-4 pb-8 pt-8 sm:px-8 md:pt-10 lg:px-10">
           {successMsg && <AlertBanner variant="success" message={successMsg} onDismiss={() => setSuccessMsg(null)} />}
@@ -502,7 +502,7 @@ export default function ApplicationReview({ user, onLogout, onNavigate }: Applic
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
+    <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d] max-lg:flex-col">
       {sidebarNav}
       <main className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto px-4 pb-8 pt-8 sm:px-8 md:pt-10 lg:px-10">
         <header className="flex shrink-0 flex-col gap-1">

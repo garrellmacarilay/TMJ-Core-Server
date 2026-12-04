@@ -155,7 +155,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   }
 
   return (
-    <div className="tmj-deployment-records flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
+    <div className="tmj-deployment-records flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d] max-lg:flex-col">
       <AppSidebar role={portalRole} activePage={portalRole === 'HR Manager' ? 'Deployment Records' : 'Records'} user={user} onLogout={onLogout} onNavigate={onNavigate} />
 
       <main className="tmj-dr-main min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-10">
@@ -593,7 +593,7 @@ function RecordDetailView({ record, isError, onBack, onLogout, onNavigate, user,
   if (!record) return <div className="flex min-h-screen items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" /></div>
 
   return (
-    <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d]">
+    <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d] max-lg:flex-col">
       <AppSidebar role={userRole === 'HR Manager' ? 'HR Manager' : 'HR Staff'} activePage={userRole === 'HR Manager' ? 'Deployment Records' : 'Records'} user={user} onLogout={onLogout} onNavigate={onNavigate} />
 
       <main className="min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-10">

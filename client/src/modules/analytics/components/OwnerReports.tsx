@@ -38,7 +38,7 @@ export default function OwnerReports({ onLogout, onNavigate, role = 'Owner', use
   const generatedOn = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 
   return (
-    <div className="owner-portal owner-reports">
+    <div className="owner-portal owner-reports max-lg:flex-col">
       <AppSidebar role={role} activePage="Reports" onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
       <main className="owner-main">

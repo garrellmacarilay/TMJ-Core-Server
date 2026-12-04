@@ -54,7 +54,7 @@ export default function ManagerDashboard({ onLogout, onNavigate, user }: Manager
   ]
 
   return (
-    <div className="manager-dashboard">
+    <div className="manager-dashboard max-lg:flex-col">
       <AppSidebar role="HR Manager" activePage="Dashboard" user={user} onLogout={onLogout} onNavigate={onNavigate} />
 
       <main className="manager-dashboard__main">

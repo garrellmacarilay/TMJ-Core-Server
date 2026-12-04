@@ -100,7 +100,7 @@ export default function WorkerDashboardView({ user, onLogout, onNavigate }: Work
   ]
 
   return (
-    <div className="worker-portal">
+    <div className="worker-portal max-lg:flex-col">
       <AppSidebar
         role="Employee"
         activePage="Dashboard"
