@@ -19,7 +19,7 @@ are still pending for most items (see `.agent/state.json`).
 | `client`: `node --test` | Pass (61/61) |
 | `TESTING.md` | Missing; no `test` script in either package.json |
 
-Update 2026-12-04: `server` now has `npm run check`, which runs every `scripts/check-*.mjs` (11/11 pass). Nine of them had gone stale after the permission-matrix, audit and compliance-view changes and were repaired. Their live sections need a signed-in HR Manager: set `TMJ_CHECK_EMAIL` and `TMJ_CHECK_PASSWORD` (for example the seeded demo account) in your shell; without them only the static checks run, and each script says so. Server unit tests run with `npx tsx --test "src/**/*.test.ts"` (46 pass).
+Update 2026-12-04: `server` now has `npm run check`, which runs every `scripts/check-*.mjs` (11/11 pass). Nine of them had gone stale after the permission-matrix, audit and compliance-view changes and were repaired. Their live sections need a signed-in HR Manager: set `TMJ_CHECK_EMAIL` and `TMJ_CHECK_PASSWORD` (for example the seeded demo account) in your shell; without them only the static checks run, and each script says so. Unit tests: `npm test` in `server/` (51 pass) and in `client/` (82 pass).
 
 ## Git
 
