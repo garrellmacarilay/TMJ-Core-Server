@@ -487,7 +487,8 @@ export class ApplicantService {
     // Delete stored rows that the corrected payload no longer contains.
     const deleteIds = [...existingIds].filter((id) => !keepIds.has(id))
     if (deleteIds.length > 0) {
-      await client.from(table).delete().in('id', deleteIds)
+      const { error } = await client.from(table).delete().in('id', deleteIds)
+      if (error) throw new Error(error.message)
     }
   }
 
