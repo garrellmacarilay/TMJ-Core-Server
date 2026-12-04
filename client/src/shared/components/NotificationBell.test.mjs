@@ -49,7 +49,7 @@ test('with nothing unread, or still loading, there is no dot', () => {
 
 test('on desktop the bell is fixed to the top-right of the viewport; the top bar variant is its mobile twin', () => {
   const floating = render({ variant: 'floating' }, 2)
-  assert.match(floating, /fixed[^"]*right-4[^"]*top-4[^"]*z-40[^"]*max-lg:hidden/)
+  assert.match(floating, /fixed[^"]*right-1\.5[^"]*top-1\.5[^"]*z-40[^"]*max-lg:hidden/)
   const top = render({ variant: 'topbar' }, 2)
   assert.match(top, /ml-auto/)
   assert.doesNotMatch(top, /fixed/)

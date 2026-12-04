@@ -38,14 +38,14 @@ export default function NotificationBell({ variant }: NotificationBellProps) {
           'relative flex size-11 shrink-0 items-center justify-center text-black transition-colors hover:bg-[#f8f8f8]',
           FOCUS_RING,
           variant === 'floating'
-            ? 'fixed right-4 top-4 z-40 rounded-full border border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)] max-lg:hidden print:hidden'
+            ? 'fixed right-1.5 top-1.5 z-40 size-9 rounded-full border border-[#e2e8f0] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)] max-lg:hidden print:hidden'
             : 'ml-auto rounded-lg',
           open && 'bg-[#f8f8f8]',
         )}
       >
         <NavIcon name="bell" className="h-5 w-5" />
         {unread > 0 && (
-          <span aria-hidden="true" className="absolute right-2 top-2 size-2.5 rounded-full border-2 border-white bg-[#e7000b]" />
+          <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-2.5 rounded-full border-2 border-white bg-[#e7000b]" />
         )}
       </button>
       {open && <OwnerNotificationsModal anchorRef={trigger} placement="below" onClose={() => setOpen(false)} />}
