@@ -7,7 +7,7 @@ import { TMJ_PERMISSIONS, ROLE_PERMISSIONS, TMJ_ROLES } from './permissions'
 const { readFileSync } = require('node:fs') as typeof import('node:fs')
 const { join } = require('node:path') as typeof import('node:path')
 const dir = join(__dirname, '../../../supabase/migrations')
-const sql = ['20261203142225_tmj_020_permission_tables.sql', '20261203144137_tmj_021_025_permission_policies.sql']
+const sql = ['20261203142225_tmj_020_permission_tables.sql', '20261203144137_tmj_021_025_permission_policies.sql', '20261204083532_employee_excel_import.sql']
   .map((f) => readFileSync(join(dir, f), 'utf8'))
   .join('\n')
 
@@ -25,8 +25,12 @@ test('current_user_has_permission requires an Active profile (latest definition)
 })
 
 test('migrations seed exactly the role/permission pairs in ROLE_PERMISSIONS', () => {
-  const seeded = [...sql.matchAll(/\('([A-Za-z ]+)','([a-z]+:[a-z]+)'\)/g)].map((m) => `${m[1]}|${m[2]}`).sort()
+  const seeded = [
+    ...[...sql.matchAll(/\('([A-Za-z ]+)','([a-z]+:[a-z]+)'\)/g)].map((m) => `${m[1]}|${m[2]}`),
+    // later migrations grant one permission to one role: select r.id, 'key' from public.roles r where r.name = 'Role'
+    ...[...sql.matchAll(/select r\.id, '([a-z]+:[a-z]+)'\s+from public\.roles r\s+where r\.name = '([A-Za-z ]+)'/g)].map((m) => `${m[2]}|${m[1]}`),
+  ].sort()
   const expected = TMJ_ROLES.flatMap((role) => ROLE_PERMISSIONS[role].map((p) => `${role}|${p}`)).sort()
-  assert.equal(expected.length, 34)
+  assert.equal(expected.length, 35)
   assert.deepEqual(seeded, expected)
 })
