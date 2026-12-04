@@ -20,6 +20,24 @@ export default defineConfig(({ command, mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url))
       }
     },
+    build: {
+      rollupOptions: {
+        output: {
+          // Split the big libraries out of the app entry so they download in parallel and stay cached
+          // across deploys. Charts load only with the dashboards that draw them.
+          manualChunks(id) {
+            const path = id.replace(/\\/g, '/') // Windows ids use backslashes
+            if (!path.includes('/node_modules/')) return undefined
+            if (/\/node_modules\/(react|react-dom|scheduler)\//.test(path)) return 'vendor-react'
+            if (/\/node_modules\/(react-router|react-router-dom)\//.test(path)) return 'vendor-router'
+            if (path.includes('/node_modules/@supabase/')) return 'vendor-supabase'
+            if (path.includes('/node_modules/@tanstack/')) return 'vendor-query'
+            if (/\/node_modules\/(recharts|d3-[^/]+|victory-vendor|decimal\.js-light|es-toolkit|immer|redux|react-redux|@reduxjs)\//.test(path)) return 'vendor-charts'
+            return undefined
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
       // Bind to all interfaces so the dev server is reachable from outside a container.
