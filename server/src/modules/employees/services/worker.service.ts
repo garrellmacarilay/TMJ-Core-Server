@@ -49,6 +49,9 @@ export function sanitizeOrFilterValue(value: string): string {
   return value.replace(/[,()\\]/g, '')
 }
 
+/** Most workers a compliance-filtered list will scan (same cap as the roster/analytics queries). */
+const COMPLIANCE_FILTER_SCAN_LIMIT = 5000
+
 function httpError(status: number, message: string) {
   return Object.assign(new Error(message), { status })
 }
@@ -278,8 +281,10 @@ export class WorkerService {
     status?: string
     company_id?: string
     /** US-4.3: filter by the derived compliance badge. The badge comes from the
-     *  `employee_compliance` view (TMJ-060), read for the fetched rows, so this
-     *  filter is applied in JS over the fetched page. */
+     *  `employee_compliance` view (TMJ-060), which this query cannot filter on, so
+     *  when set every worker matching the other filters is scanned (capped at
+     *  COMPLIANCE_FILTER_SCAN_LIMIT), filtered, and only then paginated here —
+     *  `limit`/`offset` and `count` describe the FILTERED list. */
     compliance?: ComplianceBadge
     /** true: only archived workers; otherwise archived workers are excluded. */
     archived?: boolean
@@ -328,17 +333,28 @@ export class WorkerService {
       // current assignment (verified against live PostgREST — dotted-path
       // order() fails with PGRST100, the foreignTable variant is required).
       .order('created_at', { foreignTable: 'deployment', ascending: false })
-      .range(offset, offset + limit - 1)
+    // Without a compliance filter the database paginates. With one, the badge is not a column of this
+    // query, so fetch the whole matching set (capped) and paginate after filtering.
+    const scanAll = Boolean(compliance)
+    query = scanAll
+      ? query.range(0, COMPLIANCE_FILTER_SCAN_LIMIT - 1)
+      : query.range(offset, offset + limit - 1)
 
     const { data, error, count } = await query
 
     if (error) {
       throw new Error(error.message)
     }
+    // Never silently drop workers: if the scan was capped, say so instead of returning a partial filter.
+    if (scanAll && count !== null && count > (data || []).length) {
+      throw new Error(`Too many workers to filter by compliance (${count} > ${COMPLIANCE_FILTER_SCAN_LIMIT}). Narrow the search first.`)
+    }
 
-    // Requirement counts + badge for exactly the fetched employees, from the
-    // database view (one copy of the rules, shared with analytics).
-    const complianceByEmployee = await fetchEmployeeCompliance(client, (data || []).map((row: any) => row.id))
+    // Requirement counts + badge from the database view (one copy of the rules, shared with analytics):
+    // for exactly the fetched page, or for the whole roster when scanning for a compliance filter.
+    const complianceByEmployee = scanAll
+      ? await fetchEmployeeCompliance(client)
+      : await fetchEmployeeCompliance(client, (data || []).map((row: any) => row.id))
 
     const formatted = (data || []).map((row: any) => {
       const profile = row.profiles
@@ -346,7 +362,7 @@ export class WorkerService {
       // start) — the embed arrives pre-sorted by the query's order clause.
       const deployments: any[] = row.deployment || []
       const deployment = deployments[0]
-      const { requirements, compliance } = complianceFor(complianceByEmployee, row.id)
+      const { requirements, compliance: badge } = complianceFor(complianceByEmployee, row.id)
       return {
         id: row.id,
         employee_id: row.id,
@@ -375,18 +391,16 @@ export class WorkerService {
         archive_reason: row.archive_reason ?? null,
         archived_by_name: row.archiver ? `${row.archiver.first_name} ${row.archiver.last_name}`.trim() : null,
         requirements,
-        compliance,
+        compliance: badge,
       } as HrDeploymentRecordWithRequirements
     })
 
-    // US-4.3: the compliance filter is applied AFTER the badge is read from the
-    // view (employees cannot embed the view, so it is a second read). When the
-    // filter is active the reported count is the filtered count; when it is
-    // not, the PostgREST `count` (the true total for the SQL filters) is
-    // preserved so the UI's "X of Y" stays accurate.
-    const filtered = compliance ? formatted.filter((r: HrDeploymentRecordWithRequirements) => r.compliance === compliance) : formatted
-
-    return { data: filtered, count: compliance ? filtered.length : count }
+    // US-4.3: filter by badge BEFORE paginating, so every page is full and `count` is the true size of the
+    // filtered list. Without the filter, the PostgREST `count` (the true total for the SQL filters) is
+    // kept so the UI's "X of Y" stays accurate.
+    if (!compliance) return { data: formatted, count }
+    const filtered = formatted.filter((r: HrDeploymentRecordWithRequirements) => r.compliance === compliance)
+    return { data: filtered.slice(offset, offset + limit), count: filtered.length }
   }
 
   /**
