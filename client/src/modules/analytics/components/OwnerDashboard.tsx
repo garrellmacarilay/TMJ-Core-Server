@@ -13,7 +13,7 @@ import {
 } from 'recharts'
 import { useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
 import OwnerNotificationsModal from './OwnerNotificationsModal'
-import OwnerSidebar from './OwnerSidebar'
+import AppSidebar from '@/shared/components/AppSidebar'
 
 const assetRoot = '/images/owner-portal'
 const gridLine = '#eeeeee'
@@ -41,7 +41,7 @@ export default function OwnerDashboard({ onLogout, onNavigate, user }: OwnerDash
 
   return (
     <div className="owner-portal owner-dashboard">
-      <OwnerSidebar activePage="Dashboard" onLogout={onLogout} onNavigate={onNavigate} user={user} />
+      <AppSidebar role="Owner" activePage="Dashboard" onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
       <main className="owner-main">
         <div className="owner-inner">

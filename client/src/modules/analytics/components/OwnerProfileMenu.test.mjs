@@ -4,7 +4,8 @@ import test from 'node:test'
 
 const profileMenu = readFileSync(new URL('../../../shared/components/ProfileMenu.tsx', import.meta.url), 'utf8')
 const profileMenuStyles = readFileSync(new URL('../../../shared/components/ProfileMenu.css', import.meta.url), 'utf8')
-const sidebar = readFileSync(new URL('./OwnerSidebar.tsx', import.meta.url), 'utf8')
+const sidebar = readFileSync(new URL('../../../shared/components/AppSidebar.tsx', import.meta.url), 'utf8')
+const app = readFileSync(new URL('../../../app/App.tsx', import.meta.url), 'utf8')
 
 test('shared profile menu uses accessible menu behavior', () => {
   assert.match(profileMenu, /role="menu"/)
@@ -36,10 +37,11 @@ test('shared profile menu exposes account and logout actions', () => {
   assert.match(profileMenu, />\s*Log out\s*</)
 })
 
-test('owner sidebar uses the shared profile menu and maps My Account', () => {
+test('the shared sidebar uses the shared profile menu and My Account is routed', () => {
   assert.match(sidebar, /import ProfileMenu from '@\/shared\/components\/ProfileMenu'/)
   assert.match(sidebar, /<ProfileMenu[\s\S]*?onLogout=\{onLogout\}/)
-  assert.match(sidebar, /onNavigate\(page === 'My Account' \? 'Account' : page\)/)
+  assert.match(sidebar, /<ProfileMenu[\s\S]*?onNavigate=\{onNavigate\}/)
+  assert.match(app, /case 'Account':\s+case 'My Account':\s+return 'my-account'/)
   assert.doesNotMatch(sidebar, /OwnerProfileMenu/)
   assert.doesNotMatch(sidebar, /onClick=\{onLogout\}/)
 })

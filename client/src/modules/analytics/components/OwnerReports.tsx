@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
 import OwnerNotificationsModal from './OwnerNotificationsModal'
-import OwnerSidebar from './OwnerSidebar'
+import AppSidebar from '@/shared/components/AppSidebar'
 import { downloadCsv } from '@/shared/utils/exportCsv'
 
 const assetRoot = '/images/owner-portal'
@@ -39,7 +39,7 @@ export default function OwnerReports({ onLogout, onNavigate, role = 'Owner', use
 
   return (
     <div className="owner-portal owner-reports">
-      <OwnerSidebar role={role} activePage="Reports" onLogout={onLogout} onNavigate={onNavigate} user={user} />
+      <AppSidebar role={role} activePage="Reports" onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
       <main className="owner-main">
         <div className="owner-inner">

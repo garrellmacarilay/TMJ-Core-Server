@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/shared/config/supabase'
 import AlertBanner from '@/shared/components/AlertBanner'
-import OwnerSidebar from './OwnerSidebar'
+import AppSidebar from '@/shared/components/AppSidebar'
 import { useWorkerDashboard } from '@/modules/employees/hooks/useWorkerDashboard'
 
 const assetRoot = '/images/owner-account'
@@ -141,7 +141,7 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Own
 
   return (
     <div className="owner-portal owner-account">
-      <OwnerSidebar role={role} activePage={null} onLogout={onLogout} onNavigate={onNavigate} user={user} />
+      <AppSidebar role={role} activePage={null} onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
       <main className="owner-account__main">
         <div className="owner-account__content">

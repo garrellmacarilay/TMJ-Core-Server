@@ -18,310 +18,6 @@
   font: inherit;
 }
 
-.owner-sidebar {
-  position: relative;
-  display: flex;
-  width: 240px;
-  min-height: 100dvh;
-  flex: 0 0 240px;
-  flex-direction: column;
-  gap: 8px;
-  padding: 24px 16px;
-  border-right: 1px solid #e2e8f0;
-  background: #fff;
-  transition: width 200ms ease, flex-basis 200ms ease;
-}
-
-.owner-sidebar--collapsed {
-  width: 80px;
-  flex-basis: 80px;
-}
-
-.owner-sidebar__brand {
-  display: flex;
-  height: 48px;
-  align-items: center;
-  gap: 10px;
-  padding: 0 0 12px 12px;
-  overflow: hidden;
-}
-
-.owner-sidebar__logo {
-  display: block;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  object-fit: contain;
-}
-
-.owner-sidebar__brand-name {
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.owner-sidebar__nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.owner-sidebar__nav-button {
-  display: flex;
-  width: 100%;
-  height: 44px;
-  flex: 0 0 44px;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #0d0d0d;
-  cursor: pointer;
-  text-align: left;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.owner-sidebar__nav-button:hover {
-  background: #f8f8f8;
-}
-
-.owner-sidebar__nav-button.is-active {
-  background: #feefe9;
-  color: #f54a00;
-}
-
-.owner-sidebar__nav-button:focus-visible,
-.owner-sidebar__profile:focus-visible,
-.owner-sidebar__collapse:focus-visible {
-  outline: 3px solid rgb(245 74 0 / 24%);
-  outline-offset: 2px;
-}
-
-.owner-sidebar__nav-icon {
-  display: block;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
-  object-fit: contain;
-}
-
-.owner-sidebar__profile {
-  display: flex;
-  width: 100%;
-  height: 52px;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  margin-top: auto;
-  overflow: hidden;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-}
-
-.owner-sidebar__profile:hover {
-  background: #f8f8f8;
-}
-
-.owner-sidebar__profile-image {
-  display: block;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  border-radius: 999px;
-  object-fit: cover;
-}
-
-.owner-sidebar__profile-copy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  white-space: nowrap;
-}
-
-.owner-sidebar__profile-copy strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.owner-sidebar__profile-copy span {
-  color: #525252;
-  font-size: 11px;
-}
-
-.owner-sidebar__collapse {
-  position: absolute;
-  top: 32px;
-  right: -16px;
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 12%);
-  cursor: pointer;
-}
-
-.owner-sidebar__collapse-icon {
-  width: 14px;
-  height: 14px;
-  transition: transform 200ms ease;
-}
-
-.owner-sidebar__collapse-icon.is-collapsed {
-  transform: rotate(180deg);
-}
-
-.owner-profile-menu {
-  position: absolute;
-  bottom: 84px;
-  left: 16px;
-  z-index: 20;
-  display: flex;
-  width: 260px;
-  min-height: 160px;
-  flex-direction: column;
-  gap: 12px;
-  padding: 8px;
-  overflow: hidden;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 6px 20px -2px rgb(0 0 0 / 14%);
-}
-
-.owner-profile-menu:focus-visible {
-  outline: 3px solid rgb(245 74 0 / 24%);
-  outline-offset: 2px;
-}
-
-.owner-profile-menu__header {
-  display: flex;
-  width: 100%;
-  height: 48px;
-  flex: 0 0 48px;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-  overflow: hidden;
-}
-
-.owner-profile-menu__avatar {
-  display: block;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
-  overflow: hidden;
-  border-radius: 20px;
-  background: #ffcc8a;
-}
-
-.owner-profile-menu__avatar img {
-  display: block;
-  width: 40px;
-  height: 40px;
-  object-fit: cover;
-}
-
-.owner-profile-menu__identity {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.owner-profile-menu__identity strong,
-.owner-profile-menu__identity span {
-  max-width: 184px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.owner-profile-menu__identity strong {
-  color: #000;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.owner-profile-menu__identity span {
-  color: #525252;
-  font-size: 12px;
-}
-
-.owner-profile-menu__divider {
-  width: 100%;
-  height: 1px;
-  flex: 0 0 1px;
-  background: #e2e8f0;
-}
-
-.owner-profile-menu__row {
-  display: flex;
-  width: 100%;
-  height: 20px;
-  flex: 0 0 20px;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 8px;
-  overflow: hidden;
-  border-radius: 8px;
-  color: #0d0d0d;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.owner-profile-menu__row img {
-  display: block;
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
-}
-
-.owner-profile-menu__account {
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-}
-
-.owner-profile-menu__account:hover {
-  background: #f8f8f8;
-}
-
-.owner-profile-menu__account:focus-visible {
-  outline: 3px solid rgb(245 74 0 / 24%);
-  outline-offset: 2px;
-}
-
-.owner-profile-menu__logout {
-  border: 0;
-  background: transparent;
-  color: #e7000b;
-  cursor: pointer;
-  text-align: left;
-}
-
-.owner-profile-menu__logout:hover {
-  background: #fff1f2;
-}
-
-.owner-profile-menu__logout:focus-visible {
-  outline: 3px solid rgb(231 0 11 / 22%);
-  outline-offset: 2px;
-}
-
 .owner-account {
   height: 100dvh;
   overflow: hidden;
@@ -1099,36 +795,6 @@
     flex-direction: column;
   }
 
-  .owner-sidebar,
-  .owner-sidebar--collapsed {
-    width: 100%;
-    min-height: auto;
-    flex-basis: auto;
-    padding: 12px 16px;
-    border-right: 0;
-    border-bottom: 1px solid #e2e8f0;
-  }
-
-  .owner-sidebar__brand {
-    padding: 0 0 8px 4px;
-  }
-
-  .owner-sidebar__nav {
-    flex-direction: row;
-    overflow-x: auto;
-  }
-
-  .owner-sidebar__nav-button {
-    width: auto;
-    flex: 0 0 auto;
-  }
-
-  .owner-sidebar__profile,
-  .owner-sidebar__collapse,
-  .owner-profile-menu {
-    display: none;
-  }
-
   .owner-main {
     padding: 28px 16px 48px;
   }
@@ -1139,8 +805,8 @@
   }
 
   .owner-summary,
-  .owner-dashboard-grid__secondary,
-  .owner-report-summary-grid {
+.owner-dashboard-grid__secondary,
+.owner-report-summary-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1150,7 +816,7 @@
   }
 
   .owner-report-filters select,
-  .owner-report-filters button {
+.owner-report-filters button {
     width: 100%;
     margin-left: 0;
   }
@@ -1193,7 +859,7 @@
   }
 
   .owner-account__action,
-  .owner-account__action--wide {
+.owner-account__action--wide {
     width: 100%;
   }
 
@@ -1223,7 +889,6 @@
 
 /* Reports: "Generate PDF" uses the browser's print / Save as PDF. Print only the report. */
 @media print {
-  .owner-reports .owner-sidebar,
   .owner-reports .owner-topbar,
   .owner-reports .owner-report-filters {
     display: none !important;
