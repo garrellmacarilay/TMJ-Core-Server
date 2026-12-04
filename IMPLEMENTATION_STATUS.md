@@ -93,7 +93,7 @@ are still pending for most items (see `.agent/state.json`).
 2. Opening Contract Renewals to Manager and Staff (RBAC change; TMJ-121 approval mentions it, but the route still says Owner-only).
 3. Dispatch Slip / Dispatch Form flow (marked unresolved).
 4. Applying pending-review migrations 00004 and 00005.
-5. Decided 2026-12-04: `compliance_status` is computed in the database on read (no stored column, no trigger). The database view itself is still to be drafted.
+5. Decided 2026-12-04: `compliance_status` is computed in the database on read (no stored column, no trigger). The database view `employee_compliance` was applied the same day.
 
 ## Session 2026-11-30 (late) — "finish it now"
 
@@ -168,7 +168,7 @@ Walkthrough complete for HR Manager, HR Staff, Worker, Owner. Applicant role not
 1. **Signed-in walkthrough on dev** — done for HR Manager, HR Staff, Worker, Owner (above). Open: applicant email in review (governed).
 2. **Excel import** — template, duplicate rule, account-creation rule, and the parser dependency.
 3. **Dispatch Slip / Dispatch Form** — flow still marked unresolved (open decision).
-4. **`compliance_status`** — decided 2026-12-04 (computed on read in the database, no trigger). Remaining: draft the database view (governed), then contract-expiry / document notifications need a scheduled check.
+4. **`compliance_status`** — decided 2026-12-04 (computed on read in the database, no trigger). The database view `employee_compliance` is applied (2026-12-04); remaining: switch the server's lists, filters and analytics to read it, and decide the label for workers with no requirement rows. Contract-expiry / document notifications need a scheduled check.
 5. **User Stories 3.7/3.8**, **Facebook login scope** — open issues (AGENTS.md §6).
 6. **Approve or reject the re-upload draft** (`4d21e60`, `476f47a`).
 7. **Production rollout** of the 12 migrations + reconciling TMJ_Core's migration history (separate approval).
