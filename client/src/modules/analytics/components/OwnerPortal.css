@@ -100,7 +100,8 @@
   width: 80px;
   height: 80px;
   flex: 0 0 80px;
-  object-fit: contain;
+  border-radius: 999px;
+  object-fit: cover;
 }
 
 .owner-account__identity {
@@ -223,6 +224,24 @@
   padding: 12px 5px;
 }
 
+.owner-account__photo-actions {
+  display: flex;
+  flex: 0 0 150px;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.owner-account__photo-actions .owner-account__photo-action {
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+.owner-account__action--secondary {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #0d0d0d;
+}
+
 .owner-account__action--wide {
   width: 250px;
 }
@@ -230,6 +249,11 @@
 .owner-account__action:disabled {
   cursor: not-allowed;
   opacity: 1;
+}
+
+.owner-account__photo-action:disabled {
+  cursor: progress;
+  opacity: 0.6;
 }
 
 .owner-notifications {
@@ -841,7 +865,7 @@
     padding: 22px 20px;
   }
 
-  .owner-account__photo-action {
+  .owner-account__photo-actions {
     width: 100%;
     flex-basis: 100%;
   }

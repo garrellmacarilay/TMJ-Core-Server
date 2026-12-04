@@ -1,9 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/shared/config/supabase'
 import AlertBanner from '@/shared/components/AlertBanner'
 import AppSidebar from '@/shared/components/AppSidebar'
+import UserAvatar from '@/shared/components/UserAvatar'
+import { validateAvatarFile } from '@/modules/auth/api/avatar.api'
+import { useAvatarUrl, useRemoveAvatar, useUploadAvatar } from '@/modules/auth/hooks/useAvatar'
 import { useWorkerDashboard } from '@/modules/employees/hooks/useWorkerDashboard'
 
 const assetRoot = '/images/owner-account'
@@ -58,6 +61,32 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Own
   })
   const [names, setNames] = useState({ first_name: '', middle_name: '', last_name: '' })
   const [notice, setNotice] = useState<{ variant: 'success' | 'error'; message: string } | null>(null)
+
+  // Own profile photo: validated here for a quick message, and again (authoritatively) by the server.
+  const { data: avatarUrl } = useAvatarUrl(user.id)
+  const uploadPhoto = useUploadAvatar(user.id)
+  const removePhoto = useRemoveAvatar(user.id)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const photoBusy = uploadPhoto.isPending || removePhoto.isPending
+  const choosePhoto = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = '' // lets the same file be chosen again after an error
+    if (!file) return
+    const problem = validateAvatarFile(file)
+    if (problem) return setNotice({ variant: 'error', message: problem })
+    setNotice(null)
+    uploadPhoto.mutate(file, {
+      onSuccess: () => setNotice({ variant: 'success', message: 'Your profile photo was updated.' }),
+      onError: (error) => setNotice({ variant: 'error', message: error.message }),
+    })
+  }
+  const deletePhoto = () => {
+    setNotice(null)
+    removePhoto.mutate(undefined, {
+      onSuccess: () => setNotice({ variant: 'success', message: 'Your profile photo was removed.' }),
+      onError: (error) => setNotice({ variant: 'error', message: error.message }),
+    })
+  }
   useEffect(() => {
     if (profile.data) {
       setNames({
@@ -157,7 +186,7 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Own
           </div>
 
           <section aria-labelledby="owner-account-profile-heading" className="owner-account__card owner-account__profile-card">
-            <img src={`${assetRoot}/account-avatar.png`} alt="" className="owner-account__avatar" />
+            <UserAvatar src={avatarUrl} fallback={`${assetRoot}/account-avatar.png`} size={80} className="owner-account__avatar" />
             <div className="owner-account__identity">
               <h2 id="owner-account-profile-heading">{fullName}</h2>
               <span className="owner-account__role">
@@ -165,9 +194,24 @@ export default function OwnerAccount({ onBack, onLogout, onNavigate, role = 'Own
                 {roleLabel}
               </span>
             </div>
-            <button type="button" disabled title="Profile photo updates are not available" className="owner-account__action owner-account__photo-action">
-              Change Photo
-            </button>
+            <div className="owner-account__photo-actions">
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Choose a profile photo"
+                onChange={choosePhoto}
+                hidden
+              />
+              <button type="button" onClick={() => photoInput.current?.click()} disabled={photoBusy} className="owner-account__action owner-account__photo-action">
+                {uploadPhoto.isPending ? 'Uploading…' : 'Change Photo'}
+              </button>
+              {avatarUrl && (
+                <button type="button" onClick={deletePhoto} disabled={photoBusy} className="owner-account__action owner-account__photo-action owner-account__action--secondary">
+                  {removePhoto.isPending ? 'Removing…' : 'Remove Photo'}
+                </button>
+              )}
+            </div>
           </section>
 
           <p id="owner-account-hr-note" className="text-xs text-[#525252]">

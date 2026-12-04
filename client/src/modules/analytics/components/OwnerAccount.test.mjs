@@ -49,3 +49,23 @@ test('worker My Account fills HR-managed fields from the employee record, only f
   assert.match(src, /value: workerRecord\?\.employee\?\.employee_no \|\|/)
   assert.match(src, /value: workerRecord\?\.deployment\?\.position \|\|/)
 })
+
+test('my account lets a user change and remove their own profile photo', () => {
+  assert.doesNotMatch(source, /Profile photo updates are not available/)
+  assert.match(source, /useAvatarUrl\(user\.id\)/)
+  assert.match(source, /accept="image\/jpeg,image\/png,image\/webp"/)
+  // Checked in the browser for a quick message, then again by the server.
+  assert.match(source, /validateAvatarFile\(file\)/)
+  assert.match(source, /event\.target\.value = ''/)
+  assert.match(source, /uploadPhoto\.mutate\(file/)
+  assert.match(source, /Your profile photo was updated\./)
+  assert.match(source, /Your profile photo was removed\./)
+  // Remove only appears when there is a photo; the default avatar stays the fallback.
+  assert.match(source, /\{avatarUrl && \(\s*<button[\s\S]*?Remove Photo/)
+  assert.match(source, /<UserAvatar src=\{avatarUrl\} fallback=\{`\$\{assetRoot\}\/account-avatar\.png`\}/)
+  // Both actions are disabled while a request is in flight.
+  assert.match(source, /const photoBusy = uploadPhoto\.isPending \|\| removePhoto\.isPending/)
+  assert.match(source, /disabled=\{photoBusy\}/)
+  // Photo changes go through the API, never straight to storage or the table.
+  assert.doesNotMatch(source, /storage\.from|from\(['"]profiles['"]\)/)
+})
