@@ -84,7 +84,7 @@ test('worker dashboard returns only the name of the worker\'s own client factory
 test('Owner history is a server-shaped summary without changed values, IP, or profile id', () => {
   const analytics = between('async getAnalyticsDashboard(', '// ---- Roster aggregation')
   assert.match(analytics, /const ownerSummary = callerRole === 'Owner'/)
-  assert.match(analytics, /await \(ownerSummary \? getSupabaseAdmin\(\) : client\)\s*\.from\('logs'\)/)
+  assert.match(analytics, /const logsQuery = \(ownerSummary \? getSupabaseAdmin\(\) : client\)\s*\.from\('logs'\)/)
   assert.match(analytics, /old_values: ownerSummary \? null :/)
   assert.match(analytics, /ip_address: ownerSummary \? null :/)
   assert.match(analytics, /profile_id: ownerSummary \? null :/)

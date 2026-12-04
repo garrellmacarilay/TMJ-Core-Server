@@ -71,24 +71,27 @@ export class WorkerService {
       global: { headers: { Authorization: `Bearer ${accessToken}` } },
     })
 
-    // 1. Fetch profile name and role. Email is already available from the session.
-    const { data: profile, error: profileError } = await userClient
-      .from('profiles')
-      .select('id, first_name, middle_name, last_name, role_id, roles(name)')
-      .eq('id', userId)
-      .single()
+    // 1-2. Fetch the profile (name and role; email is already available from the
+    // session) and the employee record together: neither needs the other's result.
+    const [profileResult, employeeResult] = await Promise.all([
+      userClient
+        .from('profiles')
+        .select('id, first_name, middle_name, last_name, role_id, roles(name)')
+        .eq('id', userId)
+        .single(),
+      userClient
+        .from('employees')
+        .select('*')
+        .eq('profile_id', userId)
+        .single(),
+    ])
 
+    const { data: profile, error: profileError } = profileResult
     if (profileError || !profile) {
       throw new Error('Profile not found')
     }
 
-    // 2. Fetch employee record
-    const { data: employee, error: employeeError } = await userClient
-      .from('employees')
-      .select('*')
-      .eq('profile_id', userId)
-      .single()
-
+    const { data: employee, error: employeeError } = employeeResult
     if (employeeError && employeeError.code !== 'PGRST116') { // PGRST116 = no rows
       throw new Error(employeeError.message)
     }
@@ -622,7 +625,7 @@ export class WorkerService {
     // never-deployed workers still count toward the roster; requirement rows
     // for the urgent-alerts counter). Unpaged — the dashboard aggregates the
     // whole roster, and the aggregate must not silently miss rows past a page.
-    const { data: roster, error: rosterError } = await client
+    const rosterQuery = client
       .from('employees')
       .select(
         `id, employee_no, created_at, archived_at,
@@ -633,15 +636,13 @@ export class WorkerService {
       .order('created_at', { foreignTable: 'deployment', ascending: false })
       .range(0, 4999)
 
-    if (rosterError) throw new Error(rosterError.message)
-
     // ---- Query 2: the recent-history audit feed ----------------------------
     // AC6: the most recent CRUD actions by HR Staff. The audit_action enum is
     // ('Create','Update','Delete','Login','Generate'); the feed filters to the
     // three CRUD actions in PostgREST via in() so Login/Generate events don't
     // drown out record activity. RLS `logs_select_hr` already scopes reads to
     // HR roles; the actor's name comes from the profiles embed.
-    const { data: logsRows, error: logsError } = await (ownerSummary ? getSupabaseAdmin() : client)
+    const logsQuery = (ownerSummary ? getSupabaseAdmin() : client)
       .from('logs')
       .select(
         `id, profile_id, module, action, old_values, new_values, ip_address, created_at,
@@ -651,22 +652,46 @@ export class WorkerService {
       .order('created_at', { ascending: false })
       .range(0, 19)
 
+    // The roster's embedded company relation can be absent under an Owner's
+    // row-level read context even when the deployment carries a company ID.
+    // Resolve those IDs through the existing authorized client-company read so
+    // analytics presents the same meaningful client labels as other HR views.
+    const companiesQuery = client
+      .from('client_companies')
+      .select('id, company_name')
+      .range(0, 4999)
+
+    // The four reads are independent, so they run together instead of paying the
+    // database round trip four times in a row. Errors are checked in the original
+    // order below, so the same failure is reported as before.
+    const [rosterResult, logsResult, companiesResult, complianceResult] = await Promise.all([
+      rosterQuery,
+      logsQuery,
+      companiesQuery,
+      // Per-employee compliance for the whole roster, from the same database view
+      // the worker list uses, so the urgent-alerts tile and the compliance
+      // overview tile cannot disagree.
+      fetchEmployeeCompliance(client).then(
+        (value) => ({ value, error: null as unknown }),
+        (error: unknown) => ({ value: null, error }),
+      ),
+    ])
+
+    const { data: roster, error: rosterError } = rosterResult
+    if (rosterError) throw new Error(rosterError.message)
+
+    const { data: logsRows, error: logsError } = logsResult
     if (logsError) {
       // Same discipline as getDeploymentRecord: a failing audit feed must not
       // read as "no history".
       throw new Error(`Failed to load recent history: ${logsError.message}`)
     }
 
-    // The roster's embedded company relation can be absent under an Owner's
-    // row-level read context even when the deployment carries a company ID.
-    // Resolve those IDs through the existing authorized client-company read so
-    // analytics presents the same meaningful client labels as other HR views.
-    const { data: companyRows, error: companiesError } = await client
-      .from('client_companies')
-      .select('id, company_name')
-      .range(0, 4999)
-
+    const { data: companyRows, error: companiesError } = companiesResult
     if (companiesError) throw new Error(`Failed to load client companies: ${companiesError.message}`)
+
+    if (complianceResult.error) throw complianceResult.error
+    const complianceByEmployee = complianceResult.value!
 
     const companyNames = new Map<string, string>((companyRows || []).map((company: any): [string, string] => [
       String(company.id),
@@ -693,11 +718,6 @@ export class WorkerService {
           }
         : null,
     }))
-
-    // Per-employee compliance for the whole roster, from the same database view
-    // the worker list uses, so the urgent-alerts tile and the compliance
-    // overview tile cannot disagree.
-    const complianceByEmployee = await fetchEmployeeCompliance(client)
 
     // ---- Roster aggregation (all derived in JS — PostgREST has no embed
     //      aggregates on this api version, same as the US-3.9 rollups) -------
