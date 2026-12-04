@@ -58,7 +58,7 @@ export default function AccessDeniedView({ user, onLogout }: AccessDeniedViewPro
       </div>
 
       {/* Right Visual Panel */}
-      <div className="hidden md:block flex-[1.1] relative bg-[url('/src/assets/login_bg.png')] bg-cover bg-no-repeat animate-fade-in">
+      <div className="hidden md:block flex-[1.1] relative bg-[url('/src/assets/login_bg.webp')] bg-cover bg-no-repeat animate-fade-in">
         <div className="absolute inset-0 bg-gradient-to-b from-black/10 to-black/60" />
         <div className="absolute bottom-16 left-16 text-white z-10 font-sans animate-slide-up">
           <span className="text-4xl font-extrabold block drop-shadow-md">TMJ Manpower Services</span>

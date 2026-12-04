@@ -132,7 +132,7 @@ export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginForm
         </div>
       </section>
       <div className="login-photo">
-        <img src="/images/login/d69c3.png" alt="TMJ team gathered together in their company uniforms" loading="lazy" />
+        <img src="/images/login/d69c3.webp" alt="TMJ team gathered together in their company uniforms" loading="lazy" />
       </div>
     </main>
   )

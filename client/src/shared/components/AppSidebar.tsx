@@ -16,7 +16,7 @@ import {
 } from '@/shared/navigation/navigation'
 import { useSidebarCollapsed } from '@/shared/navigation/useSidebarCollapsed'
 
-const LOGO = '/images/owner-portal/logo.png'
+const LOGO = '/images/owner-portal/logo.webp'
 const DEFAULT_AVATAR = '/images/owner-portal/profile.png'
 /** Desktop sidebar from this width up; below it the navigation lives in a top bar + drawer. */
 const DESKTOP_QUERY = '(min-width: 1024px)'

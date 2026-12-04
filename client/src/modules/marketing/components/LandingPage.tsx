@@ -58,7 +58,7 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
             <p>Streamlined Recruitment. Compliance Deployment<br className="landing-desktop-break" /> Tracking. Reliable Manpower for Operational success.</p>
             <button className="landing-button landing-join" onClick={onNavigateToLogin}>Join Our Network</button>
           </div>
-          <img className="landing-hero-image" src={asset('dc0ef.png')} width="558" height="349" alt="TMJ Manpower Services team gathered at a business event" fetchPriority="high" />
+          <img className="landing-hero-image" src={asset('dc0ef.webp')} width="558" height="349" alt="TMJ Manpower Services team gathered at a business event" fetchPriority="high" />
         </section>
         <section id="services" className="landing-services landing-container" aria-labelledby="services-title">
           <h2 id="services-title">Our Services</h2>
@@ -98,7 +98,7 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
             <ul>{contacts.map(({ text, icon, href }) => <li key={text}><img src={asset(icon)} alt="" />{href ? <a href={href}>{text}</a> : <span>{text}</span>}</li>)}</ul>
           </div>
           <a href={mapUrl} className="landing-map" aria-label="Open the office location in Google Maps">
-            <img src={asset('e635a.png')} alt="Map of Bagbaguin, Meycauayan, Bulacan" width="800" height="800" loading="lazy" />
+            <img src={asset('e635a.webp')} alt="Map of Bagbaguin, Meycauayan, Bulacan" width="800" height="800" loading="lazy" />
           </a>
         </section>
       </main>
