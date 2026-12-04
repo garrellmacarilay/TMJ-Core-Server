@@ -98,7 +98,7 @@ test('icons are inline SVG that follow the text colour, and the display name fal
 
 test('below 1024px a top bar with a hamburger replaces the desktop sidebar', () => {
   const html = render('HR Manager', 'Dashboard')
-  assert.match(html, /<header class="[^"]*\bsticky\b[^"]*\blg:hidden\b[^"]*"[\s\S]*?aria-label="Open navigation menu" aria-expanded="false" aria-controls="app-sidebar-drawer"/)
+  assert.match(html, /<header id="app-topbar" class="[^"]*\bsticky\b[^"]*\blg:hidden\b[^"]*"[\s\S]*?aria-label="Open navigation menu" aria-expanded="false" aria-controls="app-sidebar-drawer"/)
   assert.match(html, /<aside id="app-sidebar"[^>]*class="[^"]*\bhidden\b[^"]*\blg:flex\b/)
   // The drawer is only mounted while open, so a closed page has no drawer markup (and no duplicate landmarks).
   assert.doesNotMatch(html, /id="app-sidebar-drawer"/)
@@ -148,4 +148,11 @@ test('the sidebar shows the signed-in user\'s own photo, and the default avatar 
   assert.match(without, /<img src="\/images\/owner-portal\/profile\.png"[^>]*rounded-full/)
   assert.equal(globalThis.profileMenuAvatar, undefined)
   delete globalThis.avatarUrl
+})
+
+test('page stylesheets cannot restyle the navigation: its buttons revert to the layered cascade', () => {
+  const css = readFileSync(new URL('../../styles/globals.css', import.meta.url), 'utf8')
+  assert.match(css, /#app-sidebar button,\s*#app-sidebar-drawer button,\s*#app-topbar button \{\s*font: revert-layer;\s*\}/)
+  // The rule only reaches the top bar if the component carries that id.
+  assert.match(readFileSync(new URL('./AppSidebar.tsx', import.meta.url), 'utf8'), /<header id="app-topbar"/)
 })

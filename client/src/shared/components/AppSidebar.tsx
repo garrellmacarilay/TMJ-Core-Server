@@ -167,7 +167,7 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
   return (
     <>
       {/* Mobile / tablet top bar */}
-      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-[#e2e8f0] bg-white px-3 print:hidden lg:hidden">
+      <header id="app-topbar" className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-[#e2e8f0] bg-white px-3 print:hidden lg:hidden">
         <button
           ref={hamburger}
           type="button"

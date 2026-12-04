@@ -266,3 +266,14 @@ body {
   from { transform: translateY(30px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+/* The shared navigation (desktop sidebar, mobile drawer and top bar) is styled only by its own utility classes.
+   Page stylesheets are not layered, and several set `font: inherit` on every button inside their page root
+   (.manager-dashboard, .tmj-deployment-records, .owner-portal), which made the same menu render at 16px/400
+   on those pages and 14px/500 on others. Reverting to the layered cascade makes the navigation look identical
+   on every page, whichever page stylesheets are loaded. */
+#app-sidebar button,
+#app-sidebar-drawer button,
+#app-topbar button {
+  font: revert-layer;
+}
