@@ -68,7 +68,7 @@ Update 2026-12-04: `server` now has `npm run check`, which runs every `scripts/c
 | Staff | Worker Records / Worker Profile | Page | 10:5203, 10:6801 | Partial (StaffWorkerDetails, TMJ-114/118 in progress) | Done (`/employees`, `/employees/:id`) | |
 | Staff | Add Records | Page | 10:5121? | Partial | Done (POST `/employees`) | |
 | Staff | Client Factories / Client Workers | Pages | 10:5160, 10:5189 | Done: add/edit client factories in Master Lists (`2c803ea`) | Done: `/api/employees/catalog/companies` (catalog:manage, audited, no delete) (`d3be9a9`) | Client Workers drill-down page not separate from Master Lists |
-| Staff | Import Excel | Modal | 10:7182? | Missing | Missing | BLOCKED (Gar): no agreed column template / duplicate rule / whether rows create login accounts; needs a parser dependency (recommend exceljs, not npm `xlsx`) |
+| Staff | Import Excel | Modal | 10:7182? | Done: workers:import (HR Staff only), template download, Check file then Import, all-or-nothing upsert by Employee No, encrypted IDs, audit rows without ID values | Done | Done (2026-12-04): migration 20261204083532, POST /employees/import/preview and /commit, ImportExcelModal; verified live with synthetic data |
 | Staff | Master List of Positions | Page | 10:5944? | Done: Positions tab, add/edit, activate/deactivate (`2c803ea`) | Done: `/api/employees/catalog/positions` (`d3be9a9`) | |
 | Staff | Generate COE | Modal | 10:7175? | Done (CoePreviewModal) | Done (`/employees/:id/coe`) | Pending-review RLS migration 00004 |
 | Staff | Generate ID | Modal | 10:7166? | Done (IdCardPreviewModal) | Done (`/employees/:id/id-card`) | |
