@@ -7,6 +7,7 @@
 # Browser -> http://localhost:<port> (host ports). Container -> container uses the service
 # name (http://server:3000); the frontend proxies /api there, so the browser only talks to :5173.
 # Requires server/.env and client/.env (copy from each .env.example).
+# If you see "failed to execute bake", set COMPOSE_BAKE=false (see DEPLOYMENT.md, Troubleshooting).
 
 name: tmj-core
 
