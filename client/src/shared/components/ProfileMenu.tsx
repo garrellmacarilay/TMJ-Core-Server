@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { createPortal } from 'react-dom'
 import type { User } from '@supabase/supabase-js'
 import { cn } from '@/lib/utils'
+import UserAvatar from '@/shared/components/UserAvatar'
 import './ProfileMenu.css'
 
 const assetRoot = '/images/owner-portal'
@@ -122,7 +123,7 @@ export default function ProfileMenu({ user, onLogout, onNavigate, displayName, a
       >
         <div role="presentation" className="profile-menu-popover__header">
           <span className="profile-menu-popover__avatar" aria-hidden="true">
-            <img src={avatarUrl || `${assetRoot}/profile-menu-avatar.png`} alt="" width="40" height="40" />
+            <UserAvatar src={avatarUrl} fallback={`${assetRoot}/profile-menu-avatar.png`} size={40} />
           </span>
           <div className="profile-menu-popover__identity">
             <p>{name}</p>

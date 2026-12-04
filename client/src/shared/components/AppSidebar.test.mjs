@@ -18,11 +18,13 @@ const result = await build({
   packages: 'external',
   alias: { '@': fileURLToPath(new URL('../..', import.meta.url)) },
   plugins: [{ name: 'app-sidebar-fixtures', setup(b) {
-    b.onResolve({ filter: /useApplicationReview|ProfileMenu/ }, (args) => ({ path: args.path, namespace: 'fixture' }))
+    b.onResolve({ filter: /useApplicationReview|useAvatar|ProfileMenu/ }, (args) => ({ path: args.path, namespace: 'fixture' }))
     b.onLoad({ filter: /.*/, namespace: 'fixture' }, (args) => ({
       contents: args.path.includes('useApplicationReview')
         ? 'export const usePendingApplicationCount = (enabled) => { globalThis.pendingEnabled = enabled; return globalThis.pending }'
-        : 'export default function ProfileMenu(props) { return props.children }',
+        : args.path.includes('useAvatar')
+          ? 'export const useAvatarUrl = (userId) => { globalThis.avatarUserId = userId; return { data: globalThis.avatarUrl ?? null } }'
+          : 'export default function ProfileMenu(props) { globalThis.profileMenuAvatar = props.avatarUrl; return props.children }',
     }))
   } }],
 })
@@ -132,4 +134,18 @@ test('every page that renders the sidebar stacks its root as a column on small s
   for (const [path, text] of pages) {
     assert.match(text, /max-lg:flex-col/, `${path} must add max-lg:flex-col to its root so the top bar sits above the content`)
   }
+})
+
+test('the sidebar shows the signed-in user\'s own photo, and the default avatar when there is none', () => {
+  globalThis.avatarUrl = 'https://signed.example/me.png?sig=1'
+  const withPhoto = render('Employee', 'Dashboard')
+  assert.match(withPhoto, /<img src="https:\/\/signed\.example\/me\.png\?sig=1"[^>]*rounded-full/)
+  assert.equal(globalThis.avatarUserId, 'u1', 'the photo lookup is keyed by the signed-in user')
+  assert.equal(globalThis.profileMenuAvatar, 'https://signed.example/me.png?sig=1', 'the profile menu popover gets the same photo')
+
+  globalThis.avatarUrl = null
+  const without = render('Employee', 'Dashboard')
+  assert.match(without, /<img src="\/images\/owner-portal\/profile\.png"[^>]*rounded-full/)
+  assert.equal(globalThis.profileMenuAvatar, undefined)
+  delete globalThis.avatarUrl
 })

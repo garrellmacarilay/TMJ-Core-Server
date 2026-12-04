@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { cn } from '@/lib/utils'
 import { usePendingApplicationCount } from '@/modules/applicants/hooks/useApplicationReview'
+import { useAvatarUrl } from '@/modules/auth/hooks/useAvatar'
 import ProfileMenu from '@/shared/components/ProfileMenu'
 import NavIcon from '@/shared/components/NavIcon'
+import UserAvatar from '@/shared/components/UserAvatar'
 import {
   ROLE_LABEL,
   ROLE_NAVIGATION,
@@ -55,6 +57,8 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
   const drawer = useRef<HTMLDivElement>(null)
   const name = displayName ?? sidebarDisplayName(user, role)
   const { data: pendingCount, isLoading: pendingLoading, isError: pendingError } = usePendingApplicationCount(role === 'HR Staff')
+  // The user's own profile photo (default avatar when none); shared with the profile menu and My Account.
+  const { data: avatarUrl } = useAvatarUrl(user.id)
 
   const closeDrawer = useCallback((restoreFocus = true) => {
     setDrawerOpen(false)
@@ -147,9 +151,10 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
         onNavigate(page)
       }}
       displayName={name}
+      avatarUrl={avatarUrl ?? undefined}
       className={cn('flex h-[52px] w-full shrink-0 items-center gap-2.5 overflow-hidden px-3 py-2.5 text-left hover:bg-[#f8f8f8]', FOCUS_RING)}
     >
-      <img src={DEFAULT_AVATAR} alt="" width="32" height="32" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+      <UserAvatar src={avatarUrl} fallback={DEFAULT_AVATAR} size={32} className="h-8 w-8 shrink-0 rounded-full object-cover" />
       {!isCollapsed && (
         <span className="flex min-w-0 flex-col whitespace-nowrap">
           <strong className="truncate text-[13px] font-medium">{name}</strong>
