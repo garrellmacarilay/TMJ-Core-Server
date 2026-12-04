@@ -17,7 +17,7 @@ test('authenticated Applicants land on the Online Application Portal', () => {
 })
 
 test('HR Manager and HR Staff can open the archived workers view; every other role is denied', () => {
-  assert.match(source, /import ArchivedWorkers from '@\/modules\/analytics\/components\/ArchivedWorkers'/)
+  assert.match(source, /const ArchivedWorkers = lazy\(\(\) => import\('@\/modules\/analytics\/components\/ArchivedWorkers'\)\)/)
   assert.match(source, /case 'Archived Workers':\s+return 'archived-workers'/)
   const gate = source.match(/if \(view === 'archived-workers'\) \{([\s\S]*?)\n    \}/)?.[1] ?? ''
   assert.match(gate, /role === 'HR Manager' \|\| role === 'HR Staff'/)

@@ -1,27 +1,30 @@
-import { useState, useEffect, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { supabase } from '@/shared/config/supabase'
 import { useSession } from '@/modules/auth/hooks/useSession'
 import { useRole } from '@/modules/auth/hooks/useRole'
 import { validateHrRole } from '@/modules/auth/api/auth.api'
-import LoginForm from '@/modules/auth/components/LoginForm'
-import PasswordChangeForm from '@/modules/auth/components/PasswordChangeForm'
-import AccessDeniedView from '@/modules/auth/components/AccessDeniedView'
 import IdleSessionGuard from '@/modules/auth/components/IdleSessionGuard'
-import UserAccounts from '@/modules/auth/components/UserAccounts'
-import LandingPage from '@/modules/marketing/components/LandingPage'
-import Dashboard from '@/modules/analytics/components/Dashboard'
-import ContractRenewals from '@/modules/analytics/components/ContractRenewals'
-import ManagerDashboard from '@/modules/analytics/components/ManagerDashboard'
-import OwnerAccount from '@/modules/analytics/components/OwnerAccount'
-import OwnerDashboard from '@/modules/analytics/components/OwnerDashboard'
-import OwnerReports from '@/modules/analytics/components/OwnerReports'
-import DeploymentRecords from '@/modules/analytics/components/DeploymentRecords'
-import ArchivedWorkers from '@/modules/analytics/components/ArchivedWorkers'
-import ApplicationReview from '@/modules/recruitment/components/ApplicationReview'
-import ApplicantApplicationForm from '@/modules/applicants/components/ApplicantApplicationForm'
-import MasterList from '@/modules/employees/components/MasterList'
-import WorkerDashboardView from '@/modules/employees/components/WorkerDashboardView'
 import { queryClient } from './query-client'
+
+// Each screen is its own chunk so a visitor only downloads the code for the page they open
+// (the landing page no longer ships the dashboards, charts and spreadsheet tools).
+const LoginForm = lazy(() => import('@/modules/auth/components/LoginForm'))
+const PasswordChangeForm = lazy(() => import('@/modules/auth/components/PasswordChangeForm'))
+const AccessDeniedView = lazy(() => import('@/modules/auth/components/AccessDeniedView'))
+const UserAccounts = lazy(() => import('@/modules/auth/components/UserAccounts'))
+const LandingPage = lazy(() => import('@/modules/marketing/components/LandingPage'))
+const Dashboard = lazy(() => import('@/modules/analytics/components/Dashboard'))
+const ContractRenewals = lazy(() => import('@/modules/analytics/components/ContractRenewals'))
+const ManagerDashboard = lazy(() => import('@/modules/analytics/components/ManagerDashboard'))
+const OwnerAccount = lazy(() => import('@/modules/analytics/components/OwnerAccount'))
+const OwnerDashboard = lazy(() => import('@/modules/analytics/components/OwnerDashboard'))
+const OwnerReports = lazy(() => import('@/modules/analytics/components/OwnerReports'))
+const DeploymentRecords = lazy(() => import('@/modules/analytics/components/DeploymentRecords'))
+const ArchivedWorkers = lazy(() => import('@/modules/analytics/components/ArchivedWorkers'))
+const ApplicationReview = lazy(() => import('@/modules/recruitment/components/ApplicationReview'))
+const ApplicantApplicationForm = lazy(() => import('@/modules/applicants/components/ApplicantApplicationForm'))
+const MasterList = lazy(() => import('@/modules/employees/components/MasterList'))
+const WorkerDashboardView = lazy(() => import('@/modules/employees/components/WorkerDashboardView'))
 
 type View = 'landing' | 'login' | 'contract-renewals' | 'my-account' | 'manager-reports' | 'owner-reports' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
 
@@ -69,9 +72,19 @@ const HR_ROLES = ['HR Staff', 'HR Manager', 'Owner']
 export default function App() {
   return (
     <>
-      <AppContent />
+      <Suspense fallback={<PageFallback />}>
+        <AppContent />
+      </Suspense>
       <IdleSessionGuard />
     </>
+  )
+}
+
+function PageFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center font-sans bg-white dark:bg-zinc-950">
+      <p className="text-zinc-500 dark:text-zinc-400 text-lg font-medium">Loading…</p>
+    </div>
   )
 }
 
