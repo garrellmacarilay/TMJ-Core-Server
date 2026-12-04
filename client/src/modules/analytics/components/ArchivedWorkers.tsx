@@ -35,7 +35,7 @@ export default function ArchivedWorkers({ role, user, onLogout, onNavigate }: Ar
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-black">
+    <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-black max-lg:flex-col">
       <AppSidebar role={role} activePage={role === 'HR Manager' ? 'Deployment Records' : 'Records'} user={user} onLogout={onLogout} onNavigate={onNavigate} />
 
       <main className="archived-workers-main min-w-0 flex-1 overflow-x-hidden pb-8">
@@ -67,7 +67,8 @@ export default function ArchivedWorkers({ role, user, onLogout, onNavigate }: Ar
 
           <section aria-labelledby="archived-workers-heading" className="overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
             <h2 id="archived-workers-heading" className="sr-only">Archived workers list</h2>
-            <div className="overflow-x-auto">
+            {/* `relative` so the table's sr-only cells are clipped by this scroller instead of widening the page. */}
+            <div className="relative overflow-x-auto">
               <table className="w-full min-w-[1060px] table-fixed border-collapse">
                 <colgroup>
                   <col className="w-[260px]" />
