@@ -39,8 +39,9 @@ test('shared profile menu exposes account and logout actions', () => {
 
 test('the shared sidebar uses the shared profile menu and My Account is routed', () => {
   assert.match(sidebar, /import ProfileMenu from '@\/shared\/components\/ProfileMenu'/)
-  assert.match(sidebar, /<ProfileMenu[\s\S]*?onLogout=\{onLogout\}/)
-  assert.match(sidebar, /<ProfileMenu[\s\S]*?onNavigate=\{onNavigate\}/)
+  // Logout and Account both go through the page's handlers (the drawer closes first on mobile).
+  assert.match(sidebar, /<ProfileMenu[\s\S]*?onLogout=\{\(\) => \{[\s\S]*?onLogout\(\)/)
+  assert.match(sidebar, /<ProfileMenu[\s\S]*?onNavigate=\{\(page\) => \{[\s\S]*?onNavigate\(page\)/)
   assert.match(app, /case 'Account':\s+case 'My Account':\s+return 'my-account'/)
   assert.doesNotMatch(sidebar, /OwnerProfileMenu/)
   assert.doesNotMatch(sidebar, /onClick=\{onLogout\}/)

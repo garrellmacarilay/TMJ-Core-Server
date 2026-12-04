@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
@@ -37,8 +38,8 @@ function render(role, activePage, extra = {}) {
     onLogout() {}, onNavigate() {}, ...extra,
   }))
 }
-const labelsIn = (html) => [...html.matchAll(/<button[^>]*aria-label="([^"]+)"[^>]*aria-controls|<button type="button" aria-label="([^"]+)"/g)].map((m) => m[1] ?? m[2])
-  .filter((label) => !/sidebar/i.test(label))
+// Item labels come from the navigation landmark only (the top bar and collapse button are not nav items).
+const labelsIn = (html) => [...(html.match(/<nav[\s\S]*?<\/nav>/)?.[0] ?? '').matchAll(/<button[^>]*aria-label="([^"]+)"/g)].map((m) => m[1])
 
 test('each role sees exactly its own navigation, in order, under its own landmark', () => {
   const expected = {
@@ -91,4 +92,44 @@ test('icons are inline SVG that follow the text colour, and the display name fal
   assert.match(render('Owner', 'Dashboard', { displayName: 'Override Name', roleLabel: 'Custom role' }), /Override Name[\s\S]*Custom role/)
   const demo = renderToStaticMarkup(React.createElement(AppSidebar, { role: 'HR Staff', activePage: null, user: { id: 'd', email: 'staff@tmj-demo.com', user_metadata: { full_name: 'Demo Staff' } }, onLogout() {}, onNavigate() {} }))
   assert.match(demo, /<strong[^>]*>staff<\/strong>/)
+})
+
+test('below 1024px a top bar with a hamburger replaces the desktop sidebar', () => {
+  const html = render('HR Manager', 'Dashboard')
+  assert.match(html, /<header class="[^"]*\bsticky\b[^"]*\blg:hidden\b[^"]*"[\s\S]*?aria-label="Open navigation menu" aria-expanded="false" aria-controls="app-sidebar-drawer"/)
+  assert.match(html, /<aside id="app-sidebar"[^>]*class="[^"]*\bhidden\b[^"]*\blg:flex\b/)
+  // The drawer is only mounted while open, so a closed page has no drawer markup (and no duplicate landmarks).
+  assert.doesNotMatch(html, /id="app-sidebar-drawer"/)
+  assert.equal((html.match(/<nav /g) ?? []).length, 1)
+  assert.match(source, /const DESKTOP_QUERY = '\(min-width: 1024px\)'/)
+})
+
+test('the drawer is an accessible modal that closes the ways users expect', () => {
+  assert.match(source, /id="app-sidebar-drawer"[\s\S]*?role="dialog"[\s\S]*?aria-modal="true"[\s\S]*?aria-label="Navigation menu"/)
+  assert.match(source, /aria-label="Close navigation menu"/)
+  assert.match(source, /event\.key === 'Escape'/)
+  assert.match(source, /event\.key !== 'Tab'/) // focus trap
+  assert.match(source, /hamburger\.current\?\.focus\(\)/) // focus returns to the opener
+  assert.match(source, /document\.body\.style\.overflow = 'hidden'/)
+  assert.match(source, /document\.body\.style\.overflow = previousOverflow/)
+  assert.match(source, /desktop\.addEventListener\('change', onResize\)/) // resizing up to desktop closes it
+  assert.match(source, /onClick=\{\(\) => closeDrawer\(\)\}/) // backdrop and close button
+  // Choosing a page, or an action from the profile menu, also closes it.
+  assert.match(source, /navItems\(false, \(\) => closeDrawer\(false\)\)/)
+  assert.match(source, /profile\(false, \(\) => closeDrawer\(false\)\)/)
+})
+
+test('every page that renders the sidebar stacks its root as a column on small screens', () => {
+  const walk = (dir) => readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name)
+    return statSync(path).isDirectory() ? walk(path) : [path]
+  })
+  const pages = walk(fileURLToPath(new URL('../../modules', import.meta.url)))
+    .filter((path) => path.endsWith('.tsx'))
+    .map((path) => [path, readFileSync(path, 'utf8')])
+    .filter(([, text]) => text.includes('<AppSidebar'))
+  assert.ok(pages.length >= 12, `expected every portal page to use AppSidebar, found ${pages.length}`)
+  for (const [path, text] of pages) {
+    assert.match(text, /max-lg:flex-col/, `${path} must add max-lg:flex-col to its root so the top bar sits above the content`)
+  }
 })
