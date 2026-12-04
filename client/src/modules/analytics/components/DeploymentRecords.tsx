@@ -162,7 +162,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
 
       <main className="tmj-dr-main min-w-0 flex-1 overflow-auto px-5 pb-12 pt-8 sm:px-8 lg:px-10">
         <div className="tmj-dr-content mx-auto max-w-[1120px]">
-          <header className="tmj-dr-header flex min-h-[55px] flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <header className="tmj-dr-header flex min-h-[55px] flex-col justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-center">
             <div className="tmj-dr-heading">
               <h1 className="text-[26px] font-medium">Deployment Records</h1>
               <p className="mt-1 text-sm text-[#525252]">Track worker requirements, compliance, and contract status</p>

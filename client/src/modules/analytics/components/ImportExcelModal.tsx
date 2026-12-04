@@ -208,7 +208,7 @@ export default function ImportExcelModal({ open, onClose, onImported }: ImportEx
             </button>
           ) : (
             <button type="button" onClick={runCheck} disabled={!file || busy} className="tmj-dr-modal-primary flex-1 rounded-[10px] bg-[#f54a00] text-base font-medium text-white hover:bg-[#d63f00] disabled:opacity-50">
-              {check.isPending ? 'Checking…' : preview ? 'Check file again' : 'Check file'}
+              {check.isPending ? 'Checking…' : preview ? 'Check again' : 'Check file'}
             </button>
           )}
         </div>
