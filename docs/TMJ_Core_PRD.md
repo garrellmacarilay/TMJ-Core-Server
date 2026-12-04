@@ -76,7 +76,7 @@ Government ID encryption (SSS, PhilHealth, Pag-IBIG, TIN; approved 2026-12-02):
 - **Auditability and display:** Audit log entries and previews show only the last four characters of an ID, never the full value.
 - **Write behavior:** A null value means "unchanged"; an empty value clears the stored ID.
 - **Operational requirements:** The Vault key must be backed up outside the database; losing it makes every encrypted ID unrecoverable. Key rotation is not yet defined. Supabase lists Vault as "public alpha," so its status should be confirmed before production use.
-- **Status:** Encryption on write is active in the development database. Encrypting any pre-existing rows (none at the time of writing) and removing access to the legacy plaintext columns remain pending separate approval.
+- **Status:** Encryption on write is active in the development database. Signed-in users can no longer read the ID columns (plaintext or encrypted) directly from either table, so the decrypting functions are the only read path (applied 2026-12-04). There were no existing rows to encrypt, so no backfill was needed. Dropping the now-unused plaintext columns remains a later step that needs separate approval.
 
 ## 5. User Roles
 
