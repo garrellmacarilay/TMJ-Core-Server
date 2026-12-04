@@ -41,27 +41,30 @@ console.log('1. no hard deletes of worker records (source scan) OK')
 const auditWriteBlocks = hrController.split('await writeAuditLog(').slice(1)
 assert.equal(auditWriteBlocks.length, 3, 'expected exactly 3 audit writes in hr.controller.ts')
 for (const block of auditWriteBlocks) {
-  assert.ok(/accessToken:\s*req\.accessToken/.test(block), 'audit write missing accessToken — insert would fail RLS (42501)')
+  assert.ok(/accessToken:\s*req\.accessToken/.test(block), 'audit write missing accessToken — a failed audit would no longer block the mutation')
 }
 console.log('2. HR audit writes run under the caller token OK (3/3)')
 
-// Applicant module: the two HR-side audit writes (update/decide) plus the
-// applicant self-service submit all carry their caller's token.
+// Applicant module: every audit write (HR update/decide, document reject/replace, and the applicant
+// self-service submit) carries its caller's token. The count is a floor, not an exact pin: new audited
+// actions are welcome, an untokened one is not (the per-block check below enforces that).
 const applicantService = readFileSync(join(root, 'src/modules/applicants/services/applicant.service.ts'), 'utf8')
 const applicantBlocks = applicantService.split('await writeAuditLog(').slice(1)
-assert.equal(applicantBlocks.length, 3, 'expected exactly 3 audit writes in applicant.service.ts')
+assert.ok(applicantBlocks.length >= 3, `expected at least 3 audit writes in applicant.service.ts, found ${applicantBlocks.length}`)
 for (const block of applicantBlocks) {
-  assert.ok(/\baccessToken[,}]/.test(block), 'applicant audit write missing accessToken — insert would fail RLS')
+  assert.ok(/\baccessToken\b/.test(block.split('})')[0]), 'applicant audit write missing accessToken — a failed audit would no longer block the mutation')
 }
-console.log('2b. applicant audit writes run under the caller token OK (3/3)')
+console.log(`2b. applicant audit writes run under the caller token OK (${applicantBlocks.length}/${applicantBlocks.length})`)
 
 // --- 3. Shared writeAuditLog: token path fatal, no-token path best-effort ---
 const auditUtil = readFileSync(join(root, 'src/shared/utils/audit.ts'), 'utf8')
 assert.ok(auditUtil.includes('accessToken?: string'), 'writeAuditLog does not accept an accessToken')
-assert.ok(auditUtil.includes('auth.role()'), 'writeAuditLog does not document the RLS requirement')
-const tokenBranch = auditUtil.split('if (params.accessToken)')[1]?.split('try {')[0] ?? ''
-assert.ok(tokenBranch.includes('throw new Error'), 'token-path audit failure must be fatal (audit is the AC)')
-assert.ok(!/catch \(err\)[\s\S]*console\.error[\s\S]*}\s*\n\s*}\s*$/.test(tokenBranch), 'token path must not swallow failures')
+// Audit rows are appended by the server's service-role client, so browser users cannot fabricate them
+// through the Data API; the authenticated route supplies the actor.
+assert.ok(auditUtil.includes('SUPABASE_SERVICE_ROLE_KEY'), 'writeAuditLog does not append through the service role')
+assert.ok(/if \(error && params\.accessToken\) \{\s*throw new Error/.test(auditUtil), 'token-path audit failure must be fatal (audit is the AC)')
+assert.ok(/if \(params\.accessToken\) throw new Error/.test(auditUtil), 'a missing audit store must also be fatal on the token path')
+assert.ok(/if \(error\) \{\s*console\.error\('\[audit\] failed to write log'/.test(auditUtil), 'the no-token path must stay best-effort')
 console.log('3. writeAuditLog token path is fatal-fail OK')
 
 // --- 4. Soft-update scoping on the deployment history -----------------------
@@ -81,10 +84,21 @@ assert.ok(detailBlock.includes('Failed to load audit trail'), 'audit read errors
 console.log('5. audit-trail read filter fixed + errors surfaced OK')
 
 // --- 6. LIVE API validation of the corrected filter syntax ------------------
+// Anonymous reads of logs are closed by RLS, so the filter probe needs a signed-in HR user
+// (TMJ_CHECK_EMAIL / TMJ_CHECK_PASSWORD, e.g. the seeded HR Manager demo account); the anonymous client
+// stays for the "must be refused" probe. Credentials come from the environment, never from this file.
+if (!process.env.TMJ_CHECK_EMAIL || !process.env.TMJ_CHECK_PASSWORD) {
+  console.log('LIVE CHECKS SKIPPED: set TMJ_CHECK_EMAIL and TMJ_CHECK_PASSWORD (a seeded HR Manager demo account) to run them')
+  console.log('check-data-integrity: STATIC CHECKS PASSED (live checks skipped)')
+  process.exit(0)
+}
 const prog = `
 import assert from 'node:assert'
 const { createClient } = await import('@supabase/supabase-js')
+const anon = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
 const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
+const signedIn = await sb.auth.signInWithPassword({ email: process.env.TMJ_CHECK_EMAIL, password: process.env.TMJ_CHECK_PASSWORD })
+assert.equal(signedIn.error, null, 'live check sign-in failed: ' + (signedIn.error?.message ?? ''))
 const uuid = '00000000-0000-0000-0000-000000000000'
 
 // The exact filter getDeploymentRecord now issues — must parse (PGRST100 =
@@ -96,9 +110,9 @@ const q1 = await sb.from('logs').select('id')
 assert.equal(q1.error, null, 'audit filter rejected by live API: ' + (q1.error?.message ?? ''))
 console.log('6a. audit-trail or(->>) filter valid against live API OK')
 
-// Anonymous mutation probes: both must be RLS-rejected, proving the
-// enforcement boundary exists (the token path is what the app uses).
-const q2 = await sb.from('logs').insert({ profile_id: null, module: 'probe', action: 'Update' })
+// Anonymous mutation probe: must be rejected (no grant / RLS), proving a browser client cannot fabricate
+// audit rows; the app's audit writes go through the server.
+const q2 = await anon.from('logs').insert({ profile_id: null, module: 'probe', action: 'Update' })
 assert.ok(q2.error, 'anon logs insert unexpectedly accepted')
 assert.equal(q2.error.code, '42501', 'unexpected rejection code: ' + q2.error.code)
 console.log('6b. anon audit insert RLS-rejected OK (42501)')
