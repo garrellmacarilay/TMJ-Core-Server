@@ -26,6 +26,9 @@
 }
 .staff-records-panel { min-width: 0; container-type: inline-size; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 2px 8px #0000000f; }
 .staff-records-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.staff-records-table th:first-child { width: 23.5%; }
+.staff-records-table th:nth-child(2) { width: 17.4%; }
+.staff-records-table th:nth-child(3), .staff-records-table th:nth-child(4) { width: 12.9%; }
 .staff-records-table th { height: 40px; text-align: left; color: #525252; font-size: 11px; font-weight: 500; background: #f9f9f9; }
 .staff-records-table th:first-child { border-top-left-radius: 12px; }
 .staff-records-table th:last-child { border-top-right-radius: 12px; }
@@ -48,7 +51,13 @@
 .staff-records-footer button:disabled { opacity: .45; }
 .staff-records-footer button:hover:enabled { background: #feefe9; }
 .staff-records-state { min-height: 160px; display: grid; place-content: center; justify-items: center; gap: 12px; color: #525252; text-align: center; padding: 20px; }
-@container (max-width: 945px) {
+@container (min-width: 1025px) {
+  .staff-records-actions { flex-wrap: nowrap; }
+  .staff-records-actions button:nth-child(-n+2) { min-width: 64px; }
+  .staff-records-actions button:nth-child(3) { min-width: 96px; }
+  .staff-records-actions button:nth-child(4) { min-width: 80px; }
+}
+@container (max-width: 1024px) {
   .staff-records-table, .staff-records-table tbody { display: block; }
   .staff-records-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .staff-records-table tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid #e2e8f0; }
