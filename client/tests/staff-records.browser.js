@@ -35,6 +35,11 @@ async page => {
       const offset = Number(query.get('offset'))
       return json({ data: rows.slice(offset, offset + Number(query.get('limit'))), count: rows.length })
     }
+    if (/\/dispatch-slip$/.test(url.pathname) && route.request().method() === 'POST') {
+      if (failGeneration) return route.fulfill({ status: 422, json: { error: 'Slip logging unavailable.' } })
+      generated.push(url.pathname)
+      return json({})
+    }
     if (/\/(coe|id-card)$/.test(url.pathname)) {
       if (route.request().method() === 'POST') {
         if (failGeneration) return route.fulfill({ status: 422, json: { error: 'Generation unavailable for this worker.' } })
@@ -97,7 +102,7 @@ async page => {
     const close = dialog.getByRole('button', { name: 'Close dialog' })
     await close.focus()
     await page.keyboard.press('Shift+Tab')
-    const last = dialog.getByRole('button', { name: target ? 'Save & Print' : 'Preview', exact: true })
+    const last = dialog.getByRole('button', { name: target ? 'Save & Print' : 'Print Slip', exact: true })
     check(await last.evaluate(el => el === document.activeElement), 'Shift+Tab must wrap within the dialog')
     await page.keyboard.press('Tab')
     check(await close.evaluate(el => el === document.activeElement), 'Tab must return to Close')
@@ -119,7 +124,18 @@ async page => {
       await viewer.close()
       check(generated.at(-1) === '/api/employees/worker-0/' + target, 'Incorrect PDF request')
     } else {
-      check(await dialog.getByRole('button', { name: 'Print Slip' }).isDisabled(), 'Slip printing must be gated')
+      // US-3.8: a slip is printed only after its issuance is logged.
+      const print = dialog.getByRole('button', { name: 'Print Slip' })
+      failGeneration = true
+      await print.click()
+      await dialog.getByRole('alert').waitFor()
+      failGeneration = false
+      check(await page.locator('iframe[aria-hidden=true]').count() === 0, 'Slip must not print when logging fails')
+      await print.click()
+      await dialog.getByText('Sent to the print dialog. Choose your 58mm printer.').waitFor()
+      check(generated.at(-1) === '/api/employees/worker-0/dispatch-slip', 'Slip issuance was not logged')
+      const slip = await page.locator('iframe[aria-hidden=true]').getAttribute('srcdoc')
+      check(slip.includes('size: 58mm auto') && slip.includes('Worker 1') && slip.includes('EMP-1042'), 'Incorrect 58mm slip content')
     }
     await page.keyboard.press('Escape')
     check(await trigger.evaluate(el => el === document.activeElement), 'Focus must return to the document trigger')
