@@ -1,6 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
-import Modal from '@/shared/components/Modal'
-import AlertBanner from '@/shared/components/AlertBanner'
+import RecordDocumentDialog from './RecordDocumentDialog'
 import { useIdCardPreview, useGenerateIdCard } from '@/modules/employees/hooks/useHrRecords'
 import type { IdCardData } from '@/modules/employees/api/hr.api'
 
@@ -21,8 +19,6 @@ interface IdCardPreviewModalProps {
   onClose: () => void
 }
 
-type DownloadAction = 'print' | 'save'
-
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—'
   const [y, m, d] = iso.slice(0, 10).split('-')
@@ -41,7 +37,7 @@ const THEME = {
 function CardFace({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="relative w-[316px] shrink-0 overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-sm"
+      className="relative w-full max-w-[316px] shrink-0 overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-sm"
       style={{ aspectRatio: '86 / 54' }}
     >
       {children}
@@ -114,150 +110,33 @@ function BackFace({ data }: { data: IdCardData }) {
 }
 
 export default function IdCardPreviewModal({ open, employeeId, onClose }: IdCardPreviewModalProps) {
-  const { data: card, isLoading, isError, error } = useIdCardPreview(employeeId)
-  const generateMutation = useGenerateIdCard()
-  const [generateError, setGenerateError] = useState<string | null>(null)
-  const [downloaded, setDownloaded] = useState<DownloadAction | null>(null)
-
-  // Reset the generation state each time the modal (re)opens or the worker
-  // changes, so a stale error/success badge never bleeds into the next preview.
-  useEffect(() => {
-    if (!open) return
-    setGenerateError(null)
-    setDownloaded(null)
-  }, [open, employeeId])
-
-
-  // The validity summary line under the preview — shows how this variant's
-  // expiry was derived (contract end vs issue + 1 year).
-  const validityNote = useMemo(() => {
-    if (!card) return ''
-    return card.card_type === 'Trainee'
-      ? 'Trainee IDs expire on the deployment contract end date.'
-      : 'Regular IDs are valid for one year from issue.'
-  }, [card])
-
-  const handleGenerate = async (action: DownloadAction) => {
-    if (!employeeId) return
-    setGenerateError(null)
-    setDownloaded(null)
-    try {
-      const result = await generateMutation.mutateAsync(employeeId)
-      if (result.success && result.blob) {
-        const url = URL.createObjectURL(result.blob)
-        const filename = result.filename || `TMJ-${card?.card_type ?? 'ID'}-${card?.employee_no ?? ''}.pdf`
-        if (action === 'save') {
-          const a = document.createElement('a')
-          a.href = url
-          a.download = filename
-          a.click()
-        } else {
-          const win = window.open(url, '_blank')
-          if (!win) {
-            // Popup blocked — fall back to a download so HR still gets the file.
-            const a = document.createElement('a')
-            a.href = url
-            a.download = filename
-            a.click()
-          }
-        }
-        // Revoke later so the opened tab/print dialog keeps its source alive.
-        setTimeout(() => URL.revokeObjectURL(url), 60_000)
-        setDownloaded(action)
-      } else {
-        setGenerateError(result.error || 'Failed to generate the ID.')
-      }
-    } catch (e: any) {
-      setGenerateError(e?.message || 'Failed to generate the ID.')
-    }
-  }
+  const { data: card, isLoading, error, refetch } = useIdCardPreview(open ? employeeId : null)
+  const generation = useGenerateIdCard()
+  if (!open || !employeeId) return null
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Generate ID Template"
-      description="Preview the auto-populated ID before printing or saving. Generation is recorded in the audit trail."
-      className="max-w-3xl"
+    <RecordDocumentDialog
+      key={employeeId} title="Generate ID Template" onClose={onClose}
+      loading={isLoading} error={error?.message || (!card && !isLoading ? 'Unable to load the ID preview.' : undefined)}
+      onRetry={() => void refetch()} generate={card ? () => generation.mutateAsync(employeeId) : undefined}
+      previewLabel="ID template preview"
+      preview={card && <>
+        <FrontFace data={card} /><span>Front</span>
+        <BackFace data={card} /><span>Back</span>
+        <p>{card.card_type === 'Trainee' ? 'Valid until the deployment contract ends.' : 'Valid for one year from issue.'}</p>
+      </>}
     >
-      {isLoading ? (
-        <div className="flex h-64 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" />
+      <div>
+        <span className="field-label">ID Type</span>
+        <div className="mt-4 flex gap-2.5" role="group" aria-label="Assigned ID type">
+          {(['Trainee', 'Regular'] as const).map(type => (
+            <span key={type} aria-current={card?.card_type === type}
+              className={`rounded-lg border border-[#e2e8f0] px-4 py-2 text-[13px] font-medium ${card?.card_type === type ? 'bg-[#fee9e0] text-[#b83800]' : 'bg-white'}`}>
+              {type}
+            </span>
+          ))}
         </div>
-      ) : isError || !card ? (
-        <AlertBanner variant="error" message={error?.message || 'Failed to load the ID preview.'} />
-      ) : (
-        <div className="flex flex-col gap-5">
-          {/* The ID type follows the worker's employment status on the server, so it is shown, not chosen. */}
-          <div className="flex flex-col gap-2">
-            <span className="text-[13px] font-medium text-black">ID Type</span>
-            <div className="flex gap-2.5" role="group" aria-label="ID type">
-              {(['Trainee', 'Regular'] as const).map((type) => (
-                <span
-                  key={type}
-                  aria-current={card.card_type === type}
-                  className={`inline-flex h-9 items-center rounded-lg border px-4 text-[13px] font-medium ${card.card_type === type ? 'border-[#f5d5c7] bg-[#fee9e0] text-[#c2410c]' : 'border-[#e2e8f0] bg-white text-black'}`}
-                >
-                  {type}
-                </span>
-              ))}
-            </div>
-            <span className="text-xs text-[#525252]">{validityNote}</span>
-          </div>
-
-          {/* Live preview — front and back faces, auto-populated from the
-              validated record, mirroring the exported PDF layout. */}
-          <div className="flex flex-wrap items-start justify-center gap-8 pb-8">
-            <div className="flex flex-col items-center gap-1.5">
-              <FrontFace data={card} />
-              <span className="text-[11px] font-medium text-[#525252]">Front</span>
-            </div>
-            <div className="flex flex-col items-center gap-1.5">
-              <BackFace data={card} />
-              <span className="text-[11px] font-medium text-[#525252]">Back</span>
-            </div>
-          </div>
-
-          {(generateError || downloaded) && (
-            <AlertBanner
-              variant={generateError ? 'error' : 'success'}
-              message={
-                generateError ||
-                (downloaded === 'print'
-                  ? 'ID generated and audit-logged. Opening the PDF for printing.'
-                  : 'ID generated and audit-logged. The PDF was saved.')
-              }
-              onDismiss={generateError ? () => setGenerateError(null) : undefined}
-            />
-          )}
-
-          <div className="flex flex-wrap justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-11 rounded-lg border border-[#e2e8f0] px-4 text-sm font-medium text-[#0d0d0d] hover:bg-[#f8f8f8]"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={() => handleGenerate('save')}
-              disabled={generateMutation.isPending}
-              className="h-11 rounded-lg border border-[#e2e8f0] bg-white px-4 text-sm font-medium text-[#0d0d0d] hover:bg-[#f8f8f8] disabled:opacity-50"
-            >
-              {generateMutation.isPending ? 'Generating…' : 'Download PDF'}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleGenerate('print')}
-              disabled={generateMutation.isPending}
-              className="h-11 rounded-lg bg-[#f54a00] px-4 text-sm font-medium text-white hover:bg-[#d43f00] disabled:opacity-50"
-            >
-              {generateMutation.isPending ? 'Generating…' : 'Print'}
-            </button>
-          </div>
-        </div>
-      )}
-    </Modal>
+      </div>
+    </RecordDocumentDialog>
   )
 }
