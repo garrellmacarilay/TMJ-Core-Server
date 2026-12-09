@@ -40,7 +40,6 @@ export function printThermalSlip(slip: ThermalSlip): Promise<void> {
       const win = frame.contentWindow
       if (!win) return reject(new Error('Unable to open the print preview.'))
       win.onafterprint = () => frame.remove()
-      win.focus()
       win.print()
       resolve()
     }
