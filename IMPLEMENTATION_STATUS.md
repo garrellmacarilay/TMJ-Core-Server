@@ -72,7 +72,7 @@ Update 2026-12-04: `server` now has `npm run check`, which runs every `scripts/c
 | Staff | Master List of Positions | Page | 10:5944? | Done: Positions tab, add/edit, activate/deactivate (`2c803ea`) | Done: `/api/employees/catalog/positions` (`d3be9a9`) | |
 | Staff | Generate COE | Modal | 10:7175? | Done (CoePreviewModal) | Done (`/employees/:id/coe`) | Pending-review RLS migration 00004 |
 | Staff | Generate ID | Modal | 10:7166? | Done (IdCardPreviewModal) | Done (`/employees/:id/id-card`) | |
-| Staff | Dispatch Slip / Dispatch Form | Modal + Page | 10:7273, 10:5742? | Missing | Missing | Gated: "Dispatch issuance and Dispatch Form flow unresolved" (TMJ-114) |
+| Staff | Dispatch Slip / Dispatch Form | Modal + Page | 10:7273, 10:5742? | Slip: Done (2026-12-09, Print Slip, 58mm browser print). Dispatch Form: Missing | Slip: Done (`POST /employees/:id/dispatch-slip`, documents:generate, audited). Dispatch Form: Missing | Slip un-gated with Gar's approval (2026-12-09). Open: Factory HR Manager name and "Verified by TMJ" note not printed (no data source/rule); Dispatch Form flow unresolved (TMJ-114) |
 | Staff | Applicants + Approve/Reject | Page + Modals | 10:6583, 6572, 6560 | Done (TMJ-116) | Done (`/applicants/review*`) | |
 | Staff | Applicant Review + doc modals | Page + Modals | 10:6636, 6923, 7122, 7143 | Done (live data; document reject persisted, `f734fcf`) | Done: `POST /api/applicants/review/:id/documents/:documentId/reject` (`39cc81a`) | Applicant sees rejection in portal (`1b5b713`) |
 | Applicant | Application Form 1/2, Upload, Review & Submit | Pages + Modals | 10:1603, 10:1986 | Done (ApplicantApplicationForm, TMJ-031) | Done (`/applicants/me`, upload, submit) | Upload now B2 (`eede0d1`) |
