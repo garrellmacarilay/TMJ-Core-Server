@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { HrDeploymentRecordWithRequirements as Worker } from '@/modules/employees/api/hr.api'
 import StatusPill from '@/modules/employees/components/RecordStatusPill'
 import DeploymentRecordActionsMenu from './DeploymentRecordActionsMenu'
@@ -28,12 +28,21 @@ export default function StaffRecordsTable({
   records, count, page, onPage, loading, error, onRetry, onView, onEdit, onExtend, onArchive, onId, onCoe, onDispatch,
 }: Props) {
   const [menu, setMenu] = useState<string | null>(null)
+  const paging = useRef(false)
+  const pageIndicator = useRef<HTMLSpanElement>(null)
+  const retry = useRef<HTMLButtonElement>(null)
   const pages = Math.max(1, Math.ceil(count / STAFF_PAGE_SIZE))
   const first = (page - 1) * STAFF_PAGE_SIZE + 1
+  useEffect(() => {
+    if (loading || !paging.current) return
+    paging.current = false
+    // An uncached page unmounts the pager. Respect focus if the user moved on.
+    if (document.activeElement === document.body) (error ? retry.current : pageIndicator.current)?.focus()
+  }, [loading, page, error])
   return <section className="staff-records-panel" aria-label="Worker records">
     {loading ? <p className="staff-records-state" role="status">Loading worker records…</p>
       : error ? <div className="staff-records-state" role="alert">Worker records could not be loaded.
-        <button type="button" className="underline" onClick={onRetry}>Try again</button></div>
+        <button type="button" ref={retry} className="underline" onClick={onRetry}>Try again</button></div>
       : <>
         <table className="staff-records-table" aria-label="Worker records">
           <thead><tr>{['Worker', 'FACTORY', 'STATUS', 'COMPLIANCE', 'GENERATE'].map(label => <th scope="col" key={label}>{label}</th>)}<th scope="col"><span className="sr-only">Manage</span></th></tr></thead>
@@ -73,9 +82,10 @@ export default function StaffRecordsTable({
         {records.length === 0 && <p className="staff-records-state" role="status">No worker records found.</p>}
         <footer className="staff-records-footer">
           <span aria-live="polite">{count ? `${first}–${first + records.length - 1} of ${count} workers` : '0 workers'}</span>
-          <nav aria-label="Records pagination"><span>Page {page} of {pages}</span><div>
+          <nav aria-label="Records pagination"><span ref={pageIndicator} tabIndex={-1}>Page {page} of {pages}</span><div>
             {([['First', 1], ['Previous', page - 1], ['Next', page + 1], ['Last', pages]] as const).map(([label, target]) => (
-              <button type="button" key={label} aria-label={`${label} page`} disabled={target < 1 || target > pages || target === page} onClick={() => onPage(target)}>
+              <button type="button" key={label} aria-label={`${label} page`} disabled={target < 1 || target > pages || target === page}
+                onClick={() => { paging.current = true; onPage(target) }}>
                 <img src={icons + label.toLowerCase() + '.svg'} alt="" />
               </button>
             ))}
