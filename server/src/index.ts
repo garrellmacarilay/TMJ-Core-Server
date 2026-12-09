@@ -9,6 +9,16 @@ const server = app.listen(PORT, HOST, () => {
   console.log(`Server running on http://${HOST}:${PORT}`)
 })
 
+// Render's free tier sleeps after 15 idle minutes. Request our own public URL (Render sets
+// RENDER_EXTERNAL_URL) so it counts as inbound traffic; the GitHub cron in keep-alive.yml is
+// the fallback that wakes a sleeping instance, since a sleeping process cannot ping itself.
+// ponytail: free tier is ~744 of 750 monthly instance hours; drop this on a paid plan.
+if (process.env.RENDER_EXTERNAL_URL) {
+  setInterval(() => {
+    fetch(`${process.env.RENDER_EXTERNAL_URL}/healthz`, { signal: AbortSignal.timeout(30_000) }).catch(() => {})
+  }, 10 * 60 * 1000).unref()
+}
+
 // Graceful shutdown: Render and Docker send SIGTERM on redeploy/stop. Stop accepting
 // connections, let in-flight requests finish, then exit.
 function shutdown(signal: string) {
