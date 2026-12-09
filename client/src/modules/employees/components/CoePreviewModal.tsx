@@ -131,6 +131,14 @@ export default function CoePreviewModal({ open, employeeId, onClose }: CoePrevie
         <AlertBanner variant="error" message={error?.message || 'Failed to load the certificate preview.'} />
       ) : (
         <div className="flex flex-col gap-5">
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {([['Name', coe.full_name], ['Position', coe.position || '—'], ['Date Hired', formatDate(coe.date_hired)], ['Status', coe.status]] as const).map(([label, value]) => (
+              <div key={label} className="flex flex-col gap-1.5">
+                <dt className="text-[13px] font-medium text-black">{label}</dt>
+                <dd className="flex h-10 items-center rounded-lg border border-[#e2e8f0] bg-white px-3 text-sm text-[#525252]">{value}</dd>
+              </div>
+            ))}
+          </dl>
           <CoePreviewPaper data={coe} />
 
           {(generateError || saved) && (
