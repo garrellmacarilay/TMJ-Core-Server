@@ -1,5 +1,6 @@
-// Start Vite with VITE_SUPABASE_URL=https://records-fixture.supabase.co,
-// VITE_SUPABASE_ANON_KEY=fixture-key and VITE_API_URL=/api on port 5197.
+// Build with VITE_SUPABASE_URL=https://records-fixture.supabase.co,
+// VITE_SUPABASE_ANON_KEY=fixture-key and VITE_API_URL=/api, then `vite preview` on port 5197
+// (the dev server's /src/**/api/** module URLs collide with the **/api/** route mock).
 // Run with playwright-cli run-code --filename=client/tests/staff-records.browser.js.
 async page => {
   const check = (condition, message) => { if (!condition) throw new Error(message) }
