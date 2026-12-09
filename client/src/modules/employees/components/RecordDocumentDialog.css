@@ -1,0 +1,35 @@
+.record-document-overlay { background: rgb(0 0 0 / 70%); backdrop-filter: none; }
+.record-document-dialog {
+  max-width: 480px;
+  max-height: calc(100dvh - 32px);
+  border-radius: 20px;
+  background: white;
+  color: #0d0d0d;
+  font: 400 14px/1.5 Poppins, Inter, sans-serif;
+}
+.record-document-dialog > div { padding: 22px 28px 28px; }
+.record-document-dialog > div > div { display: grid; gap: 18px; margin: 0; }
+.record-document-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.record-document-dialog h2 { font-size: 20px; font-weight: 500; line-height: 1.35; }
+.record-document-dialog header button { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 8px; }
+.record-document-dialog header button:hover, .record-document-dialog footer button:first-child:hover { background: #f5f5f5; }
+.record-document-dialog button:focus-visible { outline: 2px solid #b83800; outline-offset: 2px; }
+.record-document-dialog dl { display: grid; gap: 20px; }
+.record-document-dialog dt, .record-document-dialog .field-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+.record-document-dialog dd { overflow-wrap: anywhere; }
+.record-document-value { display: flex; min-height: 42px; align-items: center; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; }
+.record-document-preview { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 180px; padding: 12px; background: #f9f9f9; border: 1px dashed #dce3eb; border-radius: 10px; color: #525252; font-size: 13px; }
+.record-document-preview[data-expanded="true"] { color: #0d0d0d; }
+.record-document-preview > * { min-width: 0; max-width: 100%; }
+.record-document-dialog footer { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+.record-document-dialog footer button { min-height: 48px; border-radius: 10px; font-size: 16px; font-weight: 500; }
+.record-document-dialog footer button:last-child { background: #f54a00; color: white; }
+.record-document-dialog footer button:last-child:hover:enabled { background: #d43f00; }
+.record-document-dialog footer button:disabled { opacity: .55; cursor: not-allowed; }
+.record-document-note, .record-document-dialog [role="status"] { color: #525252; font-size: 13px; }
+.record-document-dialog [role="alert"] { color: #ab2020; }
+.record-document-retry { margin-top: 8px; text-decoration: underline; }
+@media (max-width: 520px) {
+  .record-document-dialog > div { padding: 16px; }
+  .record-document-dialog h2 { font-size: 18px; }
+}
