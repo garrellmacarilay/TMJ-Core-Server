@@ -3,6 +3,7 @@ import { WorkerController } from '../controllers/worker.controller'
 import { HrController } from '../controllers/hr.controller'
 import { IdCardController } from '../controllers/id-card.controller'
 import { CoeController } from '../controllers/coe.controller'
+import { DispatchSlipController } from '../controllers/dispatch-slip.controller'
 import { EmployeeImportController } from '../controllers/employee-import.controller'
 import { employeeImportUpload } from '../middleware/employee-import-upload'
 import { authenticate } from '../../../shared/middleware/auth.middleware'
@@ -13,6 +14,7 @@ const controller = new WorkerController()
 const hrController = new HrController()
 const idCardController = new IdCardController()
 const coeController = new CoeController()
+const dispatchSlipController = new DispatchSlipController()
 const employeeImportController = new EmployeeImportController()
 
 // All routes require authentication.
@@ -64,5 +66,8 @@ workerRouter.post('/employees/:id/id-card', requirePermission('documents:generat
 // US-3.6: Certificate of Employment generation.
 workerRouter.get('/employees/:id/coe', requirePermission('documents:generate'), coeController.preview)
 workerRouter.post('/employees/:id/coe', requirePermission('documents:generate'), coeController.generate)
+
+// US-3.8: Dispatch Slip issuance. Logs the event; the client then prints the 58mm slip.
+workerRouter.post('/employees/:id/dispatch-slip', requirePermission('documents:generate'), dispatchSlipController.issue)
 
 export default workerRouter
