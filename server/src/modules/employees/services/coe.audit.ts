@@ -8,6 +8,7 @@
 // events are the record of who issued which certificate.
 
 import type { CoeData } from '../types'
+import { writeAuditLog } from '../../../shared/utils/audit'
 
 export async function writeCoeGenerationAudit(params: {
   accessToken: string
@@ -15,16 +16,13 @@ export async function writeCoeGenerationAudit(params: {
   data: CoeData
   ipAddress?: string
 }): Promise<void> {
-  const { createClient } = await import('@supabase/supabase-js')
-  const client = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, {
-    global: { headers: { Authorization: `Bearer ${params.accessToken}` } },
-  })
-
-  const { error } = await client.from('logs').insert({
-    profile_id: params.actingProfileId,
+  // TMJ-121: `authenticated` may only SELECT `logs`, so the shared writer appends with the
+  // service role. Passing accessToken keeps a failed write fatal.
+  await writeAuditLog({
+    profileId: params.actingProfileId,
     module: 'document_generation',
     action: 'Generate',
-    new_values: {
+    newValues: {
       employee_id: params.data.employee_id,
       employee_no: params.data.employee_no,
       document_type: 'Certificate of Employment',
@@ -32,10 +30,7 @@ export async function writeCoeGenerationAudit(params: {
       status: params.data.status,
       issued_date: params.data.issued_date,
     },
-    ip_address: params.ipAddress ?? null,
+    ipAddress: params.ipAddress,
+    accessToken: params.accessToken,
   })
-
-  if (error) {
-    throw new Error(`Failed to record COE generation in audit trail: ${error.message}`)
-  }
 }
