@@ -83,6 +83,9 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   const [showImport, setShowImport] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  // Worker Records (HR Staff) generate-document targets.
+  const [idTargetId, setIdTargetId] = useState<string | null>(null)
+  const [coeTargetId, setCoeTargetId] = useState<string | null>(null)
 
   const { data: userRole, isLoading: roleLoading } = useRole()
   const portalRole = userRole === 'HR Manager' || userRole === 'HR Staff' ? userRole : null
@@ -111,6 +114,11 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
       </div>
     )
   }
+
+  const isStaff = portalRole === 'HR Staff'
+  const rowGrid = isStaff
+    ? 'grid-cols-[200px_170px_130px_130px_minmax(290px,1fr)_44px] gap-x-3'
+    : 'grid-cols-[40px_220px_190px_130px_130px_150px_44px] justify-between'
 
   const handleCreate = () => {
     setModalMode('create')
@@ -164,8 +172,8 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
         <div className="tmj-dr-content mx-auto max-w-[1120px]">
           <header className="tmj-dr-header flex min-h-[55px] flex-col justify-between gap-4 sm:flex-row sm:flex-wrap sm:items-center">
             <div className="tmj-dr-heading">
-              <h1 className="text-[26px] font-medium">Deployment Records</h1>
-              <p className="mt-1 text-sm text-[#525252]">Track worker requirements, compliance, and contract status</p>
+              <h1 className="text-[26px] font-medium">{isStaff ? 'Worker Records' : 'Deployment Records'}</h1>
+              <p className="mt-1 text-sm text-[#525252]">{isStaff ? 'Search, update, and track worker requirements' : 'Track worker requirements, compliance, and contract status'}</p>
             </div>
             <div className="tmj-dr-header-actions flex flex-wrap gap-3">
               {portalRole === 'HR Manager' && (
@@ -197,7 +205,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                   className="tmj-dr-archived-button flex h-11 items-center gap-2 rounded-[10px] border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium hover:bg-[#f9f9f9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]"
                 >
                   <img src={factoryIcon} alt="" className="h-[18px] w-[18px]" />
-                  Master Lists
+                  View Client Factory
                 </button>
               )}
               {/* Bulk import from Excel is HR Staff only (workers:import). */}
@@ -258,7 +266,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name, ID, or department"
+                placeholder={isStaff ? 'Search by worker name or ID' : 'Search by name, ID, or department'}
                 className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#525252]"
               />
             </label>
@@ -285,22 +293,22 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                   <button type="button" onClick={() => refetchRecords()} className="rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 text-[13px] font-medium hover:bg-[#f8f8f8]">Try again</button>
                 </div>
               ) : (
-                <div className="tmj-dr-table min-w-[960px]">
-                  <div className="tmj-dr-table-row tmj-dr-table-row--header grid h-[45px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center justify-between bg-[#f9f9f9] px-5 text-[11px] font-medium text-[#525252]">
-                    <input
+                <div className={`tmj-dr-table ${isStaff ? 'min-w-[1100px]' : 'min-w-[960px]'}`}>
+                  <div className={`tmj-dr-table-row tmj-dr-table-row--header grid h-[45px] ${rowGrid} items-center bg-[#f9f9f9] px-5 text-[11px] font-medium text-[#525252]`}>
+                    {!isStaff && <input
                       type="checkbox"
                       aria-label="Select all deployment records"
                       checked={records.length > 0 && records.every((record) => selectedIds.has(record.employee_id))}
                       onChange={(event) => setSelectedIds(event.target.checked ? new Set(records.map((record) => record.employee_id)) : new Set())}
                       className="tmj-dr-checkbox h-[18px] w-[18px] rounded border-[#e2e8f0] accent-[#f54a00]"
-                    />
-                    {['WORKER', 'FACTORY', 'STATUS', 'COMPLIANCE', 'CONTRACT ENDS', ''].map((heading) => (
+                    />}
+                    {(isStaff ? ['WORKER', 'FACTORY', 'STATUS', 'COMPLIANCE', 'GENERATE', ''] : ['WORKER', 'FACTORY', 'STATUS', 'COMPLIANCE', 'CONTRACT ENDS', '']).map((heading) => (
                       <span key={heading}>{heading}</span>
                     ))}
                   </div>
                   {records.map((record) => (
-                    <div key={record.employee_id} className="tmj-dr-table-row grid h-[66px] grid-cols-[40px_220px_190px_130px_130px_150px_44px] items-center justify-between border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
-                      <input
+                    <div key={record.employee_id} className={`tmj-dr-table-row grid h-[66px] ${rowGrid} items-center border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]`}>
+                      {!isStaff && <input
                         type="checkbox"
                         aria-label={`Select ${workerName(record)} (${record.employee_no})`}
                         checked={selectedIds.has(record.employee_id)}
@@ -311,7 +319,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                           return next
                         })}
                         className="tmj-dr-checkbox h-[18px] w-[18px] rounded border-[#e2e8f0] accent-[#f54a00]"
-                      />
+                      />}
                       <button type="button" onClick={() => handleView(record)} className="tmj-dr-worker flex flex-col gap-0.5 text-left focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#f54a00]">
                         <strong className="text-sm font-medium text-black hover:text-[#f54a00]">
                           {record.profile?.first_name} {record.profile?.last_name}
@@ -323,9 +331,19 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                       </span>
                       <StatusPill type="deployment" value={record.status === 'Ended' ? 'Ended' : record.employment_status} />
                       <StatusPill type="compliance" value={record.compliance} />
-                      <span className="tmj-dr-contract text-[13px] text-black">
-                        {record.contract_end ? new Date(record.contract_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
-                      </span>
+                      {isStaff ? (
+                        <div className="tmj-dr-generate flex gap-1.5">
+                          <button type="button" onClick={() => setIdTargetId(record.employee_id)} aria-label={`Generate ID for ${workerName(record)}`} className="h-8 rounded-md bg-[#f54a00] px-3 text-xs font-medium text-white hover:bg-[#d43f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]">ID</button>
+                          <button type="button" onClick={() => setCoeTargetId(record.employee_id)} aria-label={`Generate Certificate of Employment for ${workerName(record)}`} className="h-8 rounded-md bg-[#f54a00] px-3 text-xs font-medium text-white hover:bg-[#d43f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]">COE</button>
+                          {/* Dispatch Slip / Dispatch Form generation is not built yet (User Stories 3.7/3.8 remain an open issue). */}
+                          <button type="button" disabled title="Dispatch Slip generation is not available yet" aria-label={`Dispatch Slip for ${workerName(record)} (not available yet)`} className="h-8 rounded-md bg-[#f54a00] px-3 text-xs font-medium text-white opacity-40">Dispatch</button>
+                          <button type="button" disabled title="Dispatch Form generation is not available yet" aria-label={`Dispatch Form for ${workerName(record)} (not available yet)`} className="h-8 rounded-md bg-[#f54a00] px-3 text-xs font-medium text-white opacity-40">Form</button>
+                        </div>
+                      ) : (
+                        <span className="tmj-dr-contract text-[13px] text-black">
+                          {record.contract_end ? new Date(record.contract_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
+                        </span>
+                      )}
                       <div className="tmj-dr-action-cell relative">
                         <button
                           type="button"
@@ -351,7 +369,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                     <div className="py-12 text-center text-[#525252]">No deployment records found.</div>
                   )}
                   <div className="tmj-dr-table-footer flex h-[46px] items-center justify-between border-t border-[#e2e8f0] px-5 text-xs">
-                    <span className="text-[#525252]">{selectedIds.size} of {totalCount} row(s) selected.</span>
+                    <span className="text-[#525252]">{isStaff ? `${records.length} of ${totalCount} worker(s)` : `${selectedIds.size} of ${totalCount} row(s) selected.`}</span>
                     <div className="tmj-dr-pagination flex items-center gap-6">
                       <span className="font-medium text-black">Page 1 of 1</span>
                       <div className="tmj-dr-pagination__buttons flex gap-1.5">
@@ -374,6 +392,13 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
           </section>
         </div>
       </main>
+
+      {isStaff && (
+        <>
+          <IdCardPreviewModal open={idTargetId !== null} employeeId={idTargetId} onClose={() => setIdTargetId(null)} />
+          <CoePreviewModal open={coeTargetId !== null} employeeId={coeTargetId} onClose={() => setCoeTargetId(null)} />
+        </>
+      )}
 
       <RecordFormModal
         open={showModal}

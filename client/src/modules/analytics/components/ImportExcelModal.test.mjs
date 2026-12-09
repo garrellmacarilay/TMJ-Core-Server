@@ -46,8 +46,8 @@ test('Import Excel is offered to HR Staff only, and the modal is not even render
   assert.match(records, /portalRole === 'HR Staff' && \(\s*<button\s+type="button"\s+onClick=\{\(\) => setShowImport\(true\)\}[\s\S]*?Import Excel/)
   assert.match(records, /portalRole === 'HR Staff' && \(\s*<ImportExcelModal/)
   assert.equal((records.match(/Import Excel/g) ?? []).length, 1, 'the one button label, nowhere else')
-  // Header order for HR Staff: Archived, Master Lists, Import Excel, + Add Record.
-  const order = ['>\n                  Archived\n', 'Master Lists\n', 'Import Excel\n', '+ Add Record'].map((s) => records.indexOf(s))
+  // Header order for HR Staff: Archived, View Client Factory, Import Excel, + Add Record.
+  const order = ['>\n                  Archived\n', 'View Client Factory\n', 'Import Excel\n', '+ Add Record'].map((s) => records.indexOf(s))
   assert.ok(order.every((n) => n > 0) && [...order].sort((a, b) => a - b).join() === order.join(), `header order wrong: ${order}`)
   assert.match(records, /Import complete: \$\{outcome\.created\} added, \$\{outcome\.updated\} updated/)
 })
