@@ -1,8 +1,7 @@
 import { Response, NextFunction } from 'express'
 import { WorkerService } from '../services/worker.service'
-import { writeDispatchSlipAudit } from '../services/dispatch-slip.audit'
 import { AuthenticatedRequest } from '../../../shared/utils/http'
-import { getRequestIp } from '../../../shared/utils/audit'
+import { getRequestIp, writeAuditLog } from '../../../shared/utils/audit'
 
 export class DispatchSlipController {
   private workerService = new WorkerService()
@@ -21,13 +20,20 @@ export class DispatchSlipController {
       }
 
       const workerName = [detail.profile?.first_name, detail.profile?.last_name].filter(Boolean).join(' ')
-      await writeDispatchSlipAudit({
-        accessToken: req.accessToken!,
-        actingProfileId: req.hrProfileId!,
-        employeeId: detail.employee_id,
-        employeeNo: detail.employee_no,
-        workerName: workerName || 'Unnamed Worker',
+      // TMJ-121: `authenticated` may only SELECT `logs`; the shared writer appends with the
+      // service role and, because an accessToken is passed, fails the request if the row can't land.
+      await writeAuditLog({
+        profileId: req.hrProfileId!,
+        module: 'document_generation',
+        action: 'Generate',
+        newValues: {
+          employee_id: detail.employee_id,
+          employee_no: detail.employee_no,
+          document_type: 'Dispatch Slip',
+          worker_name: workerName || 'Unnamed Worker',
+        },
         ipAddress: getRequestIp(req),
+        accessToken: req.accessToken,
       })
 
       res.status(200).json({ success: true })
