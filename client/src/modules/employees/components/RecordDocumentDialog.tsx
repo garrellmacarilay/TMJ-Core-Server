@@ -13,10 +13,12 @@ interface Props {
   error?: string
   onRetry?: () => void
   generate?: () => Promise<{ success: boolean; blob?: Blob; filename?: string; error?: string }>
+  /** Direct print (e.g. thermal slip). Throw to surface an error in the dialog. */
+  onPrint?: () => Promise<void>
 }
 
 export default function RecordDocumentDialog({
-  title, onClose, children, previewLabel, preview, message, loading, error, onRetry, generate,
+  title, onClose, children, previewLabel, preview, message, loading, error, onRetry, generate, onPrint,
 }: Props) {
   const titleId = useId()
   const previewId = useId()
@@ -24,6 +26,21 @@ export default function RecordDocumentDialog({
   const [generating, setGenerating] = useState(false)
   const [generationError, setGenerationError] = useState('')
   const [result, setResult] = useState('')
+
+  async function printDirect() {
+    if (!onPrint || generating) return
+    setGenerating(true)
+    setGenerationError('')
+    setResult('')
+    try {
+      await onPrint()
+      setResult('Sent to the print dialog. Choose your 58mm printer.')
+    } catch (cause) {
+      setGenerationError(cause instanceof Error ? cause.message : 'Unable to print.')
+    } finally {
+      setGenerating(false)
+    }
+  }
 
   async function saveAndPrint() {
     if (!generate || generating) return
@@ -79,7 +96,7 @@ export default function RecordDocumentDialog({
           <button type="button" aria-controls={previewId} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             {expanded ? 'Hide preview' : 'Preview'}
           </button>
-          <button type="button" disabled={!generate || generating} onClick={saveAndPrint}>
+          <button type="button" disabled={(!generate && !onPrint) || generating} onClick={onPrint ? printDirect : saveAndPrint}>
             {generating ? 'Generating…' : generate ? 'Save & Print' : 'Print Slip'}
           </button>
         </footer>
