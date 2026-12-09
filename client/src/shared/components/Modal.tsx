@@ -27,7 +27,7 @@ export default function Modal({ open, onClose, title, description, children, cla
   }, [])
 
   useEffect(() => {
-    if (!open) return
+    if (!open || !mounted) return
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const dialog = dialogRef.current
     const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -65,7 +65,7 @@ export default function Modal({ open, onClose, title, description, children, cla
       document.body.style.overflow = ''
       previousFocusRef.current?.focus()
     }
-  }, [open, onClose])
+  }, [open, onClose, mounted])
 
   if (!open || !mounted) return null
 
