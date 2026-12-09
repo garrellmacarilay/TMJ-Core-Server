@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express'
 import cors from 'cors'
+import compression from 'compression'
 import { authRouter } from './modules/auth/routes/auth.routes'
 import { applicantRouter } from './modules/applicants/routes/applicant.routes'
 import { workerRouter } from './modules/employees/routes/worker.routes'
@@ -18,6 +19,9 @@ const applicantUpload = multer({ storage: multer.memoryStorage() })
 export const app = express()
 
 app.disable('x-powered-by')
+
+// gzip JSON responses; the default filter skips already-compressed types (PDF, xlsx, images).
+app.use(compression())
 
 // Liveness probe for Render/Docker. Deliberately does not touch Supabase so a database
 // blip does not get the container restarted.
