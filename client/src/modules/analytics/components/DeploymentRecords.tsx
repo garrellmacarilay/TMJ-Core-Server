@@ -61,7 +61,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   // Worker Records (HR Staff) generate-document targets.
   const [idTargetId, setIdTargetId] = useState<string | null>(null)
-  const [coeTargetId, setCoeTargetId] = useState<string | null>(null)
+  const [coeTarget, setCoeTarget] = useState<HrDeploymentRecordWithRequirements | null>(null)
 
   const { data: userRole, isLoading: roleLoading } = useRole()
   const portalRole = userRole === 'HR Manager' || userRole === 'HR Staff' ? userRole : null
@@ -310,7 +310,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
                       {isStaff ? (
                         <div className="tmj-dr-generate flex gap-1.5">
                           <button type="button" onClick={() => setIdTargetId(record.employee_id)} aria-label={`Generate ID for ${workerName(record)}`} className="h-8 rounded-md bg-[#f54a00] px-3 text-xs font-medium text-white hover:bg-[#d43f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]">ID</button>
-                          <button type="button" onClick={() => setCoeTargetId(record.employee_id)} aria-label={`Generate Certificate of Employment for ${workerName(record)}`} className="h-8 rounded-md bg-[#f54a00] px-3 text-xs font-medium text-white hover:bg-[#d43f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]">COE</button>
+                          <button type="button" onClick={() => setCoeTarget(record)} aria-label={`Generate Certificate of Employment for ${workerName(record)}`} className="h-8 rounded-md bg-[#f54a00] px-3 text-xs font-medium text-white hover:bg-[#d43f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f54a00]">COE</button>
                           {/* Dispatch Slip / Dispatch Form generation is not built yet (User Stories 3.7/3.8 remain an open issue). */}
                           <button type="button" disabled title="Dispatch Slip generation is not available yet" aria-label={`Dispatch Slip for ${workerName(record)} (not available yet)`} className="h-8 rounded-md bg-[#f54a00] px-3 text-xs font-medium text-white opacity-40">Dispatch</button>
                           <button type="button" disabled title="Dispatch Form generation is not available yet" aria-label={`Dispatch Form for ${workerName(record)} (not available yet)`} className="h-8 rounded-md bg-[#f54a00] px-3 text-xs font-medium text-white opacity-40">Form</button>
@@ -372,7 +372,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
       {isStaff && (
         <>
           <IdCardPreviewModal open={idTargetId !== null} employeeId={idTargetId} onClose={() => setIdTargetId(null)} />
-          <CoePreviewModal open={coeTargetId !== null} employeeId={coeTargetId} onClose={() => setCoeTargetId(null)} />
+          <CoePreviewModal open={coeTarget !== null} employeeId={coeTarget?.employee_id ?? null} compliance={coeTarget?.compliance} onClose={() => setCoeTarget(null)} />
         </>
       )}
 

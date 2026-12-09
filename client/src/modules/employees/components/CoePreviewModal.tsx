@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
-import Modal from '@/shared/components/Modal'
-import AlertBanner from '@/shared/components/AlertBanner'
+import RecordDocumentDialog from './RecordDocumentDialog'
+import StatusPill from './RecordStatusPill'
 import { useCoePreview, useGenerateCoe } from '../hooks/useHrRecords'
-import type { CoeData } from '../api/hr.api'
+import type { CoeData, ComplianceBadge } from '../api/hr.api'
 
 /**
  * US-3.6: Certificate of Employment live preview + generation.
@@ -17,6 +16,7 @@ import type { CoeData } from '../api/hr.api'
 interface CoePreviewModalProps {
   open: boolean
   employeeId: string | null
+  compliance?: ComplianceBadge
   onClose: () => void
 }
 
@@ -41,7 +41,7 @@ function CoeRow({ label, value }: { label: string; value: string }) {
 /** Paper preview — mirrors the server renderer's A4 certificate layout. */
 function CoePreviewPaper({ data }: { data: CoeData }) {
   return (
-    <div className="mx-auto w-full max-w-[640px] rounded-lg border border-[#e2e8f0] bg-white px-10 py-8 shadow-sm">
+    <div className="mx-auto w-full max-w-[640px] rounded-lg border border-[#e2e8f0] bg-white px-4 py-6 sm:px-6 shadow-sm">
       <div className="text-center">
         <h3 className="text-lg font-semibold tracking-wide text-[#0d2c5e]">TMJ MANPOWER SERVICES</h3>
         <p className="text-[11px] text-[#525252]">Deployment and Compliance Tracking System</p>
@@ -70,7 +70,7 @@ function CoePreviewPaper({ data }: { data: CoeData }) {
       <p className="mt-5 text-xs leading-relaxed text-[#525252]">{data.verification_note}</p>
 
       <div className="mt-12 flex flex-col items-center gap-0.5">
-        <div className="h-px w-56 bg-[#525252]" />
+        <div className="h-px w-56 max-w-full bg-[#525252]" />
         <p className="mt-1.5 text-xs font-semibold text-[#0d0d0d]">HR MANAGER / ADMINISTRATOR</p>
         <p className="text-[11px] text-[#525252]">TMJ Manpower Services</p>
       </div>
@@ -78,99 +78,26 @@ function CoePreviewPaper({ data }: { data: CoeData }) {
   )
 }
 
-export default function CoePreviewModal({ open, employeeId, onClose }: CoePreviewModalProps) {
-  const { data: coe, isLoading, isError, error } = useCoePreview(employeeId)
-  const generateMutation = useGenerateCoe()
-  const [generateError, setGenerateError] = useState<string | null>(null)
-  const [saved, setSaved] = useState(false)
-
-  // Reset the generation state each time the modal (re)opens or the worker
-  // changes, so a stale error/success badge never bleeds into the next preview.
-  useEffect(() => {
-    if (!open) return
-    setGenerateError(null)
-    setSaved(false)
-  }, [open, employeeId])
-
-  const handleGenerate = async () => {
-    if (!employeeId) return
-    setGenerateError(null)
-    setSaved(false)
-    try {
-      const result = await generateMutation.mutateAsync(employeeId)
-      if (result.success && result.blob) {
-        const url = URL.createObjectURL(result.blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = result.filename || `TMJ-COE-${coe?.employee_no ?? ''}.pdf`
-        a.click()
-        // Revoke later so the browser has time to start the download.
-        setTimeout(() => URL.revokeObjectURL(url), 60_000)
-        setSaved(true)
-      } else {
-        setGenerateError(result.error || 'Failed to generate the certificate.')
-      }
-    } catch (e: any) {
-      setGenerateError(e?.message || 'Failed to generate the certificate.')
-    }
-  }
+export default function CoePreviewModal({ open, employeeId, compliance, onClose }: CoePreviewModalProps) {
+  const { data: coe, isLoading, error, refetch } = useCoePreview(open ? employeeId : null)
+  const generation = useGenerateCoe()
+  if (!open || !employeeId) return null
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Generate Certificate of Employment"
-      description="Preview the auto-populated certificate before saving. Generation is recorded in the audit trail."
-      className="max-w-3xl"
+    <RecordDocumentDialog
+      key={employeeId} title="Generate Certificate of Employment" onClose={onClose}
+      loading={isLoading} error={error?.message || (!coe && !isLoading ? 'Unable to load the certificate preview.' : undefined)}
+      onRetry={() => void refetch()} generate={coe ? () => generation.mutateAsync(employeeId) : undefined}
+      previewLabel="Certificate preview" preview={coe && <CoePreviewPaper data={coe} />}
     >
-      {isLoading ? (
-        <div className="flex h-64 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" />
-        </div>
-      ) : isError || !coe ? (
-        <AlertBanner variant="error" message={error?.message || 'Failed to load the certificate preview.'} />
-      ) : (
-        <div className="flex flex-col gap-5">
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {([['Name', coe.full_name], ['Position', coe.position || '—'], ['Date Hired', formatDate(coe.date_hired)], ['Status', coe.status]] as const).map(([label, value]) => (
-              <div key={label} className="flex flex-col gap-1.5">
-                <dt className="text-[13px] font-medium text-black">{label}</dt>
-                <dd className="flex h-10 items-center rounded-lg border border-[#e2e8f0] bg-white px-3 text-sm text-[#525252]">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <CoePreviewPaper data={coe} />
-
-          {(generateError || saved) && (
-            <AlertBanner
-              variant={generateError ? 'error' : 'success'}
-              message={
-                generateError ||
-                'Certificate generated and recorded in the audit trail. Check your downloads for the PDF.'
-              }
-              onDismiss={generateError ? () => setGenerateError(null) : () => setSaved(false)}
-            />
-          )}
-
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-10 rounded-lg border border-[#e2e8f0] bg-white px-4 text-[13px] font-medium text-[#0d0d0d] hover:bg-[#f8f8f8]"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={handleGenerate}
-              disabled={generateMutation.isPending}
-              className="h-10 rounded-lg bg-[#f54a00] px-4 text-[13px] font-medium text-white hover:bg-[#d43f00] disabled:opacity-50"
-            >
-              {generateMutation.isPending ? 'Generating...' : 'Download PDF'}
-            </button>
-          </div>
-        </div>
-      )}
-    </Modal>
+      {coe && <dl>
+        <div><dt>Name</dt><dd className="record-document-value">{coe.full_name}</dd></div>
+        <div><dt>Position</dt><dd className="record-document-value">{coe.position || 'Not recorded'}</dd></div>
+        <div><dt>Date Hired</dt><dd className="record-document-value">{formatDate(coe.date_hired)}</dd></div>
+        <div><dt>{compliance ? 'Status' : 'Employment status'}</dt><dd>
+          {compliance ? <StatusPill staff type="compliance" value={compliance} /> : <StatusPill staff type="deployment" value={coe.status} />}
+        </dd></div>
+      </dl>}
+    </RecordDocumentDialog>
   )
 }
