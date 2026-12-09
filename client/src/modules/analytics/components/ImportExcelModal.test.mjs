@@ -43,11 +43,9 @@ test('the icons are inline SVG and a successful import tells the page what chang
 })
 
 test('Import Excel is offered to HR Staff only, and the modal is not even rendered for other roles', () => {
-  assert.match(records, /portalRole === 'HR Staff' && \(\s*<button\s+type="button"\s+onClick=\{\(\) => setShowImport\(true\)\}[\s\S]*?Import Excel/)
+  assert.match(records, /isStaff && <>[\s\S]*?id="staff-record-tools"[\s\S]*?onClick=\{\(\) => setShowImport\(true\)\}[\s\S]*?Import Excel/)
   assert.match(records, /portalRole === 'HR Staff' && \(\s*<ImportExcelModal/)
   assert.equal((records.match(/Import Excel/g) ?? []).length, 1, 'the one button label, nowhere else')
-  // Header order for HR Staff: Archived, View Client Factory, Import Excel, + Add Record.
-  const order = ['>\n                  Archived\n', 'View Client Factory\n', 'Import Excel\n', '+ Add Record'].map((s) => records.indexOf(s))
-  assert.ok(order.every((n) => n > 0) && [...order].sort((a, b) => a - b).join() === order.join(), `header order wrong: ${order}`)
+  assert.match(records, /View Client Factory[\s\S]*?\+ Add Record[\s\S]*?More record tools/)
   assert.match(records, /Import complete: \$\{outcome\.created\} added, \$\{outcome\.updated\} updated/)
 })

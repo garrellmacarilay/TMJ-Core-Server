@@ -15,8 +15,7 @@ test('HR Manager deployment records exposes archived workers navigation', () => 
 
 test('HR Staff reaches the archived workers page from Records, and the route is open to both archive roles', () => {
   // Staff and Manager both hold workers:archive (server matrix); the client gate now matches it.
-  assert.match(deploymentSource, /portalRole === 'HR Staff' && \(\s*<button[\s\S]*?onNavigate\('Archived Workers'\)[\s\S]*?Archived\s*<\/button>/)
-  assert.match(deploymentSource, /tmj-dr-archived-button[\s\S]*?Archived\s*<\/button>[\s\S]*?onNavigate\('Master Lists'\)/)
+  assert.match(deploymentSource, /isStaff && <>[\s\S]*?id="staff-record-tools"[\s\S]*?onNavigate\('Archived Workers'\)[\s\S]*?>Archived<\/button>/)
   assert.match(appSource, /view === 'archived-workers'[\s\S]*?role === 'HR Manager' \|\| role === 'HR Staff'[\s\S]*?<ArchivedWorkers role=\{role\}/)
   assert.match(archivedSource, /role: 'HR Manager' \| 'HR Staff'/)
   assert.match(archivedSource, /activePage=\{role === 'HR Manager' \? 'Deployment Records' : 'Records'\}/)
