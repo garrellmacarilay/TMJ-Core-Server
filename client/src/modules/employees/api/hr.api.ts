@@ -814,3 +814,30 @@ export function createPosition(input: PositionInput & { name: string }) {
 export function updatePosition(id: string, input: PositionInput) {
   return sendHrMutation(`catalog/positions/${encodeURIComponent(id)}`, 'PATCH', input)
 }
+
+// ---------------------------------------------------------------------------
+// US-3.8: Dispatch Slip issuance
+// ---------------------------------------------------------------------------
+
+/**
+ * Record a Dispatch Slip issuance in the audit trail. The client prints the
+ * 58mm slip only after this succeeds, so every printed slip is logged.
+ */
+export async function recordDispatchSlipIssued(
+  employeeId: string
+): Promise<{ success: boolean; error?: string }> {
+  const token = await getAccessToken()
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/dispatch-slip`, {
+    method: 'POST',
+    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  })
+  if (res.ok) return { success: true }
+  let message = `Request failed (${res.status})`
+  try {
+    const data = await res.json()
+    message = data?.error || data?.message || message
+  } catch {
+    // non-JSON error body — keep the generic message
+  }
+  return { success: false, error: message }
+}
