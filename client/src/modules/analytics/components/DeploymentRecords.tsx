@@ -10,6 +10,7 @@ import {
 } from '@/modules/employees/hooks/useHrRecords'
 import { useRole } from '@/employees/hooks/useRole'
 import type { HrDeploymentRecordWithRequirements, HrReferenceData, HrDeploymentDetail, AuditLogRow, ComplianceBadge } from '@/modules/employees/api/hr.api'
+import StatusPill from '@/modules/employees/components/RecordStatusPill'
 import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
 import IdCardPreviewModal from '@/modules/employees/components/IdCardPreviewModal'
@@ -26,11 +27,6 @@ import './DeploymentRecords.css'
 const archiveIcon = '/images/archived-workers-4041/archive.svg'
 const searchIcon = '/images/deployment-records-4538/search.svg'
 const filterIcon = '/images/deployment-records-4538/filter.svg'
-const regularIcon = '/images/deployment-records-4538/regular.svg'
-const doneIcon = '/images/deployment-records-4538/done.svg'
-const pendingIcon = '/images/deployment-records-4538/pending.svg'
-const traineeIcon = '/images/deployment-records-4538/trainee.svg'
-const failedIcon = '/images/deployment-records-4538/failed.svg'
 const menuIcon = '/images/deployment-records-4538/menu.svg'
 const factoryIcon = '/images/manager-dashboard/factory.svg'
 const paginationIcons = [
@@ -40,27 +36,7 @@ const paginationIcons = [
   '/images/deployment-records-4538/last-page.svg',
 ]
 
-type RecordStatus = 'Regular' | 'Trainee'
 type ViewState = 'list' | 'detail'
-
-/** US-4.2: compliance badges are derived server-side (Compliant / Pending /
- *  At Risk / Failed) and rendered here; the list no longer guesses. */
-function StatusPill({ type, value }: { type: 'deployment' | 'compliance'; value: RecordStatus | string }) {
-  const config = type === 'deployment'
-    ? ({ Regular: [regularIcon, 'text-[#0f66c7]'], Trainee: [traineeIcon, 'text-[#088078]'], Ended: [pendingIcon, 'text-[#6b6b70]'] } as Record<string, [string, string]>)[value] ?? [pendingIcon, 'text-[#6b6b70]']
-    : {
-        Compliant: [doneIcon, 'text-[#17a34a]'],
-        Pending: [pendingIcon, 'text-[#6b6b70]'],
-        'At Risk': [pendingIcon, 'text-[#d97706]'],
-        Failed: [failedIcon, 'text-[#db2626]'],
-      }[value as string] ?? [pendingIcon, 'text-[#6b6b70]']
-  return (
-    <span className="tmj-dr-pill inline-flex h-[37px] w-[120px] items-center justify-center gap-[7px] rounded-[20px] border border-[#e2e8f0] bg-white px-3.5 py-2 text-sm font-medium">
-      <img src={config[0]} alt="" className={`tmj-dr-pill__icon h-4 w-4 ${value === 'Pending' ? 'animate-[spin_2s_linear_infinite]' : ''}`} />
-      <span className={config[1]}>{value}</span>
-    </span>
-  )
-}
 
 interface DeploymentRecordsProps {
   user: User
