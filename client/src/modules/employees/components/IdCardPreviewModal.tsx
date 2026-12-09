@@ -127,7 +127,6 @@ export default function IdCardPreviewModal({ open, employeeId, onClose }: IdCard
     setDownloaded(null)
   }, [open, employeeId])
 
-  const theme = card ? THEME[card.card_type] : THEME.Trainee
 
   // The validity summary line under the preview — shows how this variant's
   // expiry was derived (contract end vs issue + 1 year).
@@ -177,7 +176,7 @@ export default function IdCardPreviewModal({ open, employeeId, onClose }: IdCard
     <Modal
       open={open}
       onClose={onClose}
-      title="Generate Employee ID"
+      title="Generate ID Template"
       description="Preview the auto-populated ID before printing or saving. Generation is recorded in the audit trail."
       className="max-w-3xl"
     >
@@ -189,13 +188,20 @@ export default function IdCardPreviewModal({ open, employeeId, onClose }: IdCard
         <AlertBanner variant="error" message={error?.message || 'Failed to load the ID preview.'} />
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="flex items-center justify-between">
-            <span
-              className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-white"
-              style={{ background: theme.accent }}
-            >
-              {card.card_type} ID
-            </span>
+          {/* The ID type follows the worker's employment status on the server, so it is shown, not chosen. */}
+          <div className="flex flex-col gap-2">
+            <span className="text-[13px] font-medium text-black">ID Type</span>
+            <div className="flex gap-2.5" role="group" aria-label="ID type">
+              {(['Trainee', 'Regular'] as const).map((type) => (
+                <span
+                  key={type}
+                  aria-current={card.card_type === type}
+                  className={`inline-flex h-9 items-center rounded-lg border px-4 text-[13px] font-medium ${card.card_type === type ? 'border-[#f5d5c7] bg-[#fee9e0] text-[#c2410c]' : 'border-[#e2e8f0] bg-white text-black'}`}
+                >
+                  {type}
+                </span>
+              ))}
+            </div>
             <span className="text-xs text-[#525252]">{validityNote}</span>
           </div>
 
