@@ -59,7 +59,7 @@ docker run --rm -p 3000:3000 --env-file server/.env -e NODE_ENV=production -e CO
 |---|---|
 | `NODE_ENV` | `production` (set by `render.yaml`) |
 | `PORT` | injected by Render, do not set |
-| `CORS_ORIGINS` | Vercel production URL, no trailing slash, comma-separated for several. Unset in production blocks all browser access. |
+| `CORS_ORIGINS` | `https://tmjcore.company` (production domain), no trailing slash, comma-separated for several. Unset in production blocks all browser access. |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Supabase Project Settings > API |
 | `SUPABASE_SERVICE_ROLE_KEY` | same page; secret, server only |
 | `B2_ENDPOINT`, `B2_REGION`, `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET` | Backblaze B2 |
@@ -87,7 +87,9 @@ Free-plan services sleep after about 15 minutes idle; the first request afterwar
 1. Vercel > **Add New > Project**, import `TMJ-Core-Client`. The `vercel.json` already sets framework Vite, `npm ci`, `npm run build`, output `dist`, and the SPA rewrite.
 2. Add the three `VITE_*` variables. Scope `VITE_API_URL` to **Production** to the live backend. For **Preview**, point it at a staging backend or leave it unset (the build then fails on purpose); do not add preview URLs to the production `CORS_ORIGINS`, which keeps previews away from production data.
 3. Production branch `main`. Every push redeploys; other branches get preview URLs.
-4. Copy the production URL into Render's `CORS_ORIGINS` and redeploy the backend.
+4. Vercel > Project > **Settings > Domains**: add `tmjcore.company` and set the DNS records Vercel shows at the registrar.
+5. Set Render's `CORS_ORIGINS` to `https://tmjcore.company` and redeploy the backend.
+6. Supabase > **Authentication > URL Configuration**: Site URL `https://tmjcore.company`, and add `https://tmjcore.company/**` to Redirect URLs (password reset and Facebook login return to the page origin).
 
 ## CI/CD
 
