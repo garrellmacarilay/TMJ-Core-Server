@@ -78,6 +78,7 @@ export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginForm
       persistSession(rememberMe)
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: 'facebook',
+        options: { redirectTo: window.location.origin },
       })
       if (authError) setError(authError.message)
     } catch (err) {
