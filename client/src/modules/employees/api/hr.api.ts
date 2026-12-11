@@ -820,18 +820,28 @@ export function updatePosition(id: string, input: PositionInput) {
 // ---------------------------------------------------------------------------
 
 /**
- * Record a Dispatch Slip issuance in the audit trail. The client prints the
- * 58mm slip only after this succeeds, so every printed slip is logged.
+ * Record a Dispatch Slip issuance in the audit trail and get the slip's fields.
+ * The client prints the 58mm slip only after this succeeds, so every printed
+ * slip is logged.
  */
+/** Fields the server returns for the printed slip (TMJ's paper Dispatch Slip). */
+export interface DispatchSlipData {
+  company_name: string | null
+  company_address: string | null
+  company_manager: string | null
+  worker_name: string | null
+  position: string | null
+}
+
 export async function recordDispatchSlipIssued(
   employeeId: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; data?: DispatchSlipData; error?: string }> {
   const token = await getAccessToken()
   const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/dispatch-slip`, {
     method: 'POST',
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   })
-  if (res.ok) return { success: true }
+  if (res.ok) return { success: true, data: (await res.json()).data }
   let message = `Request failed (${res.status})`
   try {
     const data = await res.json()

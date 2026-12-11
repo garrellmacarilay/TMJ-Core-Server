@@ -3,6 +3,9 @@ import { printThermalSlip } from '../utils/thermal-print'
 import RecordDocumentDialog from './RecordDocumentDialog'
 import StatusPill from './RecordStatusPill'
 
+// Header text copied from TMJ's paper Dispatch Slip.
+const SLIP_HEADER = ['T.M.J. MANPOWER SERVICES', '#02 Bagbaguin Meycauayan City Bulacan', 'Tel. (02) 407-8486']
+
 interface Props {
   record: HrDeploymentRecordWithRequirements
   staffName: string
@@ -13,31 +16,36 @@ export default function DispatchSlipPreviewModal({ record, staffName, onClose }:
   const name = [record.profile?.first_name, record.profile?.last_name].filter(Boolean).join(' ') || 'Not recorded'
   const deployment = record.status === 'Ended' ? 'Ended' : record.employment_status
 
-  // US-3.8: log issuance first, then print the 58mm slip.
+  // US-3.8: log issuance first, then print the 58mm slip in the paper Dispatch Slip layout.
   async function printSlip() {
     const logged = await recordDispatchSlipIssued(record.employee_id)
     if (!logged.success) throw new Error(logged.error || 'Unable to log the slip. Nothing was printed.')
+    const slip = logged.data
     await printThermalSlip({
-      title: 'TMJ DISPATCH SLIP',
+      header: SLIP_HEADER,
+      title: 'DISPATCH SLIP',
       rows: [
-        ['Name', name],
-        ['Worker ID', record.employee_no],
-        ['Status', record.compliance],
-        ['Deployment', deployment],
-        ['Factory', record.company_name || 'Unassigned'],
-        ['Dispatcher', staffName],
+        ['Company Name', slip?.company_name || record.company_name || ''],
+        ['Address', slip?.company_address || ''],
+        ['Manager', slip?.company_manager || ''],
+        ['Employee Name', slip?.worker_name || (name === 'Not recorded' ? '' : name)],
+        ['Position', slip?.position || record.position || ''],
+        ['Date', new Date().toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' })],
       ],
-      footer: ['TMJ Manpower Services', `Issued ${new Date().toLocaleString('en-PH')}`],
+      signature: { name: staffName, label: "Dispatcher's Signature" },
     })
   }
 
   return (
     <RecordDocumentDialog title="Generate Dispatch Slip" onClose={onClose} onPrint={printSlip}
       previewLabel="Dispatch slip preview" message="Prints a 58mm slip. In the print dialog, choose your thermal printer and set paper size to 58mm."
-      preview={<div className="w-full bg-white p-4 text-center">
-        <strong>{name}</strong><p>{record.employee_no}</p>
-        <p>{record.company_name || 'Unassigned'} · {record.position || 'Position not recorded'}</p>
-        <p className="mt-3">Previewed by {staffName}</p>
+      preview={<div className="w-full bg-white p-4 text-center text-sm">
+        <strong>{SLIP_HEADER[0]}</strong>
+        <p className="text-xs">{SLIP_HEADER[1]} · {SLIP_HEADER[2]}</p>
+        <p className="my-2 text-lg font-black">DISPATCH SLIP</p>
+        <p>{record.company_name || 'Company not recorded'}</p>
+        <p><strong>{name}</strong> · {record.position || 'Position not recorded'}</p>
+        <p className="mt-3">Dispatcher: {staffName}</p>
       </div>}
     >
       <dl>
@@ -45,7 +53,7 @@ export default function DispatchSlipPreviewModal({ record, staffName, onClose }:
         <div><dt>Worker ID</dt><dd className="record-document-value">{record.employee_no}</dd></div>
         <div><dt>Status</dt><dd><StatusPill staff type="compliance" value={record.compliance} /></dd></div>
         <div><dt>Deployment</dt><dd><StatusPill staff type="deployment" value={deployment} /></dd></div>
-        <div><dt>Factory HR manager name</dt><dd className="record-document-value">Not available</dd></div>
+        <div><dt>Factory address and manager</dt><dd className="record-document-value">From the factory record</dd></div>
         <div><dt>Validated by</dt><dd className="record-document-value">Not available</dd></div>
       </dl>
     </RecordDocumentDialog>
