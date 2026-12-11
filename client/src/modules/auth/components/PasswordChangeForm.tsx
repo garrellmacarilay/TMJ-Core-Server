@@ -30,8 +30,9 @@ export default function PasswordChangeForm({ onSuccess, onBackToLanding, mode = 
       return
     }
 
-    if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters.')
+    // Matches the Supabase Auth password policy: 8+ characters with letters and digits.
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(newPassword)) {
+      setError('Use 8 or more characters with a mix of letters and numbers.')
       setLoading(false)
       return
     }

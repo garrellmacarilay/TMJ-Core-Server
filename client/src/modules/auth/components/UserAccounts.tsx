@@ -183,7 +183,7 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
     if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       return 'A valid email address is required'
     }
-    if (form.password.length < 8) return 'Password must be at least 8 characters'
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(form.password)) return 'Password must be at least 8 characters with letters and numbers'
     if (!form.first_name.trim()) return 'First name is required'
     if (!form.last_name.trim()) return 'Last name is required'
     if (!form.role_id) return 'A role must be selected'
@@ -533,7 +533,7 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="text-[12px] font-medium">Initial password (min 8 characters)</span>
+                    <span className="text-[12px] font-medium">Initial password (8+ characters, letters and numbers)</span>
                     <input
                       type="password"
                       value={form.password}
