@@ -6,8 +6,8 @@
 import type { DispatchFormData } from '../api/hr.api'
 import { escapeHtml, printHtml } from './thermal-print.ts'
 
-// Header copied from TMJ's paper form; the phone is the one printed on TMJ's Dispatch Slip.
-export const FORM_HEADER = ['T.M.J MANPOWER SERVICES', '#02 Altoveros St., Bagbaguin, Meycauayan City, Bulacan', 'Tel. (02) 407-8486']
+// Header copied from TMJ's paper form; address matches the website (Gar, 2026-12-11), phone is the one on TMJ's Dispatch Slip.
+export const FORM_HEADER = ['T.M.J MANPOWER SERVICES', '057 Bagbaguin, Meycauayan, Bulacan', 'Tel. (02) 407-8486']
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
