@@ -10,6 +10,7 @@ import { queryClient } from './query-client'
 // Each screen is its own chunk so a visitor only downloads the code for the page they open
 // (the landing page no longer ships the dashboards, charts and spreadsheet tools).
 const LoginForm = lazy(() => import('@/modules/auth/components/LoginForm'))
+const SignupForm = lazy(() => import('@/modules/auth/components/SignupForm'))
 const PasswordChangeForm = lazy(() => import('@/modules/auth/components/PasswordChangeForm'))
 const AccessDeniedView = lazy(() => import('@/modules/auth/components/AccessDeniedView'))
 const UserAccounts = lazy(() => import('@/modules/auth/components/UserAccounts'))
@@ -164,7 +165,7 @@ function AppContent() {
     setView('landing')
   }, [userId])
 
-  // Signing in from /login opens the dashboard at '/', so Back does not
+  // Signing in from /login or /signup opens the dashboard at '/', so Back does not
   // return to the sign-in form while signed in.
   useEffect(() => {
     if (userId && pathname !== '/') navigate('/', { replace: true })
@@ -394,10 +395,16 @@ function AppContent() {
     return (
       <LoginForm
         onBackToLanding={() => navigate('/')}
+        onNavigateToSignup={() => navigate('/signup')}
         onLoginSuccess={checkPasswordChangeRequired}
       />
     )
   }
 
-  return <LandingPage onNavigateToLogin={() => navigate('/login')} />
+  // US 1.0 / SCRUM-8, SCRUM-9: Sign Up and Join Our Network open applicant signup.
+  if (pathname === '/signup') {
+    return <SignupForm onBackToLanding={() => navigate('/')} onNavigateToLogin={() => navigate('/login')} />
+  }
+
+  return <LandingPage onNavigateToLogin={() => navigate('/login')} onNavigateToSignup={() => navigate('/signup')} />
 }

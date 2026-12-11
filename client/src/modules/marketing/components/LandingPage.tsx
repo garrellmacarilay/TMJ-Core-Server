@@ -33,9 +33,10 @@ const contacts = [
 
 interface LandingPageProps {
   onNavigateToLogin: () => void
+  onNavigateToSignup: () => void
 }
 
-export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
+export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: LandingPageProps) {
   const [openFaq, setOpenFaq] = useState<string | null>(null)
   const answers = useQuery({ queryKey: ['marketing', 'faqs'], queryFn: fetchFaqAnswers, staleTime: 300_000, retry: 1 })
 
@@ -51,7 +52,7 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
           {links.map(([label, id]) => <a key={id} href={`#${id}`}>{label}</a>)}
         </nav>
         <div className="landing-actions">
-          <button className="landing-button landing-signup" onClick={onNavigateToLogin}>Sign Up</button>
+          <button className="landing-button landing-signup" onClick={onNavigateToSignup}>Sign Up</button>
           <button className="landing-button landing-login" onClick={onNavigateToLogin}>Login</button>
         </div>
       </header>
@@ -60,7 +61,7 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
           <div>
             <h1 id="landing-title">Connecting Top<br />Talent with Leading<br />Industries</h1>
             <p>Streamlined Recruitment. Compliance Deployment<br className="landing-desktop-break" /> Tracking. Reliable Manpower for Operational success.</p>
-            <button className="landing-button landing-join" onClick={onNavigateToLogin}>Join Our Network</button>
+            <button className="landing-button landing-join" onClick={onNavigateToSignup}>Join Our Network</button>
           </div>
           <img className="landing-hero-image" src={asset('dc0ef.webp')} width="558" height="349" alt="TMJ Manpower Services team gathered at a business event" fetchPriority="high" />
         </section>

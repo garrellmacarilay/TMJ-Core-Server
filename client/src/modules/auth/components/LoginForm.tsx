@@ -5,9 +5,10 @@ import './LoginForm.css'
 interface LoginFormProps {
   onLoginSuccess?: (user: unknown) => void
   onBackToLanding?: () => void
+  onNavigateToSignup?: () => void
 }
 
-export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginFormProps) {
+export default function LoginForm({ onLoginSuccess, onBackToLanding, onNavigateToSignup }: LoginFormProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -130,6 +131,7 @@ export default function LoginForm({ onLoginSuccess, onBackToLanding }: LoginForm
           {!forgotMode && <>
             <p className="login-divider">or</p>
             <button type="button" onClick={handleFacebookLogin} className="login-facebook">Login with Facebook</button>
+            {onNavigateToSignup && <button type="button" className="login-help" onClick={onNavigateToSignup}>New applicant? Create an account</button>}
           </>}
         </div>
       </section>
