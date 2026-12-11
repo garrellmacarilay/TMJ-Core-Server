@@ -165,12 +165,12 @@ function AppContent() {
     setView('landing')
   }, [userId])
 
-  // Signing in from /login or /signup opens the dashboard at '/', so Back does not
-  // return to the sign-in form while signed in.
+  // Signed-in users always sit at '/': signing in from /login or /signup, or
+  // pressing Back to one of them, returns there, so logout lands on the landing page.
   useEffect(() => {
     if (userId && pathname !== '/') navigate('/', { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId])
+  }, [userId, pathname])
 
   // Check password change requirement when session is established
   useEffect(() => {
