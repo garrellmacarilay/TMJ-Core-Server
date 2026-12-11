@@ -52,4 +52,48 @@ export class DispatchSlipController {
       next(err)
     }
   }
+
+  /** GET /api/employees/:id/dispatch-form — Dispatch Form fields for the preview step (not logged; printing is). */
+  previewForm = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const form = await this.workerService.getDispatchForm(req.params.id as string, req.accessToken!)
+      if (!form) throw Object.assign(new Error('Deployment record not found.'), { status: 404 })
+      res.status(200).json({ success: true, data: form })
+    } catch (err) {
+      next(err)
+    }
+  }
+
+  /**
+   * POST /api/employees/:id/dispatch-form
+   * US-3.7: record the Dispatch Form generation in the audit trail, then return
+   * its fields. The client prints the legal-size form only after this returns 200.
+   */
+  issueForm = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const employeeId = req.params.id as string
+      const form = await this.workerService.getDispatchForm(employeeId, req.accessToken!)
+      if (!form) {
+        throw Object.assign(new Error('Deployment record not found.'), { status: 404 })
+      }
+
+      await writeAuditLog({
+        profileId: req.hrProfileId!,
+        module: 'document_generation',
+        action: 'Generate',
+        newValues: {
+          employee_id: employeeId,
+          employee_no: form.employee_no,
+          document_type: 'Dispatch Form',
+          worker_name: form.full_name || 'Unnamed Worker',
+        },
+        ipAddress: getRequestIp(req),
+        accessToken: req.accessToken,
+      })
+
+      res.status(200).json({ success: true, data: form })
+    } catch (err) {
+      next(err)
+    }
+  }
 }

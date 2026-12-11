@@ -70,4 +70,8 @@ workerRouter.post('/employees/:id/coe', requirePermission('documents:generate'),
 // US-3.8: Dispatch Slip issuance. Logs the event; the client then prints the 58mm slip.
 workerRouter.post('/employees/:id/dispatch-slip', requirePermission('documents:generate'), dispatchSlipController.issue)
 
+// US-3.7: Dispatch Form generation. Logs the event and returns the fields; the client prints the legal-size form.
+workerRouter.get('/employees/:id/dispatch-form', requirePermission('documents:generate'), dispatchSlipController.previewForm)
+workerRouter.post('/employees/:id/dispatch-form', requirePermission('documents:generate'), dispatchSlipController.issueForm)
+
 export default workerRouter
