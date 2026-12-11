@@ -15,6 +15,7 @@ import Modal from '@/shared/components/Modal'
 import AlertBanner from '@/shared/components/AlertBanner'
 import IdCardPreviewModal from '@/modules/employees/components/IdCardPreviewModal'
 import DispatchSlipPreviewModal from '@/modules/employees/components/DispatchSlipPreviewModal'
+import DispatchFormPreviewModal from '@/modules/employees/components/DispatchFormPreviewModal'
 import { sidebarDisplayName } from '@/shared/navigation/navigation'
 import CoePreviewModal from '@/modules/employees/components/CoePreviewModal'
 import StaffRecordsTable, { STAFF_PAGE_SIZE } from './StaffRecordsTable'
@@ -66,6 +67,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   // Worker Records (HR Staff) generate-document targets.
   const [idTargetId, setIdTargetId] = useState<string | null>(null)
   const [dispatchTarget, setDispatchTarget] = useState<HrDeploymentRecordWithRequirements | null>(null)
+  const [formTarget, setFormTarget] = useState<HrDeploymentRecordWithRequirements | null>(null)
   const [coeTarget, setCoeTarget] = useState<HrDeploymentRecordWithRequirements | null>(null)
 
   const { data: userRole, isLoading: roleLoading } = useRole()
@@ -266,7 +268,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
           {isStaff ? <StaffRecordsTable records={records} count={totalCount} page={page} onPage={setPage}
             loading={recordsLoading} error={recordsError} onRetry={() => void refetchRecords()}
             onView={handleView} onEdit={handleEdit} onExtend={handleExtend} onArchive={handleArchive}
-            onId={record => setIdTargetId(record.employee_id)} onCoe={setCoeTarget} onDispatch={setDispatchTarget} />
+            onId={record => setIdTargetId(record.employee_id)} onCoe={setCoeTarget} onDispatch={setDispatchTarget} onForm={setFormTarget} />
             : <section className="tmj-dr-table-card overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
             <div className="tmj-dr-table-scroll overflow-x-auto">
               {recordsLoading ? (
@@ -372,6 +374,7 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
       {isStaff && (
         <>
           {dispatchTarget && <DispatchSlipPreviewModal record={dispatchTarget} staffName={sidebarDisplayName(user, 'HR Staff')} onClose={() => setDispatchTarget(null)} />}
+          {formTarget && <DispatchFormPreviewModal record={formTarget} onClose={() => setFormTarget(null)} />}
           <IdCardPreviewModal open={idTargetId !== null} employeeId={idTargetId} onClose={() => setIdTargetId(null)} />
           <CoePreviewModal open={coeTarget !== null} employeeId={coeTarget?.employee_id ?? null} compliance={coeTarget?.compliance} onClose={() => setCoeTarget(null)} />
         </>

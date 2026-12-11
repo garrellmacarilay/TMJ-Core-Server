@@ -22,10 +22,11 @@ interface Props {
   onId: (worker: Worker) => void
   onCoe: (worker: Worker) => void
   onDispatch: (worker: Worker) => void
+  onForm: (worker: Worker) => void
 }
 
 export default function StaffRecordsTable({
-  records, count, page, onPage, loading, error, onRetry, onView, onEdit, onExtend, onArchive, onId, onCoe, onDispatch,
+  records, count, page, onPage, loading, error, onRetry, onView, onEdit, onExtend, onArchive, onId, onCoe, onDispatch, onForm,
 }: Props) {
   const [menu, setMenu] = useState<string | null>(null)
   const paging = useRef(false)
@@ -60,7 +61,7 @@ export default function StaffRecordsTable({
                 <button type="button" onClick={() => onId(worker)} aria-label={`Generate ID for ${label}`}><img src={icons + 'id.svg'} alt="" />ID</button>
                 <button type="button" onClick={() => onCoe(worker)} aria-label={`Generate Certificate of Employment for ${label}`}><img src={icons + 'coe.svg'} alt="" />COE</button>
                 <button type="button" onClick={() => onDispatch(worker)} aria-label={`Preview Dispatch Slip for ${label}`}><img src={icons + 'dispatch.svg'} alt="" />Dispatch</button>
-                <button type="button" disabled title="Dispatch Form generation is unavailable" aria-label={`Dispatch Form for ${label} unavailable`}><img src={icons + 'form.svg'} alt="" />Form</button>
+                <button type="button" onClick={() => onForm(worker)} aria-label={`Generate Dispatch Form for ${label}`}><img src={icons + 'form.svg'} alt="" />Form</button>
               </div></td>
               <td><div className="tmj-dr-action-cell" onBlur={event => {
                 if (!event.currentTarget.contains(event.relatedTarget)) setMenu(null)
