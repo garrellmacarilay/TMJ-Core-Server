@@ -19,7 +19,7 @@ test('public FAQ answers are available without an authenticated session', async 
     assert.ok(Object.values(answers).every(answer => typeof answer === 'string' && answer.length > 0))
     // SCRUM-11: the answer lists the seeded government and clearance requirements.
     for (const requirement of ['PSA birth certificate', 'SSS E-1 Form', 'PhilHealth MDR', 'Pag-IBIG MDF', 'NBI clearance', 'barangay clearance', 'medical certificate']) {
-      assert.match(answers.requirements, new RegExp(requirement))
+      assert.match((answers as Record<string, string>).requirements, new RegExp(requirement))
     }
     assert.equal((await fetch(`http://127.0.0.1:${address.port}/api/private`)).status, 401)
   } finally {
