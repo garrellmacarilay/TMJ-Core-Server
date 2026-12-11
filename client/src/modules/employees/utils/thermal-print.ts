@@ -18,7 +18,7 @@ export interface ThermalSlip {
   signature: { name: string; label: string }
 }
 
-const escapeHtml = (text: string) =>
+export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 export function buildThermalSlipHtml(slip: ThermalSlip): string {
@@ -42,6 +42,11 @@ h1 { margin: 3mm 0 2mm; font-size: 17px; font-weight: 900; text-align: center; l
 }
 
 export function printThermalSlip(slip: ThermalSlip): Promise<void> {
+  return printHtml(buildThermalSlipHtml(slip))
+}
+
+/** Print a standalone HTML document from a hidden iframe. */
+export function printHtml(html: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const frame = document.createElement('iframe')
     frame.setAttribute('aria-hidden', 'true')
@@ -53,7 +58,7 @@ export function printThermalSlip(slip: ThermalSlip): Promise<void> {
       win.print()
       resolve()
     }
-    frame.srcdoc = buildThermalSlipHtml(slip)
+    frame.srcdoc = html
     document.body.appendChild(frame)
     // ponytail: onafterprint is unreliable in some browsers; sweep the frame after a minute.
     window.setTimeout(() => frame.remove(), 60_000)
