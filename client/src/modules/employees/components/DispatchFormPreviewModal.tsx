@@ -26,12 +26,12 @@ export default function DispatchFormPreviewModal({ record, onClose }: Props) {
   return (
     <RecordDocumentDialog title="Generate Dispatch Form" onClose={onClose} onPrint={printForm}
       loading={isLoading} error={error?.message} onRetry={() => void refetch()}
-      printLabel="Print Form" printedMessage="Sent to the print dialog. Set paper size to Legal (8.5 x 14 in)."
-      previewLabel="Dispatch form preview" message="Prints on legal-size paper (8.5 x 14 in). Blank fields print as lines to fill in by hand."
+      printLabel="Print Form" printedMessage="Sent to the print dialog. The form fits the paper size you choose there (Legal or Letter)."
+      previewLabel="Dispatch form preview" message="Fits legal or letter paper. Blank fields print as lines to fill in by hand."
       preview={form && <div style={{ width: 408, height: 672, overflow: 'hidden', background: 'white' }}>
         {/* 8.5 x 14 in at 96 dpi, shown at half size. */}
         <iframe title="Dispatch form preview" srcDoc={buildDispatchFormHtml(form)} sandbox=""
-          style={{ width: 816, height: 1344, border: 0, boxSizing: 'border-box', padding: '48px 53px', transform: 'scale(.5)', transformOrigin: '0 0' }} />
+          style={{ width: 816, height: 1344, border: 0, transform: 'scale(.5)', transformOrigin: '0 0' }} />
       </div>}
     >
       {form && <dl>

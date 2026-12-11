@@ -17,7 +17,8 @@ const form = {
 
 test('dispatch form is legal size, escapes text, and maps the paper fields', () => {
   const html = buildDispatchFormHtml(form, new Date(2026, 11, 11))
-  assert.match(html, /@page \{ size: 8.5in 14in/)
+  assert.match(html, /@page \{ margin: 0 \}/)
+  assert.doesNotMatch(html, /@page \{[^}]*size/)
   assert.doesNotMatch(html, /<b>Dela<\/b>/)
   assert.match(html, /Juan &lt;b&gt;Dela&lt;\/b&gt; Cruz/)
   assert.match(html, /<b>Date of Birth:<\/b><i>January 5, 2000<\/i>/)

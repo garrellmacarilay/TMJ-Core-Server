@@ -1,4 +1,4 @@
-// US-3.7: the legal-size (8.5 x 14 in) Dispatch Form, laid out like TMJ's paper
+// US-3.7: the Dispatch Form (made for legal paper, fits letter too), laid out like TMJ's paper
 // personal data sheet: agency header, then Personal Information (with a 2x2
 // photo box), Education and Employment History bands, and a signature line.
 // Empty values print as blank underlines so they can be filled in by hand.
@@ -40,9 +40,11 @@ export function buildDispatchFormHtml(form: DispatchFormData, issuedOn = new Dat
   while (jobs.length < 5) jobs.push('<tr><td></td><td></td><td></td><td></td></tr>')
 
   return `<!doctype html><html><head><meta charset="utf-8"><title>Dispatch Form - ${escapeHtml(form.employee_no)}</title><style>
-@page { size: 8.5in 14in; margin: 0.5in 0.55in }
+/* No fixed size: the page is whatever paper the print dialog uses, so the form fills its width instead of
+   being shrunk to fit. Zero page margin also drops the browser's date/URL header and footer. */
+@page { margin: 0 }
 * { box-sizing: border-box }
-body { margin: 0; font: 12.5px/1.2 Arial, Helvetica, sans-serif; color: #000 }
+body { margin: 0; padding: 0.45in 0.5in; font: 12.5px/1.2 Arial, Helvetica, sans-serif; color: #000 }
 header { text-align: right; margin-bottom: 10px }
 header h1 { margin: 0; text-align: center; font: 900 30px/1.1 'Arial Black', Arial, sans-serif; letter-spacing: 1px }
 header p { margin: 2px 0 0; font-size: 11.5px; font-style: italic }
