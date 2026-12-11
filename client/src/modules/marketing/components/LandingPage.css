@@ -32,11 +32,15 @@
 .landing-services { margin-top: 180px; }
 .landing-services h2 { font-size: 32px; font-weight: 500; text-align: center; }
 .landing-service-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 38px; margin-top: 60px; }
-.landing-page .landing-service-card { position: relative; min-height: 280px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 79px 24px 57px 29px; background: white; box-shadow: 0 1px 3px #0000001a, 0 1px 2px #0000000f; font-family: inherit; }
+.landing-page .landing-service-card { position: relative; min-height: 280px; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; flex-direction: column; padding: 79px 24px 24px 29px; background: white; box-shadow: 0 1px 3px #0000001a, 0 1px 2px #0000000f; font-family: inherit; }
 .landing-service-icon { position: absolute; top: -3px; left: 1px; }
 .landing-service-card h3 { font-size: 16px; font-weight: 500; color: #171717; white-space: nowrap; }
 .landing-service-card p { margin-top: 10px; font-size: 14px; line-height: 21px; color: #101828; }
-.landing-service-card a { position: absolute; bottom: 24px; display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.landing-service-more { margin-top: auto; padding-top: 16px; }
+.landing-service-more summary { display: flex; gap: 10px; align-items: center; width: fit-content; font-size: 14px; cursor: pointer; list-style: none; }
+.landing-service-more summary::-webkit-details-marker { display: none; }
+.landing-service-more summary img { transition: transform .2s; }
+.landing-service-more[open] summary img { transform: rotate(90deg); }
 .landing-faq { max-width: var(--width-faq); display: grid; grid-template-columns: 350px 532px; justify-content: space-between; gap: 40px; margin-top: 180px; }
 .landing-faq h2, .landing-contact h2 { font-size: 36px; line-height: 49px; font-weight: 500; }
 .landing-faq > div > p { margin-top: 20px; color: var(--landing-muted); }

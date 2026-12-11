@@ -7,11 +7,16 @@ import './LandingPage.css'
 
 const asset = (name: string) => `/images/landing/${name}`
 const links = [['About Us', 'about'], ['Services', 'services'], ['FAQs', 'faqs'], ['Contact', 'contact']]
+// [title, summary, icon, details shown by Learn More (SCRUM-10)]
 const services = [
-  ['Talent Sourcing', 'Discovering and vetting the ideal candidates for your open positions.', '2b381.svg'],
-  ['Employee Deployment', 'Efficiently integrating and placing skilled workforce into your operations.', '340c7.svg'],
-  ['Payroll Management', 'Ensuring timely, accurate, and compliant salary and benefits processing.', 'bb9f6.svg'],
-  ['HR Support', 'Managing workplace compliance, employee relations, and administrative tasks.', 'b2a62.svg'],
+  ['Talent Sourcing', 'Discovering and vetting the ideal candidates for your open positions.', '2b381.svg',
+    'Applicants apply through our Online Application Portal: a step-by-step form with their pre-employment documents. Our HR team reviews every application and endorses qualified candidates to the right client company.'],
+  ['Employee Deployment', 'Efficiently integrating and placing skilled workforce into your operations.', '340c7.svg',
+    'We deploy approved workers to partner companies across Bulacan, issue their IDs and dispatch documents, and track each deployment and contract end date so renewals are never missed.'],
+  ['Payroll Management', 'Ensuring timely, accurate, and compliant salary and benefits processing.', 'bb9f6.svg',
+    'We process the salaries of our deployed workers on schedule, together with their mandatory SSS, PhilHealth, and Pag-IBIG contributions. Contact us to discuss payroll arrangements for your workforce.'],
+  ['HR Support', 'Managing workplace compliance, employee relations, and administrative tasks.', 'b2a62.svg',
+    "We keep each worker's government requirements and records up to date, handle contract renewals, and issue documents such as the Certificate of Employment, so your team can focus on operations."],
 ]
 const faqs = [
   ['requirements', 'What are the pre-employment requirements?'],
@@ -68,12 +73,15 @@ export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: L
         <section id="services" className="landing-services landing-container" aria-labelledby="services-title">
           <h2 id="services-title">Our Services</h2>
           <div className="landing-service-grid">
-            {services.map(([title, description, icon]) => (
+            {services.map(([title, description, icon, details]) => (
               <Card key={title} variant="outline" className="landing-service-card">
                 <img className="landing-service-icon" src={asset(icon)} alt="" />
                 <h3>{title}</h3>
                 <p>{description}</p>
-                <a href="#contact" aria-label={`Learn more about ${title}`}>Learn More <img src={asset('3e2f7.svg')} alt="" /></a>
+                <details className="landing-service-more">
+                  <summary aria-label={`Learn more about ${title}`}>Learn More <img src={asset('3e2f7.svg')} alt="" /></summary>
+                  <p>{details}</p>
+                </details>
               </Card>
             ))}
           </div>
