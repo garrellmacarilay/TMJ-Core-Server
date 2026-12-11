@@ -1,4 +1,5 @@
 import { supabase } from '@/shared/config/supabase'
+import type { EducationalBackground, EmploymentHistory, GovernmentIdentifiers, PersonalInformation } from '../types'
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api'
 
@@ -833,11 +834,38 @@ export interface DispatchSlipData {
   position: string | null
 }
 
-export async function recordDispatchSlipIssued(
-  employeeId: string
-): Promise<{ success: boolean; data?: DispatchSlipData; error?: string }> {
+export const recordDispatchSlipIssued = (employeeId: string) =>
+  issueDispatchDocument<DispatchSlipData>(employeeId, 'dispatch-slip')
+
+/** US-3.7: fields of the legal-size Dispatch Form (TMJ's paper personal data sheet). */
+export interface DispatchFormData {
+  employee_no: string
+  full_name: string
+  personal_information: Omit<PersonalInformation, 'id' | 'profile_id'> | null
+  government_identifiers: Pick<GovernmentIdentifiers, 'sss_number' | 'philhealth_number' | 'pagibig_number' | 'tin_number'> | null
+  educational_background: Array<Pick<EducationalBackground, 'level' | 'school' | 'course' | 'from_year' | 'to_year' | 'graduated'>>
+  employment_history: Array<Pick<EmploymentHistory, 'company_name' | 'start_date' | 'end_date' | 'reason_for_leaving'>>
+}
+
+/** Dispatch Form fields for the preview step; not logged (printing is). */
+export async function fetchDispatchForm(employeeId: string): Promise<DispatchFormData> {
+  const headers = await authHeaders()
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/dispatch-form`, { headers })
+  const body = await res.json().catch(() => null)
+  if (!res.ok || !body?.data) throw new Error(body?.error || body?.message || `Request failed (${res.status})`)
+  return body.data
+}
+
+/** Log a Dispatch Form generation in the audit trail and get its fields; print only after this succeeds. */
+export const recordDispatchFormIssued = (employeeId: string) =>
+  issueDispatchDocument<DispatchFormData>(employeeId, 'dispatch-form')
+
+async function issueDispatchDocument<T>(
+  employeeId: string,
+  document: 'dispatch-slip' | 'dispatch-form'
+): Promise<{ success: boolean; data?: T; error?: string }> {
   const token = await getAccessToken()
-  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/dispatch-slip`, {
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/${document}`, {
     method: 'POST',
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   })
