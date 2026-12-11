@@ -3,8 +3,8 @@ import { printThermalSlip } from '../utils/thermal-print'
 import RecordDocumentDialog from './RecordDocumentDialog'
 import StatusPill from './RecordStatusPill'
 
-// Header text copied from TMJ's paper Dispatch Slip.
-const SLIP_HEADER = ['T.M.J. MANPOWER SERVICES', '#02 Bagbaguin Meycauayan City Bulacan', 'Tel. (02) 407-8486']
+// Header from TMJ's paper Dispatch Slip; address matches the website (Gar, 2026-12-11).
+const SLIP_HEADER = ['T.M.J. MANPOWER SERVICES', '057 Bagbaguin, Meycauayan, Bulacan', 'Tel. (02) 407-8486']
 
 interface Props {
   record: HrDeploymentRecordWithRequirements
