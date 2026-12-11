@@ -40,7 +40,7 @@ test('archive is soft, single-row, and does not touch login profiles', () => {
 test('employee → profile embeds name the profile_id FK (archived_by adds a second one)', () => {
   // PostgREST rejects ambiguous embeds (PGRST201) once employees has two FKs to profiles.
   assert.doesNotMatch(service, /[^!\w]profiles!inner\(|'\*, profiles\(/)
-  assert.equal((service.match(/profiles!profile_id/g) ?? []).length, 6)
+  assert.equal((service.match(/profiles!profile_id/g) ?? []).length, 7)
 })
 
 test('extension validates dates, guards concurrency, and records history', () => {

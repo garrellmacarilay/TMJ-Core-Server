@@ -30,6 +30,7 @@ import type {
   AnalyticsMonthlyTrend,
   AnalyticsUpcomingRenewal,
   AnalyticsAuditEntry,
+  DispatchFormData,
 } from '../types'
 import { writeAuditLog } from '../../../shared/utils/audit'
 import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
@@ -1025,6 +1026,58 @@ export class WorkerService {
       personal_information: personalInfo || null,
       requirements,
       audit,
+    }
+  }
+
+  /** US-3.7: fields for the legal-size Dispatch Form. Education and employment
+   *  history were captured on the Online Application and stay on the applicant
+   *  rows, so they are read through `employees.applicant_id`. */
+  async getDispatchForm(employeeId: string, accessToken: string): Promise<DispatchFormData | null> {
+    const client = this.hrClient(accessToken)
+    const { data, error } = await client
+      .from('employees')
+      .select(
+        `employee_no, applicant_id,
+         profiles!profile_id!inner(first_name, middle_name, last_name,
+           personal_information(birth_date, birth_place, gender, civil_status, citizenship, religion, height, weight,
+             address, contact_number, father_name, father_occupation, mother_name, mother_occupation, spouse_name,
+             spouse_birthdate, spouse_birthplace, spouse_occupation, number_of_children, language, emergency_contact,
+             emergency_contact_address, emergency_contact_number, emergency_contact_relationship))`
+      )
+      .eq('id', employeeId)
+      .single()
+    if (error) {
+      if (error.code === 'PGRST116') return null
+      throw new Error(error.message)
+    }
+
+    const row = data as any
+    const none = { data: [], error: null }
+    const [ids, education, employment] = await Promise.all([
+      fetchGovernmentIdentifiers(client, employeeId),
+      row.applicant_id
+        ? client.from('applicant_educational_background').select('level, school, course, from_year, to_year, graduated')
+            .eq('applicant_id', row.applicant_id).order('from_year', { ascending: true })
+        : none,
+      row.applicant_id
+        ? client.from('applicant_employment_history').select('company_name, start_date, end_date, reason_for_leaving')
+            .eq('applicant_id', row.applicant_id).order('start_date', { ascending: false })
+        : none,
+    ])
+    for (const result of [ids, education, employment]) if (result.error) throw new Error(result.error.message)
+
+    const profile = row.profiles
+    const info = Array.isArray(profile.personal_information) ? profile.personal_information[0] : profile.personal_information
+    const gov = ids.data
+    return {
+      employee_no: row.employee_no,
+      full_name: [profile.first_name, profile.middle_name, profile.last_name].filter(Boolean).join(' '),
+      personal_information: info ?? null,
+      government_identifiers: gov
+        ? { sss_number: gov.sss_number, philhealth_number: gov.philhealth_number, pagibig_number: gov.pagibig_number, tin_number: gov.tin_number }
+        : null,
+      educational_background: education.data || [],
+      employment_history: employment.data || [],
     }
   }
 

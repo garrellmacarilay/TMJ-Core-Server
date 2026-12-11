@@ -221,6 +221,18 @@ export interface CoeData {
   verification_note: string
 }
 
+/** US-3.7: fields of the legal-size Dispatch Form, which mirrors TMJ's paper
+ *  personal data sheet. Education and employment history come from the
+ *  worker's Online Application. */
+export interface DispatchFormData {
+  employee_no: string
+  full_name: string
+  personal_information: Omit<PersonalInformation, 'id' | 'profile_id'> | null
+  government_identifiers: Pick<GovernmentIdentifiers, 'sss_number' | 'philhealth_number' | 'pagibig_number' | 'tin_number'> | null
+  educational_background: Array<Pick<EducationalBackground, 'level' | 'school' | 'course' | 'from_year' | 'to_year' | 'graduated'>>
+  employment_history: Array<Pick<EmploymentHistory, 'company_name' | 'start_date' | 'end_date' | 'reason_for_leaving'>>
+}
+
 export interface PersonalInformation {
   id: string
   profile_id: string
