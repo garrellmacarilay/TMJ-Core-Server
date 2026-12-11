@@ -902,7 +902,7 @@ export class WorkerService {
         `id, profile_id, employee_no, employment_status, atm_account_no, vaccine, hired_at, created_at, updated_at, position_id, applicant_id,
          profiles!profile_id!inner(first_name, middle_name, last_name,
            personal_information(birth_date, birth_place, gender, civil_status, citizenship, religion, address, contact_number, father_name, mother_name, emergency_contact, emergency_contact_number)),
-         deployment(id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
+         deployment(id, company_id, company:client_companies(company_name, address, manager_name), position, department, contract_start, contract_end, status, created_by, created_at, updated_at),
          employee_requirements(id, requirement_id, status, issue_date, expiration_date, remarks, verified_at, requirement:requirements!inner(name, validity_days, category:categories(type, name)))`
       )
       .eq('id', employeeId)
@@ -1001,6 +1001,8 @@ export class WorkerService {
         : null,
       company_id: deployment?.company_id || null,
       company_name: deployment?.company?.company_name || null,
+      company_address: deployment?.company?.address || null,
+      company_manager: deployment?.company?.manager_name || null,
       position: deployment?.position || null,
       department: deployment?.department || null,
       contract_start: deployment?.contract_start || null,

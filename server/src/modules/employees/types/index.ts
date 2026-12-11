@@ -136,6 +136,9 @@ export interface AuditLogRow {
 /** Full detail view of an employee + deployment + requirements, as returned
  *  by the HR detail endpoint. */
 export interface HrDeploymentDetail extends HrDeploymentRecord {
+  /** Client factory address and manager, printed on the Dispatch Slip. */
+  company_address: string | null
+  company_manager: string | null
   government_identifiers: GovernmentIdentifiers | null
   personal_information: PersonalInformation | null
   requirements: HrRequirementStatus[]

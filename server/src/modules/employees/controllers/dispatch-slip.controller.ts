@@ -8,8 +8,9 @@ export class DispatchSlipController {
 
   /**
    * POST /api/employees/:id/dispatch-slip
-   * Record issuance of a Dispatch Slip in the audit trail. The client prints
-   * the 58mm slip only after this returns 200, so a printed slip is always logged.
+   * Record issuance of a Dispatch Slip in the audit trail and return the slip's
+   * fields. The client prints the 58mm slip only after this returns 200, so a
+   * printed slip is always logged.
    */
   issue = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -36,7 +37,17 @@ export class DispatchSlipController {
         accessToken: req.accessToken,
       })
 
-      res.status(200).json({ success: true })
+      // The slip mirrors TMJ's paper Dispatch Slip: company, address, manager, employee, position.
+      res.status(200).json({
+        success: true,
+        data: {
+          company_name: detail.company_name,
+          company_address: detail.company_address,
+          company_manager: detail.company_manager,
+          worker_name: workerName || null,
+          position: detail.position,
+        },
+      })
     } catch (err) {
       next(err)
     }
