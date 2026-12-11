@@ -2,10 +2,9 @@ import { createBrowserRouter, Navigate } from 'react-router-dom'
 import App from './App'
 
 export const router = createBrowserRouter([
-  {
-    path: '/',
-    element: <App />,
-  },
+  // The signed-out screens have their own URLs so the browser's back button
+  // returns to the landing page (SCRUM-14). App picks the screen from the path.
+  ...['/', '/login'].map((path) => ({ path, element: <App /> })),
   {
     path: '*',
     element: <Navigate to="/" replace />,

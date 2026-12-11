@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '@/shared/config/supabase'
 import { useSession } from '@/modules/auth/hooks/useSession'
 import { useRole } from '@/modules/auth/hooks/useRole'
@@ -26,7 +27,7 @@ const ApplicantApplicationForm = lazy(() => import('@/modules/applicants/compone
 const MasterList = lazy(() => import('@/modules/employees/components/MasterList'))
 const WorkerDashboardView = lazy(() => import('@/modules/employees/components/WorkerDashboardView'))
 
-type View = 'landing' | 'login' | 'contract-renewals' | 'my-account' | 'manager-reports' | 'owner-reports' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
+type View = 'landing' | 'contract-renewals' | 'my-account' | 'manager-reports' | 'owner-reports' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
 
 /** Map role-owned sidebar labels to their app views; unknown labels fall back
  *  to the role dashboard. */
@@ -91,6 +92,8 @@ function PageFallback() {
 function AppContent() {
   const { session, loading: loadingSession, setSession, recovering, setRecovering } = useSession()
   const [view, setView] = useState<View>('landing')
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [needsPasswordChange, setNeedsPasswordChange] = useState(false)
   const userId = session?.user?.id ?? null
   const { data: userRole, isLoading: loadingRole } = useRole(userId)
@@ -155,10 +158,17 @@ function AppContent() {
   }
 
   // A new sign-in starts on the role's dashboard. Without this the view stays
-  // 'login' (or the previous account's page), and the Employee branch, which
+  // the sign-in screen (or the previous account's page), and the Employee branch, which
   // only renders on 'landing', showed Access Denied to every worker.
   useEffect(() => {
     setView('landing')
+  }, [userId])
+
+  // Signing in from /login opens the dashboard at '/', so Back does not
+  // return to the sign-in form while signed in.
+  useEffect(() => {
+    if (userId && pathname !== '/') navigate('/', { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId])
 
   // Check password change requirement when session is established
@@ -379,15 +389,15 @@ function AppContent() {
     return <AccessDeniedView user={session.user} onLogout={handleLogout} />
   }
 
-  // Unauthenticated views
-  if (view === 'landing') {
-    return <LandingPage onNavigateToLogin={() => setView('login')} />
+  // Unauthenticated views follow the URL (SCRUM-14).
+  if (pathname === '/login') {
+    return (
+      <LoginForm
+        onBackToLanding={() => navigate('/')}
+        onLoginSuccess={checkPasswordChangeRequired}
+      />
+    )
   }
 
-  return (
-    <LoginForm
-      onBackToLanding={() => setView('landing')}
-      onLoginSuccess={checkPasswordChangeRequired}
-    />
-  )
+  return <LandingPage onNavigateToLogin={() => navigate('/login')} />
 }
