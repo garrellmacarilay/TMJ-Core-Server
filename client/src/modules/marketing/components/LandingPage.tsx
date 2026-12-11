@@ -19,7 +19,11 @@ const faqs = [
   ['location', 'The work location of the jobs?'],
   ['walkIn', 'Can I walk in for application?'],
 ] as const
-const mapUrl = 'https://www.google.com/maps/search/?api=1&query=057+Bagbaguin+Meycauayan+Bulacan+Philippines'
+// Search by the business listing, not the street address: Google only resolves the address to the
+// barangay, but the listing pins TMJ's office on Bagbaguin Road (SCRUM-13).
+const mapQuery = 'TMJ+Manpower+Services,+Bagbaguin+Rd,+Meycauayan,+Bulacan'
+const mapUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`
+const mapEmbedUrl = `https://maps.google.com/maps?q=${mapQuery}&z=17&output=embed`
 const contacts = [
   { text: '0944 913 0088', icon: '2ed89.svg', href: 'tel:+639449130088' },
   { text: '@example.com', icon: 'c6c86.svg' },
@@ -97,9 +101,9 @@ export default function LandingPage({ onNavigateToLogin }: LandingPageProps) {
             <p>We help you find direction, remove friction, and keep your business moving forward-strategically and confidently</p>
             <ul>{contacts.map(({ text, icon, href }) => <li key={text}><img src={asset(icon)} alt="" />{href ? <a href={href}>{text}</a> : <span>{text}</span>}</li>)}</ul>
           </div>
-          <a href={mapUrl} className="landing-map" aria-label="Open the office location in Google Maps">
-            <img src={asset('e635a.webp')} alt="Map of Bagbaguin, Meycauayan, Bulacan" width="800" height="800" loading="lazy" />
-          </a>
+          <div className="landing-map">
+            <iframe src={mapEmbedUrl} title="Interactive map of the TMJ office in Bagbaguin, Meycauayan, Bulacan" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+          </div>
         </section>
       </main>
       <footer className="landing-footer">
