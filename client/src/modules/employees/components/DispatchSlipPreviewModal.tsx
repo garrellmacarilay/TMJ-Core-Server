@@ -4,7 +4,7 @@ import RecordDocumentDialog from './RecordDocumentDialog'
 import StatusPill from './RecordStatusPill'
 
 // Header from TMJ's paper Dispatch Slip; address matches the website (Gar, 2026-12-11).
-const SLIP_HEADER = ['T.M.J. MANPOWER SERVICES', '057 Bagbaguin, Meycauayan, Bulacan', 'Tel. (02) 407-8486']
+const SLIP_HEADER = ['T.M.J. MANPOWER SERVICES', '60 Bagbaguin Rd, Meycauayan, 3020 Bulacan', 'Tel. (02) 407-8486']
 
 interface Props {
   record: HrDeploymentRecordWithRequirements
