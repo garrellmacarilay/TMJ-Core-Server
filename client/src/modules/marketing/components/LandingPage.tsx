@@ -32,7 +32,7 @@ const mapEmbedUrl = `https://maps.google.com/maps?q=${mapQuery}&z=17&output=embe
 const contacts = [
   { text: '0944 913 0088', icon: '2ed89.svg', href: 'tel:+639449130088' },
   { text: '@example.com', icon: 'c6c86.svg' },
-  { text: '057 Bagbaguin, Meycauayan, Philippines, 3020', icon: 'da82b.svg', href: mapUrl },
+  { text: '60 Bagbaguin Rd, Meycauayan, 3020 Bulacan', icon: 'da82b.svg', href: mapUrl },
   { text: 'Monday - Friday, 9:00 AM - 6:00 PM', icon: '7668d.svg' },
 ]
 
