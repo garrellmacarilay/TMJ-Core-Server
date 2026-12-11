@@ -111,7 +111,7 @@ export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: L
             <ul>{contacts.map(({ text, icon, href }) => <li key={text}><img src={asset(icon)} alt="" />{href ? <a href={href}>{text}</a> : <span>{text}</span>}</li>)}</ul>
           </div>
           <div className="landing-map">
-            <iframe src={mapEmbedUrl} title="Interactive map of the TMJ office in Bagbaguin, Meycauayan, Bulacan" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+            <iframe src={mapEmbedUrl} title="Interactive map of the TMJ office in Bagbaguin, Meycauayan, Bulacan" loading="lazy" allowFullScreen />
           </div>
         </section>
       </main>
