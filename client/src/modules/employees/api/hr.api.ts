@@ -820,11 +820,6 @@ export function updatePosition(id: string, input: PositionInput) {
 // US-3.8: Dispatch Slip issuance
 // ---------------------------------------------------------------------------
 
-/**
- * Record a Dispatch Slip issuance in the audit trail and get the slip's fields.
- * The client prints the 58mm slip only after this succeeds, so every printed
- * slip is logged.
- */
 /** Fields the server returns for the printed slip (TMJ's paper Dispatch Slip). */
 export interface DispatchSlipData {
   company_name: string | null
@@ -834,6 +829,11 @@ export interface DispatchSlipData {
   position: string | null
 }
 
+/**
+ * Record a Dispatch Slip issuance in the audit trail and get the slip's fields.
+ * The client prints the 58mm slip only after this succeeds, so every printed
+ * slip is logged.
+ */
 export const recordDispatchSlipIssued = (employeeId: string) =>
   issueDispatchDocument<DispatchSlipData>(employeeId, 'dispatch-slip')
 
