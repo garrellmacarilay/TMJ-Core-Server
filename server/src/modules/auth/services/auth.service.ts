@@ -8,7 +8,8 @@ import { avatarService } from './avatar.service'
  *  instead of surfacing as a Supabase auth error. */
 export const createUserSchema = z.object({
   email: z.string().email('A valid email address is required'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  // Matches the Supabase Auth password policy (Gar, 2026-12-11): 8+ characters with letters and digits.
+  password: z.string().min(8, 'Password must be at least 8 characters').regex(/^(?=.*[A-Za-z])(?=.*\d)/, 'Password must include letters and numbers'),
   first_name: z.string().min(1, 'First name is required'),
   middle_name: z.string().nullable().optional(),
   last_name: z.string().min(1, 'Last name is required'),
