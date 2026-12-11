@@ -94,7 +94,7 @@ export default function LoginForm({ onLoginSuccess, onBackToLanding, onNavigateT
           <button type="button" className="login-brand" onClick={onBackToLanding} disabled={!onBackToLanding} aria-label="Back to TMJ Manpower Services home">
             <img src="/images/login/35bc1.png" width="90" height="90" alt="TMJ Manpower Services" />
           </button>
-          {onBackToLanding && <button type="button" className="login-help login-back" onClick={onBackToLanding}>← Back to home</button>}
+          {onBackToLanding && <button type="button" className="login-help login-back" onClick={onBackToLanding}><span aria-hidden="true">← </span>Back to home</button>}
           <div className="login-heading">
             <h1 id="login-title">Welcome back!</h1>
             <p>We are happy to see you again</p>

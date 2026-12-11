@@ -12,7 +12,7 @@ test('applicant signup creates the account through Supabase Auth with names only
 })
 
 test('signup does not reveal whether an email is already registered', () => {
-  assert.match(signup, /!\/already registered\/i\.test\(authError\.message\)/)
+  assert.match(signup, /authError\.code !== 'user_already_exists'/)
 })
 
 test('signup enforces the password strength rule shown to the user', () => {

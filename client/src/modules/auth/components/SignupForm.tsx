@@ -46,7 +46,7 @@ export default function SignupForm({ onNavigateToLogin, onBackToLanding }: Signu
       })
       // RA 10173: an email that already has an account gets the same reply as
       // a new one, so the form cannot reveal who is registered (as TMJ-012).
-      if (authError && !/already registered/i.test(authError.message)) {
+      if (authError && authError.code !== 'user_already_exists') {
         setError(authError.message)
       } else {
         setSuccess('Check your email for a link to verify your account, then log in.')
@@ -67,7 +67,7 @@ export default function SignupForm({ onNavigateToLogin, onBackToLanding }: Signu
           <button type="button" className="login-brand" onClick={onBackToLanding} aria-label="Back to TMJ Manpower Services home">
             <img src="/images/login/35bc1.png" width="90" height="90" alt="TMJ Manpower Services" />
           </button>
-          <button type="button" className="login-help login-back" onClick={onBackToLanding}>← Back to home</button>
+          <button type="button" className="login-help login-back" onClick={onBackToLanding}><span aria-hidden="true">← </span>Back to home</button>
           <div className="login-heading">
             <h1 id="signup-title">Create your account</h1>
             <p>Sign up to start your application with TMJ</p>
