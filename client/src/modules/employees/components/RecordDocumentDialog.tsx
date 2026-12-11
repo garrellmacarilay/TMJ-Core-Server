@@ -15,10 +15,14 @@ interface Props {
   generate?: () => Promise<{ success: boolean; blob?: Blob; filename?: string; error?: string }>
   /** Direct print (e.g. thermal slip). Throw to surface an error in the dialog. */
   onPrint?: () => Promise<void>
+  /** Label and success note for the direct-print button. */
+  printLabel?: string
+  printedMessage?: string
 }
 
 export default function RecordDocumentDialog({
   title, onClose, children, previewLabel, preview, message, loading, error, onRetry, generate, onPrint,
+  printLabel = 'Print Slip', printedMessage = 'Sent to the print dialog. Choose your 58mm printer.',
 }: Props) {
   const titleId = useId()
   const previewId = useId()
@@ -34,7 +38,7 @@ export default function RecordDocumentDialog({
     setResult('')
     try {
       await onPrint()
-      setResult('Sent to the print dialog. Choose your 58mm printer.')
+      setResult(printedMessage)
     } catch (cause) {
       setGenerationError(cause instanceof Error ? cause.message : 'Unable to print.')
     } finally {
@@ -97,7 +101,7 @@ export default function RecordDocumentDialog({
             {expanded ? 'Hide preview' : 'Preview'}
           </button>
           <button type="button" disabled={(!generate && !onPrint) || generating} onClick={onPrint ? printDirect : saveAndPrint}>
-            {generating ? 'Generating…' : generate ? 'Save & Print' : 'Print Slip'}
+            {generating ? 'Generating…' : generate ? 'Save & Print' : printLabel}
           </button>
         </footer>
       </>}
