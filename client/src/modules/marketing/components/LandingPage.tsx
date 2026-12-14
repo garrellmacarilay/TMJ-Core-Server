@@ -76,7 +76,7 @@ export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: L
                 <h3>{title}</h3>
                 <p>{description}</p>
                 <details className="landing-service-more">
-                  <summary aria-label={`Learn more about ${title}`}>Learn More <img src={asset('3e2f7.svg')} alt="" /></summary>
+                  <summary aria-label={`Learn more about ${title}`}>Learn More <img src={asset('3e2f7.svg')} width="17" height="8" alt="" /></summary>
                   <p>{serviceDetails}</p>
                 </details>
               </Card>
@@ -92,7 +92,7 @@ export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: L
             {faqs.map(([id, question]) => (
               <div key={id}>
                 <h3><button id={`faq-${id}`} aria-expanded={openFaq === id} aria-controls={`answer-${id}`} onClick={() => setOpenFaq(openFaq === id ? null : id)}>
-                  {question}<img src={asset('2fe14.svg')} alt="" />
+                  {question}<img src={asset('2fe14.svg')} width="20" height="11" alt="" />
                 </button></h3>
                 <div id={`answer-${id}`} hidden={openFaq !== id} aria-labelledby={`faq-${id}`} className="landing-answer" aria-live="polite">
                   {answers.isPending ? <p>Loading answer…</p> : answers.isError ? <><ErrorText>Unable to load answers.</ErrorText><button className="landing-retry" onClick={() => answers.refetch()}>Try again</button></> : <p>{answers.data[id]}</p>}
@@ -105,7 +105,7 @@ export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: L
           <div>
             <h2 id="contact-title">Contact information</h2>
             <p>We help you find direction, remove friction, and keep your business moving forward-strategically and confidently</p>
-            <ul>{contacts.map(({ text, icon, href }) => <li key={text}><img src={asset(icon)} alt="" />{href ? <a href={href}>{text}</a> : <span>{text}</span>}</li>)}</ul>
+            <ul>{contacts.map(({ text, icon, href }) => <li key={text}><img src={asset(icon)} width="40" height="40" alt="" />{href ? <a href={href}>{text}</a> : <span>{text}</span>}</li>)}</ul>
           </div>
           <div className="landing-map">
             <iframe src={mapEmbedUrl} title="Interactive map of the TMJ office in Bagbaguin, Meycauayan, Bulacan" loading="lazy" allowFullScreen />
@@ -121,10 +121,10 @@ export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: L
             </div>
             <nav aria-label="Company"><h3>Company</h3>{links.map(([label, id]) => <a key={id} href={`#${id}`}>{label === 'About Us' ? 'About us' : label}</a>)}</nav>
             <nav aria-label="Our services"><h3>Our Services</h3>{services.map(([title]) => <a key={title} href="#services">{title}</a>)}</nav>
-            <div className="landing-footer-contact"><h3>Contact Us</h3><a href="tel:+639449130088"><img src={asset('5dce6.svg')} alt="" />0944 913 0088</a><span><img src={asset('02ef3.svg')} alt="" />@example.com</span></div>
+            <div className="landing-footer-contact"><h3>Contact Us</h3><a href="tel:+639449130088"><img src={asset('5dce6.svg')} width="22" height="22" alt="" />0944 913 0088</a><span><img src={asset('02ef3.svg')} width="22" height="18" alt="" />@example.com</span></div>
           </div>
-          <div className="landing-footer-divider"><img src={asset('23e3e.svg')} alt="" /></div>
-          <p className="landing-copyright"><img src={asset('de242.svg')} alt="Copyright" />2026 TMJ Manpower Services. All rights reserved.</p>
+          <div className="landing-footer-divider"><img src={asset('23e3e.svg')} width="1152" height="1" alt="" /></div>
+          <p className="landing-copyright"><img src={asset('de242.svg')} width="18" height="18" alt="Copyright" />2026 TMJ Manpower Services. All rights reserved.</p>
         </div>
       </footer>
     </div>
