@@ -1032,12 +1032,12 @@ export class WorkerService {
   /** US-3.7: fields for the legal-size Dispatch Form. Education and employment
    *  history were captured on the Online Application and stay on the applicant
    *  rows, so they are read through `employees.applicant_id`. */
-  async getDispatchForm(employeeId: string, accessToken: string): Promise<DispatchFormData | null> {
+  async getDispatchForm(employeeId: string, accessToken: string, editing = false): Promise<DispatchFormData | null> {
     const client = this.hrClient(accessToken)
     const { data, error } = await client
       .from('employees')
       .select(
-        `employee_no, applicant_id,
+        `employee_no, applicant_id, employment_status, hired_at, archived_at,
          profiles!profile_id!inner(first_name, middle_name, last_name,
            personal_information(birth_date, birth_place, gender, civil_status, citizenship, religion, height, weight,
              address, contact_number, father_name, father_occupation, mother_name, mother_occupation, spouse_name,
@@ -1053,23 +1053,35 @@ export class WorkerService {
 
     const row = data as any
     const none = { data: [], error: null }
-    const [ids, education, employment] = await Promise.all([
+    if (editing && row.archived_at) return null
+    const [ids, education, employment, deployment] = await Promise.all([
       fetchGovernmentIdentifiers(client, employeeId),
       row.applicant_id
-        ? client.from('applicant_educational_background').select('level, school, course, from_year, to_year, graduated')
+        ? client.from('applicant_educational_background').select(editing ? 'id, level, school, course, from_year, to_year, graduated' : 'level, school, course, from_year, to_year, graduated')
             .eq('applicant_id', row.applicant_id).order('from_year', { ascending: true })
         : none,
       row.applicant_id
-        ? client.from('applicant_employment_history').select('company_name, start_date, end_date, reason_for_leaving')
+        ? client.from('applicant_employment_history').select(editing ? 'id, company_name, start_date, end_date, reason_for_leaving' : 'company_name, start_date, end_date, reason_for_leaving')
             .eq('applicant_id', row.applicant_id).order('start_date', { ascending: false })
         : none,
+      editing
+        ? client.from('deployment').select('id, company_id, position, department, contract_start, contract_end, status')
+            .eq('employee_id', employeeId).order('created_at', { ascending: false })
+            .order('contract_start', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).limit(1)
+        : none,
     ])
-    for (const result of [ids, education, employment]) if (result.error) throw new Error(result.error.message)
+    for (const result of [ids, education, employment, deployment]) if (result.error) throw new Error(result.error.message)
 
     const profile = row.profiles
     const info = Array.isArray(profile.personal_information) ? profile.personal_information[0] : profile.personal_information
     const gov = ids.data
     return {
+      ...(editing && {
+        profile: { first_name: profile.first_name, middle_name: profile.middle_name, last_name: profile.last_name },
+        deployment: deployment.data?.[0]
+          ? { ...deployment.data[0], employment_status: row.employment_status, hired_at: row.hired_at }
+          : null,
+      }),
       employee_no: row.employee_no,
       full_name: [profile.first_name, profile.middle_name, profile.last_name].filter(Boolean).join(' '),
       personal_information: info ?? null,

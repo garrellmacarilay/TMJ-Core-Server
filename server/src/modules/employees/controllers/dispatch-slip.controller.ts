@@ -56,8 +56,10 @@ export class DispatchSlipController {
   /** GET /api/employees/:id/dispatch-form — Dispatch Form fields for the preview step (not logged; printing is). */
   previewForm = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const form = await this.workerService.getDispatchForm(req.params.id as string, req.accessToken!)
+      const editing = req.query.edit === 'true' && req.role === 'HR Staff'
+      const form = await this.workerService.getDispatchForm(req.params.id as string, req.accessToken!, editing)
       if (!form) throw Object.assign(new Error('Deployment record not found.'), { status: 404 })
+      res.set('Cache-Control', 'no-store')
       res.status(200).json({ success: true, data: form })
     } catch (err) {
       next(err)
