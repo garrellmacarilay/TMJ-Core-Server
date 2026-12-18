@@ -72,7 +72,9 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
     panel?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
 
     const onKeyDown = (event: KeyboardEvent) => {
+      const notifications = panel?.querySelector('#owner-notifications-modal')
       if (event.key === 'Escape') {
+        if (notifications) return
         // A profile popover (rendered in a portal) handles its own Escape first.
         if (document.querySelector('[role="menu"][aria-label="Profile"]')) return
         event.preventDefault()
@@ -80,11 +82,11 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
         return
       }
       if (event.key !== 'Tab' || !panel) return
-      const focusable = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)]
+      const focusable = [...(notifications ?? panel).querySelectorAll<HTMLElement>(FOCUSABLE)]
       if (focusable.length === 0) return
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === notifications)) {
         event.preventDefault()
         last.focus()
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -182,7 +184,6 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
         </button>
         <img src={LOGO} alt="" width="32" height="32" className="h-8 w-8 shrink-0 object-contain" />
         <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>
-        <NotificationBell variant="topbar" />
       </header>
 
       {drawerOpen && (
@@ -210,6 +211,7 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
                 <NavIcon name="close" className="h-5 w-5" />
               </button>
             </div>
+            <NotificationBell variant="sidebar" />
             <nav aria-label={ROLE_NAV_ARIA_LABEL[role]} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
               {navItems(false, () => closeDrawer(false))}
             </nav>
@@ -217,9 +219,6 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
           </div>
         </div>
       )}
-
-      {/* Desktop: the bell is pinned to the top-right of the viewport */}
-      <NotificationBell variant="floating" />
 
       {/* Desktop sidebar */}
       <aside
@@ -235,6 +234,7 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
           {!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
         </div>
 
+        <NotificationBell variant="sidebar" collapsed={collapsed} />
         <nav aria-label={ROLE_NAV_ARIA_LABEL[role]} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
           {navItems(collapsed)}
         </nav>

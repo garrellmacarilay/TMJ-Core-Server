@@ -714,6 +714,7 @@
 
 .applicant-status-portal__topbar {
   display: flex;
+  gap: 12px;
   height: 85px;
   box-sizing: border-box;
   align-items: center;
@@ -721,6 +722,12 @@
   padding: 12px 48px;
   border-bottom: 1px solid #e2e8f0;
   background: #fff;
+}
+
+@media (max-width: 460px) {
+  .applicant-status-portal__brand > span {
+    display: none;
+  }
 }
 
 .applicant-status-portal__brand {

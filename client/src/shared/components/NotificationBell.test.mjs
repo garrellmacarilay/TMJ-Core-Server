@@ -33,7 +33,7 @@ const render = (props, unread) => {
 }
 
 test('the bell announces how many notifications are unread and shows a dot while any are', () => {
-  const html = render({ variant: 'floating' }, 3)
+  const html = render({ variant: 'sidebar' }, 3)
   assert.match(html, /aria-label="View notifications, 3 unread"/)
   assert.match(html, /size-2\.5 rounded-full[^>]*bg-\[#e7000b\]/)
   assert.match(html, /aria-haspopup="dialog"/)
@@ -41,15 +41,19 @@ test('the bell announces how many notifications are unread and shows a dot while
 })
 
 test('with nothing unread, or still loading, there is no dot', () => {
-  const none = render({ variant: 'floating' }, 0)
+  const none = render({ variant: 'sidebar' }, 0)
   assert.match(none, /aria-label="View notifications"/)
   assert.doesNotMatch(none, /bg-\[#e7000b\]/)
-  assert.doesNotMatch(render({ variant: 'floating' }, undefined), /bg-\[#e7000b\]/, 'still loading: no dot')
+  assert.doesNotMatch(render({ variant: 'sidebar' }, undefined), /bg-\[#e7000b\]/, 'still loading: no dot')
 })
 
-test('on desktop the bell is fixed to the top-right of the viewport; the top bar variant is its mobile twin', () => {
-  const floating = render({ variant: 'floating' }, 2)
-  assert.match(floating, /fixed[^"]*right-3[^"]*top-3[^"]*z-40[^"]*max-lg:hidden/)
+test('sidebar shows the notification label unless collapsed and preserves the unread indicator', () => {
+  const expanded = render({ variant: 'sidebar' }, 2)
+  assert.match(expanded, />Notifications</)
+  assert.doesNotMatch(expanded, /fixed/)
+  const compact = render({ variant: 'sidebar', collapsed: true }, 2)
+  assert.doesNotMatch(compact, />Notifications</)
+  assert.match(compact, /aria-label="View notifications, 2 unread"/)
   const top = render({ variant: 'topbar' }, 2)
   assert.match(top, /ml-auto/)
   assert.doesNotMatch(top, /fixed/)
@@ -72,15 +76,17 @@ function files(dir) {
 
 test('every page that shows the navigation gets the bell from it, and no page draws a second one', () => {
   const sidebar = readFileSync(new URL('./AppSidebar.tsx', import.meta.url), 'utf8')
-  assert.match(sidebar, /<NotificationBell variant="topbar" \/>/)
-  assert.match(sidebar, /<NotificationBell variant="floating" \/>/)
+  assert.match(sidebar, /id="app-sidebar-drawer"[\s\S]*?<NotificationBell variant="sidebar" \/>\s*<nav/)
+  assert.match(sidebar, /<NotificationBell variant="sidebar" collapsed=\{collapsed\} \/>\s*<nav/)
+  const applicant = readFileSync(new URL('../../modules/applicants/components/ApplicantApplicationForm.tsx', import.meta.url), 'utf8')
+  assert.equal((applicant.match(/<NotificationBell variant="topbar" \/>/g) ?? []).length, 2)
 
   const pages = files(srcRoot).filter((f) => f.endsWith('.tsx') && !f.endsWith('AppSidebar.tsx'))
   const withNavigation = pages.filter((f) => readFileSync(f, 'utf8').includes('<AppSidebar'))
   assert.ok(withNavigation.length >= 12, `expected the portal pages, found ${withNavigation.length}`)
   for (const page of pages) {
     const text = readFileSync(page, 'utf8')
-    if (page.endsWith('NotificationBell.tsx')) continue
+    if (page.endsWith('NotificationBell.tsx') || page.endsWith('ApplicantApplicationForm.tsx')) continue
     assert.doesNotMatch(text, /aria-label="View notifications"|aria-label=\{`Notifications/, `${page} draws its own bell`)
     assert.doesNotMatch(text, /<NotificationBell/, `${page} should rely on the navigation`)
   }

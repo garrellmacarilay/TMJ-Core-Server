@@ -82,7 +82,7 @@ Government ID encryption (SSS, PhilHealth, Pag-IBIG, TIN; approved 2026-12-02):
 
 | Role | Login Method | Interface | Key Capabilities |
 |---|---|---|---|
-| Applicant | Email/password or Facebook | Mobile-first | Submit online application, profile, and required documents; track own application status |
+| Applicant | Email/password or Facebook | Mobile-first | Submit online application, profile, and required documents; track own application status and read personal notifications |
 | Deployed Worker | Email/password or Facebook | Mobile-first | Worker Dashboard; own contract, compliance and document views; notifications; My Account |
 | HR Staff | Email/password (issued) | Web (desktop) | Dashboard; Worker Records; Applicants; worker details; ID/COE/Dispatch document generation; client and position master lists |
 | HR Manager / Admin | Email/password (issued) | Web (desktop) | Analytics Dashboard; Deployment Records and archive management; advanced filtering; User Accounts; Reports; Contract Renewals drill-down |
@@ -92,15 +92,15 @@ Government ID encryption (SSS, PhilHealth, Pag-IBIG, TIN; approved 2026-12-02):
 
 Approved on 2026-11-25 and superseded in part by the approved TMJ-121 master plan on 2026-11-26. `P` means a full page and `M` means a modal or popover. Contract Renewals is now a shared dashboard drill-down for Agency Owner, HR Manager/Admin, and HR Staff. It is not an additional Agency Owner navigation destination.
 
-Global authenticated views, excluding Applicant:
+Global authenticated views by role
 
 | View | Type | Roles |
 |---|---|---|
-| Notifications | M | Deployed Worker, HR Staff, HR Manager/Admin, Agency Owner |
+| Notifications | M | Applicant, Deployed Worker, HR Staff, HR Manager/Admin, Agency Owner |
 | Profile Menu | M | Deployed Worker, HR Staff, HR Manager/Admin, Agency Owner |
 | My Account | P | Deployed Worker, HR Staff, HR Manager/Admin, Agency Owner |
 
-The Notifications view for every authenticated non-Applicant role follows Figma node `10:2873` as a compact popover rather than a centered full-screen modal. The notification bell is part of the shared navigation, so it appears on every page of every one of those roles (in the sidebar on desktop, in the top bar on phones and tablets) with an unread count; pages do not draw their own. The popover opens beside the sidebar bell, or right-aligned eight pixels below the top-bar bell, is 420px wide with a responsive viewport fallback and a 480px maximum height, and retains the Figma title, Mark all as read action, All/Compliance/Documents/Dispatch filters, avatars, status badges, unread state, and scrollable notification list. All four roles read the same authenticated own-notifications feed and read mutations. A person sees only notifications addressed to their own account (server filter plus row-level security), and the server creates a notification only for an active recipient whose role is in the audience that workflow names (for example, application decisions go to Applicants only); a misrouted notification is refused, not stored. The Applicant portal has no bell today, although application decisions notify applicants (open question for Gar). The Applicant experience remains excluded under the approved global-view catalog.
+All five signed-in roles can open Notifications (Figma node `10:2873`). The bell sits directly below the TMJ logo, above the page links in the desktop sidebar and mobile drawer. The collapsed sidebar retains the icon and unread indicator. Applicants use the bell in the application form and status headers. The compact popover opens below the bell, up to 420px wide and 480px high, with filters, a scrollable list and Mark all as read. Each recipient can list and mark only their own notifications through `notifications:self`, enforced by the server and recipient-based row-level security. Notification creation remains limited to active recipients in the workflow's intended audience. Application decisions go only to Applicants.
 
 The Profile Menu for every authenticated non-Applicant role follows Figma node `10:4812`. It displays the authenticated user's name and email with the approved profile illustration, provides an **Account** action that opens that role's My Account page, and provides a **Log out** action that uses the existing authenticated sign-out flow. The Applicant experience remains excluded from this shared portal menu.
 

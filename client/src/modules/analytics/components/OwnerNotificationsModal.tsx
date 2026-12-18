@@ -228,6 +228,6 @@ export default function OwnerNotificationsModal({ anchorRef, items: providedItem
           {!(selfLoaded && (myNotifications.isLoading || myNotifications.isError)) && visibleNotifications.length === 0 && <li className="owner-notifications__empty">No notifications in this category.</li>}
         </ul>
       </section>,
-    document.body,
+    anchorRef?.current?.closest('#app-sidebar-drawer') ?? document.body,
   )
 }

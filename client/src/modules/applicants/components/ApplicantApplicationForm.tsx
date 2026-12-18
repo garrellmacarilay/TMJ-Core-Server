@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import AlertBanner from '@/shared/components/AlertBanner'
+import NotificationBell from '@/shared/components/NotificationBell'
 import SuccessModal from '@/shared/components/SuccessModal'
 import {
   fetchMyDocuments,
@@ -329,6 +330,7 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
             <img src="/images/applicant-portal-7794/logo.png" width="60" height="60" alt="" />
             <span>TMJ Manpower<span className="applicant-status-portal__brand-suffix"> Services</span></span>
           </div>
+          <NotificationBell variant="topbar" />
           <button type="button" className="applicant-status-portal__logout" onClick={onLogout} autoFocus>Log Out</button>
         </header>
         <section className="applicant-status-portal__content" aria-labelledby="applicant-status-title">
@@ -444,6 +446,7 @@ export default function ApplicantApplicationForm({ user, onLogout }: ApplicantAp
               </li>
             ))}
           </ol>
+          <NotificationBell variant="topbar" />
           <button type="button" className="applicant-signout" onClick={onLogout}>Sign out</button>
         </div>
 
