@@ -58,9 +58,19 @@ export default function OwnerDashboard({ onLogout, onNavigate, user }: OwnerDash
               ['Total Active Factory', analytics ? String(analytics.total_active_factories) : isLoading ? '…' : '—', 'Clients with active workers', 'factory.svg'],
               ['Urgent Alerts', analytics ? String(analytics.urgent_alerts) : isLoading ? '…' : '—', 'Agency alerts requiring review', 'alert.svg'],
             ].map(([label, value, detail, icon]) => (
-              <article key={label} className="owner-summary-card">
+              <article key={label} className="owner-summary-card relative">
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-sm font-medium">{label}</h2>
+                  <h2 className="text-sm font-medium">
+                    {label === 'Urgent Alerts' ? (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('Contract Renewals')}
+                        className="cursor-pointer after:absolute after:inset-0 after:rounded-xl hover:after:ring-1 hover:after:ring-[#f54a00] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-[#f54a00]"
+                      >
+                        {label}<span className="sr-only"> — View Contract Renewals</span>
+                      </button>
+                    ) : label}
+                  </h2>
                   <img src={`${assetRoot}/${icon}`} alt="" className="h-[18px] w-[18px] object-contain" />
                 </div>
                 <p className="mt-4 text-[28px] font-medium leading-none">{value}</p>

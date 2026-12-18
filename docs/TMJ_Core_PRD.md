@@ -106,7 +106,7 @@ The Profile Menu for every authenticated non-Applicant role follows Figma node `
 
 | Role | Owned pages and child views |
 |---|---|
-| Agency Owner | Dashboard (P) → Contract Renewals (P); Reports (P) |
+| Agency Owner | Dashboard (P) → read-only Contract Renewals (P) via Urgent Alerts or Upcoming Renewals → View All. Reports (P) |
 | HR Manager/Admin | Dashboard (P) → Contract Renewals (P); Deployment Records (P) → Archived Workers (P), Restore Worker (M), Filter Records (M), Delete Confirmation (M), Extend Contract (M), Row Action (M), Add Record (M), Edit Record (M), Client Factory (M), Position Dropdown Menu (M); User Accounts (P) → Add User (M), Edit User (M); Reports (P) |
 | Deployed Worker | Dashboard (P) → Contract History (M), View Document (M), Re-upload Document (M) |
 | HR Staff | Dashboard (P) → Contract Renewals (P); Records / Worker Records (P) → Add Record (P), Client Factories (P) → Client Workers (P), Import Excel (M), Worker Details / Worker Profile (P) → Generate Certificate of Employment (M), Generate Dispatch Slip (M), Generate ID Template (M), Dispatch Form (P), Master List of Positions (P); Applicants (P) → Approve Applicant (M), Reject Applicant (M), Applicant Review (P) → View All Documents (M), View Document (M), Reject Document (M) |

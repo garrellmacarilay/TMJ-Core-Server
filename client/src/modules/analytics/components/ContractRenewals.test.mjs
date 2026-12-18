@@ -39,6 +39,8 @@ test("contract renewals keeps each role's own navigation and the local asset bou
 })
 
 test('only contracts:view roles can navigate to and render the dedicated view', () => {
+  assert.match(ownerDashboardSource, /label === 'Urgent Alerts' \? \(\s*<button[^]*?onClick=\{\(\) => onNavigate\('Contract Renewals'\)\}/)
+  assert.match(source, /onClick=\{\(\) => onNavigate\('Dashboard'\)\}/)
   for (const dashboard of [ownerDashboardSource, managerDashboardSource, staffDashboardSource]) {
     assert.match(dashboard, /onNavigate\('Contract Renewals'\)/)
   }
