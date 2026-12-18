@@ -37,3 +37,13 @@ test('summary tiles follow the client filter or say they are agency-wide', () =>
   assert.match(src, /'Urgent Alerts \(all clients\)'/)
   assert.match(src, /'Recent history entries \(all clients\)'/)
 })
+
+test('deployment summary follows the Figma table with a deployed-worker total', () => {
+  assert.match(source, /Deployment Summary/)
+  assert.match(source, />Client Company</)
+  assert.match(source, />Workers</)
+  // The agency-wide total is shown only when no client filter is applied.
+  assert.match(source, /analytics && !clientFilter && clients\.length > 0/)
+  assert.match(source, /<tfoot[\s\S]*?\{analytics\.active_workers\}/)
+  assert.doesNotMatch(source, /owner-client-summary/)
+})

@@ -223,6 +223,7 @@ These requirements map to the Priority Features (Part A of the Feature List) and
 - Upcoming Renewals list (contracts expiring within 30–60 days).
 - Agency Owner Dashboard and Reports are read-only and reuse authorized analytics.
 - Agency Owner and HR Manager/Admin Reports support client filtering and Generate PDF through the browser print dialog. CSV export is unavailable on both Reports pages.
+- Deployment Summary shows worker counts for up to eight client companies. With no client filter and at least one row, Total counts active deployed workers once across the agency, including clients outside the displayed list.
 - The full Contract Renewals drill-down is available to Agency Owner, HR Manager/Admin, and HR Staff. Agency Owner access is read-only; renewal mutations are authorized separately for operational HR roles.
 
 ### 7.2 Nice-to-Have (P1) — Fast Follows

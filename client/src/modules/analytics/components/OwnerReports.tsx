@@ -90,16 +90,15 @@ export default function OwnerReports({ onLogout, onNavigate, role = 'Owner', use
               </div>
             </section>
 
-            <section aria-labelledby="owner-client-summary" className="mt-9">
-              <h3 id="owner-client-summary" className="text-[18px] font-medium">Client Summary</h3>
-              <p className="mt-1 text-[12px] text-[#525252]">Active workers by client from the current agency analytics snapshot.</p>
+            <section aria-labelledby="owner-deployment-summary" className="mt-9">
+              <h3 id="owner-deployment-summary" className="text-[18px] font-medium">Deployment Summary</h3>
+              <p className="mt-1 text-[12px] text-[#525252]">Workers count toward each client where they have an open deployment.{!clientFilter && ' The table shows up to eight clients. The agency total counts each worker once across all clients.'}</p>
               <div className="mt-4 overflow-x-auto rounded-[10px] border border-[#eeeeee]">
-                <table className="min-w-[560px] w-full border-collapse text-left">
+                <table aria-labelledby="owner-deployment-summary" className="min-w-[560px] w-full border-collapse text-left">
                   <thead className="bg-[#fafafa] text-[11px] font-medium uppercase tracking-[0.02em] text-[#525252]">
                     <tr>
-                      <th scope="col" className="px-4 py-3">Client</th>
-                      <th scope="col" className="px-4 py-3 text-right">Active Workers</th>
-                      <th scope="col" className="px-4 py-3">Source</th>
+                      <th scope="col" className="px-4 py-3">Client Company</th>
+                      <th scope="col" className="px-4 py-3 text-right">Workers</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#eeeeee] text-[13px] text-[#262626]">
@@ -107,15 +106,22 @@ export default function OwnerReports({ onLogout, onNavigate, role = 'Owner', use
                       <tr key={client.name}>
                         <th scope="row" className="px-4 py-3.5 font-medium">{client.name}</th>
                         <td className="px-4 py-3.5 text-right tabular-nums">{client.worker_count}</td>
-                        <td className="px-4 py-3.5 text-[#525252]">Deployment analytics</td>
                       </tr>
                     ))}
                     {clients.length === 0 && (
                       <tr>
-                        <td colSpan={3} className="px-4 py-8 text-center text-[#737373]">{isLoading ? 'Loading client summary…' : 'No active client deployment data is available.'}</td>
+                        <td colSpan={2} className="px-4 py-8 text-center text-[#737373]">{isLoading ? 'Loading deployment summary…' : 'No active client deployment data is available.'}</td>
                       </tr>
                     )}
                   </tbody>
+                  {analytics && !clientFilter && clients.length > 0 && (
+                    <tfoot className="border-t border-[#eeeeee] text-[13px] font-medium text-[#262626]">
+                      <tr>
+                        <th scope="row" className="px-4 py-3.5">Total</th>
+                        <td className="px-4 py-3.5 text-right tabular-nums">{analytics.active_workers}</td>
+                      </tr>
+                    </tfoot>
+                  )}
                 </table>
               </div>
             </section>
