@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { WorkerController } from '../controllers/worker.controller'
 import { HrController } from '../controllers/hr.controller'
+import { correctStaffRecord } from '../controllers/staff-record.controller'
 import { IdCardController } from '../controllers/id-card.controller'
 import { CoeController } from '../controllers/coe.controller'
 import { DispatchSlipController } from '../controllers/dispatch-slip.controller'
@@ -49,6 +50,7 @@ workerRouter.post('/employees/import/commit', requirePermission('workers:import'
 workerRouter.get('/employees/:id', requirePermission('workers:manage'), hrController.get)
 workerRouter.post('/employees', requirePermission('workers:manage'), hrController.create)
 workerRouter.put('/employees/:id', requirePermission('workers:manage'), hrController.update)
+workerRouter.patch('/employees/:id/staff-record', requirePermission('workers:manage'), correctStaffRecord)
 // TMJ-121 matrix (Gar, 2026-11-30): archive/restore need workers:archive;
 // extensions need contracts:extend; extension history needs contracts:view.
 workerRouter.patch('/employees/:id/archive', requirePermission('workers:archive'), hrController.archive)
