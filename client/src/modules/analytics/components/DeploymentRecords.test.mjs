@@ -4,6 +4,20 @@ import test from 'node:test'
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8')
 
+test('Staff Edit Record uses the Dispatch Form source in a page and preserves the manager modal', () => {
+  const records = read('./DeploymentRecords.tsx')
+  const editor = read('./StaffEditRecord.tsx')
+  assert.match(records, /if \(isStaff && editingRecord\)[\s\S]*?<StaffEditRecord/)
+  assert.match(records, /<RecordFormModal/)
+  assert.match(editor, /fetchDispatchForm\(employeeId, true\)/)
+  assert.match(editor, /gcTime: 0/)
+  assert.match(editor, /await saveStaffRecord\(employeeId, changes\)/)
+  assert.doesNotMatch(editor, /<Modal|recordDispatchFormIssued|printDispatchForm/)
+  for (const heading of ['Personal Information', 'Family Background', 'Government Identifiers', 'Emergency Contact', 'Educational Background', 'Employment History', 'Deployment Details']) {
+    assert.ok(editor.includes('<h2>' + heading + '</h2>'))
+  }
+})
+
 test('Admin deployment records keeps the supplied Figma states truthful and local', () => {
   const records = read('./DeploymentRecords.tsx')
   const filters = read('./DeploymentRecordsFilterModal.tsx')

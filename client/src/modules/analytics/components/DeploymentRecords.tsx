@@ -19,6 +19,7 @@ import DispatchFormPreviewModal from '@/modules/employees/components/DispatchFor
 import { sidebarDisplayName } from '@/shared/navigation/navigation'
 import CoePreviewModal from '@/modules/employees/components/CoePreviewModal'
 import StaffRecordsTable, { STAFF_PAGE_SIZE } from './StaffRecordsTable'
+import StaffEditRecord from './StaffEditRecord'
 import AppSidebar from '@/shared/components/AppSidebar'
 import ArchiveWorkerModal from './ArchiveWorkerModal'
 import ExtendContractModal from './ExtendContractModal'
@@ -122,6 +123,11 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   }
 
   const handleEdit = (record: HrDeploymentRecordWithRequirements) => {
+    if (isStaff) {
+      setSuccessMsg(null)
+      setEditingRecord(record)
+      return
+    }
     setModalMode('edit')
     setEditingRecord(record)
     setShowModal(true)
@@ -143,6 +149,21 @@ export default function DeploymentRecords({ user, onLogout, onNavigate }: Deploy
   const handleView = (record: HrDeploymentRecordWithRequirements) => {
     setSelectedId(record.employee_id)
     setViewState('detail')
+  }
+
+  if (isStaff && editingRecord) {
+    return (
+      <div className="flex min-h-screen bg-[#f5f5f5] font-sans text-[#0d0d0d] max-lg:flex-col">
+        <AppSidebar role="HR Staff" activePage="Records" user={user} onLogout={onLogout}
+          onNavigate={page => page === 'Records' ? setEditingRecord(null) : onNavigate(page)} />
+        <StaffEditRecord key={editingRecord.employee_id} employeeId={editingRecord.employee_id}
+          referenceData={referenceData} onClose={() => setEditingRecord(null)}
+          onSaved={() => {
+            setEditingRecord(null)
+            setSuccessMsg('Worker record updated.')
+          }} />
+      </div>
+    )
   }
 
   if (viewState === 'detail' && selectedId) {
