@@ -19,6 +19,7 @@ interface ContractRenewalsProps {
 
 /** Read-only drill-down for contracts ending in 30–60 days (Owner, HR Manager, HR Staff). */
 export default function ContractRenewals({ user, onLogout, onNavigate, role = 'Owner' }: ContractRenewalsProps) {
+  const isOwner = role === 'Owner'
   const {
     data: renewals = [],
     isLoading,
@@ -41,16 +42,16 @@ export default function ContractRenewals({ user, onLogout, onNavigate, role = 'O
     <div className="owner-portal owner-renewals max-lg:flex-col">
       <AppSidebar role={role} activePage="Dashboard" onLogout={onLogout} onNavigate={onNavigate} user={user} />
 
-      <main className="owner-main">
+      <main className="owner-main" data-role={role}>
         <div className="owner-inner">
           <header className="owner-renewals__header">
             <button
               type="button"
               onClick={() => onNavigate('Dashboard')}
               aria-label="Back to dashboard"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e2e8f0] bg-white transition-colors hover:bg-[#fafafa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f54a00] focus-visible:ring-offset-2 active:scale-[0.97]"
+              className={`${isOwner ? 'size-11 rounded-[10px]' : 'h-10 w-10 rounded-full'} flex shrink-0 items-center justify-center border border-[#e2e8f0] bg-white transition-colors hover:bg-[#fafafa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f54a00] focus-visible:ring-offset-2 active:scale-[0.97]`}
             >
-              <span aria-hidden="true" className="text-lg leading-none">←</span>
+              {isOwner ? <img src="/images/owner-account/back.svg" width="18" height="18" alt="" /> : <span aria-hidden="true" className="text-lg leading-none">←</span>}
             </button>
             <div className="min-w-0">
               <h1 id="contract-renewals-heading" className="text-[24px] font-medium leading-tight sm:text-[26px]">Contract Renewals</h1>
@@ -74,8 +75,8 @@ export default function ContractRenewals({ user, onLogout, onNavigate, role = 'O
                     <tr>
                       <th scope="col" className="w-[32%] px-6 py-3.5">Employee</th>
                       <th scope="col" className="w-[32%] px-6 py-3.5">Client</th>
-                      <th scope="col" className="w-[20%] px-6 py-3.5">Contract End</th>
-                      <th scope="col" className="w-[16%] px-6 py-3.5 text-right">Status</th>
+                      <th scope="col" className="w-[20%] px-6 py-3.5">{isOwner ? 'Contract Ends' : 'Contract End'}</th>
+                      <th scope="col" className="w-[16%] px-6 py-3.5 text-right">{isOwner ? 'Days Left' : 'Status'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#eeeeee]">

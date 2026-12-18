@@ -756,6 +756,29 @@
   margin-top: 16px;
 }
 
+.owner-renewals [data-role="Owner"] {
+  .owner-renewals__header h1 { line-height: 1.5; }
+  .owner-renewals__header p { margin-top: 4px; font-size: 14px; }
+  .owner-renewals__table-card { box-shadow: 0 2px 12px rgb(0 0 0 / 6%); }
+  thead { background: #f9f9f9; }
+  thead th { line-height: 20px; font-weight: 500; }
+  thead th:first-child { width: 33.4%; }
+  thead th:nth-child(2) { width: 26.3%; }
+  thead th:nth-child(3) { width: 22.7%; }
+  thead th:last-child { width: 17.6%; text-align: left; }
+  tbody tr { border-color: #e2e8f0; }
+  tbody th > span > span:first-child { font-size: 14px; }
+  tbody th > span > span:last-child { font-size: 12px; color: #525252; }
+  td:nth-child(4) { text-align: left; white-space: nowrap; }
+  td:nth-child(4) > span {
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #fef6ec;
+    color: #b8780d;
+    font-size: 12px;
+  }
+}
+
 .owner-renewals__header {
   display: flex;
   align-items: center;
