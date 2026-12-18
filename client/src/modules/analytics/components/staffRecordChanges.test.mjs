@@ -4,7 +4,7 @@ import { staffRecordChanges } from './staffRecordChanges.ts'
 
 test('Staff edits submit only changed values and preserve linked IDs, zero, false and explicit clears', () => {
   const source = {
-    profile: { first_name: 'Sample' }, personal_information: null,
+    profile: { first_name: 'Sample' }, personal_information: { address: 'Line 1\r\nLine 2' },
     government_identifiers: { sss_number: '123456789' },
     educational_background: [{ id: 'school', graduated: true }],
     employment_history: [{ id: 'first' }, { id: 'second' }],
@@ -12,6 +12,7 @@ test('Staff edits submit only changed values and preserve linked IDs, zero, fals
   }
   const form = new FormData()
   form.set('profile.first_name', 'Sample')
+  form.set('personal_information.address', 'Line 1\nLine 2')
   form.set('government_identifiers.sss_number', '123456789')
   assert.deepEqual(staffRecordChanges(source, form), {})
   form.set('personal_information.number_of_children', '0')

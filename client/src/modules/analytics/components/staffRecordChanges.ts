@@ -18,7 +18,7 @@ export function staffRecordChanges(source: StaffRecordData, form: FormData) {
         const field = key.slice(prefix.length)
         const previous = (row as Record<string, unknown> | null)?.[field]
         const value = raw.trim()
-        if (value === String(previous ?? '').trim()) continue
+        if (value === String(previous ?? '').replace(/\r\n?/g, '\n').trim()) continue
         if (section === 'government_identifiers') changes[field] = value
         else if (!value) changes[field] = null
         else if (numbers.has(field)) changes[field] = Number(value)
