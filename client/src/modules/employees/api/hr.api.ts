@@ -847,13 +847,33 @@ export interface DispatchFormData {
   employment_history: Array<Pick<EmploymentHistory, 'company_name' | 'start_date' | 'end_date' | 'reason_for_leaving'>>
 }
 
-/** Dispatch Form fields for the preview step; not logged (printing is). */
-export async function fetchDispatchForm(employeeId: string): Promise<DispatchFormData> {
+export interface StaffRecordData extends DispatchFormData {
+  profile: Pick<HrProfileSummary, 'first_name' | 'middle_name' | 'last_name'>
+  deployment: (Pick<HrDeploymentRecord, 'id' | 'company_id' | 'position' | 'department' | 'contract_start' | 'contract_end' | 'employment_status' | 'status'> & { hired_at: string | null }) | null
+  educational_background: Array<Omit<EducationalBackground, 'employee_id'>>
+  employment_history: Array<Omit<EmploymentHistory, 'employee_id'>>
+}
+
+/** Only the Staff editor needs source row IDs and the current deployment. */
+export function fetchDispatchForm(employeeId: string, edit: true): Promise<StaffRecordData>
+export function fetchDispatchForm(employeeId: string): Promise<DispatchFormData>
+export async function fetchDispatchForm(employeeId: string, edit = false): Promise<DispatchFormData> {
   const headers = await authHeaders()
-  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/dispatch-form`, { headers })
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/dispatch-form${edit ? '?edit=true' : ''}`, { headers, cache: 'no-store' })
   const body = await res.json().catch(() => null)
   if (!res.ok || !body?.data) throw new Error(body?.error || body?.message || `Request failed (${res.status})`)
+  if (edit && !body.data.profile) throw new Error('The record editor is unavailable.')
   return body.data
+}
+
+export async function saveStaffRecord(employeeId: string, changes: Record<string, unknown>): Promise<void> {
+  const res = await fetch(`${API_BASE}/employees/${encodeURIComponent(employeeId)}/staff-record`, {
+    method: 'PATCH',
+    headers: await authHeaders(),
+    body: JSON.stringify(changes),
+  })
+  const body = await res.json().catch(() => null)
+  if (!res.ok || !body?.success) throw new Error(body?.error || 'Unable to save this record.')
 }
 
 /** Log a Dispatch Form generation in the audit trail and get its fields; print only after this succeeds. */
