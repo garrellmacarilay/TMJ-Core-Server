@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { ROLE_PERMISSIONS } from '../../../shared/auth/permissions'
 import { createNotification, isUuid, parseListQuery } from './notification.service'
 
 test('list query is clamped and defaults are safe', () => {
@@ -18,6 +19,10 @@ test('notification ids must be UUIDs', () => {
 })
 
 test('every query is scoped to the caller and guarded by notifications:self', () => {
+  assert.deepEqual(ROLE_PERMISSIONS.Applicant, ['applications:self', 'notifications:self'])
+  for (const permissions of Object.values(ROLE_PERMISSIONS)) {
+    assert.ok(permissions.includes('notifications:self'))
+  }
   const service = readFileSync(join(__dirname, 'notification.service.ts'), 'utf8')
   const routes = readFileSync(join(__dirname, '../routes/notification.routes.ts'), 'utf8')
   assert.equal((service.match(/\.from\('notifications'\)/g) ?? []).length, 5)

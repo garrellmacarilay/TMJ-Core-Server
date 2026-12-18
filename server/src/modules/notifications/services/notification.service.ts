@@ -83,7 +83,7 @@ export async function createNotification(
 }
 
 /**
- * Self-service notifications for every authenticated non-Applicant role.
+ * Self-service notifications for every authenticated role.
  * Runs under the caller's token so the `notifications_*_own` RLS policies
  * apply; the explicit receiver filter is defense in depth.
  */

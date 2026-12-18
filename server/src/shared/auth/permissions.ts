@@ -32,7 +32,7 @@ export const TMJ_PERMISSIONS = [
 export type TmjPermission = (typeof TMJ_PERMISSIONS)[number]
 
 export const ROLE_PERMISSIONS: Readonly<Record<TmjRole, readonly TmjPermission[]>> = {
-  Applicant: ['applications:self'],
+  Applicant: ['applications:self', 'notifications:self'],
   Employee: ['account:self', 'notifications:self', 'workers:self'],
   'HR Staff': [
     'account:self',

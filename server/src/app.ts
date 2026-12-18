@@ -66,7 +66,7 @@ app.use('/api', authRouter)
 // so '/employees/:id' never captures '/employees/catalog/...'.
 app.use('/api/employees/catalog', catalogRouter)
 
-// Self-service notifications for every authenticated non-Applicant role.
+// Self-service notifications for every authenticated role.
 app.use('/api/notifications', notificationRouter)
 
 // Mount Applicant routes under /api/applicants
