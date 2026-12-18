@@ -150,6 +150,7 @@ The stories below are representative of each persona's core needs. Full acceptan
 - As an HR Manager/Admin, I want to receive and retain alerts for documents nearing expiration until the issue is resolved, so that compliance risks are not missed. (4.4)
 - As an HR Manager/Admin, I want an analytics dashboard (headcount, active factories, urgent alerts, factory drill-down, recent history logs, churn/retention trends, upcoming renewals) so that I can manage the agency proactively rather than reactively. (4.5)
 - As an HR Manager/Admin, I want to create, edit, deactivate, and delete user accounts with role-based permissions, with every action logged, so that system access stays properly controlled. (4.6, 4.10)
+  - User Accounts shows labeled icon buttons for Edit and Deactivate on active accounts, Reactivate on inactive or suspended accounts, and Delete on both. Deactivate and Delete retain their confirmation dialogs and self-account restrictions.
 - As an HR Manager/Admin, I want a dedicated activity-logs page and an HR Staff performance dashboard so that I can maintain oversight of staff actions. (4.7, 4.9)
 - As an HR Manager/Admin, I want to review and extend upcoming contract renewals so that expiring deployments are handled before their end date.
 

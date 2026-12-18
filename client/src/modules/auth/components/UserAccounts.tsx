@@ -30,6 +30,7 @@ import AppSidebar from '@/shared/components/AppSidebar'
  */
 
 const searchIcon = '/images/deployment-records-4538/search.svg'
+const actionButton = 'inline-flex size-11 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0d0d0d] disabled:cursor-not-allowed disabled:opacity-40'
 
 const STATUS_STYLES: Record<string, string> = {
   Active: 'bg-emerald-50 text-emerald-700',
@@ -398,57 +399,52 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
                               <span className="xl:order-3"><RolePill value={u.role_name} /></span>
                               <span className="xl:order-4"><StatusPill value={u.status} /></span>
                             </span>
-                            <div className="flex flex-wrap items-center gap-1.5 xl:order-6">
+                            <div className="flex flex-wrap items-center gap-1 xl:order-6">
                               {u.status === 'Active' ? (
                                 <>
                                   <button
                                     type="button"
                                     onClick={() => openEdit(u)}
                                     disabled={pending}
-                                    className="rounded-md border border-[#e2e8f0] px-2 py-1 text-xs font-medium text-[#0d0d0d] hover:bg-[#f8f8f8] disabled:opacity-50"
+                                    aria-label={`Edit ${fullName(u) || u.email}`}
+                                    title="Edit"
+                                    className={`${actionButton} hover:bg-[#f8f8f8]`}
                                   >
-                                    Edit
+                                    <img src="/images/user-accounts/edit.svg" alt="" />
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => { setConfirmTarget(u); setConfirmAction('deactivate') }}
                                     disabled={pending || isSelf}
-                                    title={isSelf ? 'You cannot deactivate your own account' : undefined}
-                                    className="rounded-md border border-[#e2e8f0] px-2 py-1 text-xs font-medium text-[#d97706] hover:bg-[#fffbeb] disabled:opacity-40 disabled:cursor-not-allowed"
+                                    aria-label={`Deactivate ${fullName(u) || u.email}`}
+                                    title={isSelf ? 'You cannot deactivate your own account' : 'Deactivate'}
+                                    className={`${actionButton} hover:bg-[#fef2f2]`}
                                   >
-                                    Deactivate
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => { setConfirmTarget(u); setConfirmAction('delete') }}
-                                    disabled={pending || isSelf}
-                                    title={isSelf ? 'You cannot delete your own account' : undefined}
-                                    className="rounded-md border border-[#e2e8f0] px-2 py-1 text-xs font-medium text-[#db2626] hover:bg-[#fef2f2] disabled:opacity-40 disabled:cursor-not-allowed"
-                                  >
-                                    Delete
+                                    <img src="/images/user-accounts/deactivate.svg" alt="" />
                                   </button>
                                 </>
                               ) : (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleReactivate(u)}
-                                    disabled={pending}
-                                    className="rounded-md border border-[#e2e8f0] px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-[#f0fdf4] disabled:opacity-50"
-                                  >
-                                    Reactivate
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => { setConfirmTarget(u); setConfirmAction('delete') }}
-                                    disabled={pending || isSelf}
-                                    title={isSelf ? 'You cannot delete your own account' : undefined}
-                                    className="rounded-md border border-[#e2e8f0] px-2 py-1 text-xs font-medium text-[#db2626] hover:bg-[#fef2f2] disabled:opacity-40 disabled:cursor-not-allowed"
-                                  >
-                                    Delete
-                                  </button>
-                                </>
+                                <button
+                                  type="button"
+                                  onClick={() => handleReactivate(u)}
+                                  disabled={pending}
+                                  aria-label={`Reactivate ${fullName(u) || u.email}`}
+                                  title="Reactivate"
+                                  className={`${actionButton} hover:bg-[#fef2f2]`}
+                                >
+                                  <img src="/images/user-accounts/activate.svg" alt="" />
+                                </button>
                               )}
+                              <button
+                                type="button"
+                                onClick={() => { setConfirmTarget(u); setConfirmAction('delete') }}
+                                disabled={pending || isSelf}
+                                aria-label={`Delete ${fullName(u) || u.email}`}
+                                title={isSelf ? 'You cannot delete your own account' : 'Delete'}
+                                className={`${actionButton} hover:bg-[#fef2f2]`}
+                              >
+                                <img src="/images/user-accounts/delete.svg" alt="" />
+                              </button>
                             </div>
                           </div>
                         )

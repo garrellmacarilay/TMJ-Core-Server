@@ -27,7 +27,14 @@ test('every item stays visible at every width: a card per account on phones, a U
   assert.match(source, /hidden h-\[45px\][^"]*xl:grid/)
   assert.match(source, /flex min-w-0 flex-col xl:contents/)
   assert.match(source, /<span className="xl:hidden">Created <\/span>/)
-  assert.match(source, /flex flex-wrap items-center gap-1\.5 xl:order-6/, 'actions wrap instead of overflowing')
+  assert.match(source, /flex flex-wrap items-center gap-1 xl:order-6/, 'three 44px buttons fit the 140px column')
+  assert.match(source, /actionButton = 'inline-flex size-11 /)
+  for (const action of ['Edit', 'Deactivate', 'Reactivate', 'Delete']) {
+    const icon = action === 'Reactivate' ? 'activate' : action.toLowerCase()
+    assert.ok(source.includes('aria-label={`' + action + ' ${fullName(u) || u.email}'))
+    assert.equal(source.split(`src="/images/user-accounts/${icon}.svg" alt=""`).length - 1, 1)
+    assert.match(read(`../../../../public/images/user-accounts/${icon}.svg`), /<svg [^>]*width="18" height="18"/)
+  }
 })
 
 test('the filter bar grows when it wraps instead of spilling over the table', () => {
