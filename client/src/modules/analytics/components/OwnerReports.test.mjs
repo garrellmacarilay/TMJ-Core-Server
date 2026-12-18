@@ -13,8 +13,9 @@ test('reports filter by client and include the 30-60 day renewals table', () => 
   assert.doesNotMatch(source, /clients\.slice\(0, 8\)/)
 })
 
-test('exports use the formula-safe CSV helper and native print for PDF', () => {
-  assert.match(source, /import \{ downloadCsv \} from '@\/shared\/utils\/exportCsv'/)
+test('reports keep PDF printing without CSV export controls or downloads', () => {
+  assert.doesNotMatch(source, /export\s*csv|downloadCsv|text\/csv/i)
+  assert.match(source, /Generate PDF/)
   assert.match(source, /onClick=\{\(\) => window\.print\(\)\}/)
   // The shared sidebar hides itself when printing; the report's own chrome is hidden in the print CSS.
   assert.match(sidebar, /print:hidden/)

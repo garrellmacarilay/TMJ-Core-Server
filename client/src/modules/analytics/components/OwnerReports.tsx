@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useAnalyticsDashboard } from '@/modules/employees/hooks/useHrRecords'
 import AppSidebar from '@/shared/components/AppSidebar'
-import { downloadCsv } from '@/shared/utils/exportCsv'
 
 interface OwnerReportsProps {
   onLogout: () => void
@@ -19,17 +18,6 @@ export default function OwnerReports({ onLogout, onNavigate, role = 'Owner', use
   const clients = clientFilter ? allClients.filter((client) => client.name === clientFilter) : allClients
   const renewals = (analytics?.upcoming_renewals ?? [])
     .filter((renewal) => !clientFilter || renewal.company_name === clientFilter)
-  const stamp = new Date().toISOString().slice(0, 10)
-
-  const exportCsv = () => {
-    downloadCsv(`TMJ-Report-Client-Summary-${stamp}`, ['Client', 'Active Workers'], clients, (row) => [row.name, row.worker_count])
-    downloadCsv(
-      `TMJ-Report-Contract-Renewals-${stamp}`,
-      ['Employee No.', 'Worker', 'Client', 'Contract End', 'Days Remaining'],
-      renewals,
-      (row) => [row.employee_no, row.worker_name, row.company_name ?? '', row.contract_end.slice(0, 10), row.days_remaining],
-    )
-  }
   const generatedOn = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 
   return (
@@ -59,9 +47,6 @@ export default function OwnerReports({ onLogout, onNavigate, role = 'Owner', use
               <option value="">All clients</option>
               {allClients.map((client) => <option key={client.name} value={client.name}>{client.name}</option>)}
             </select>
-            <button type="button" onClick={exportCsv} disabled={!analytics} className="ml-auto h-[46px] rounded-[10px] border border-[#e2e8f0] bg-white px-5 text-[13px] font-medium text-[#262626] hover:bg-[#f8f8f8] disabled:opacity-50">
-              Export CSV
-            </button>
             <button type="button" onClick={() => window.print()} disabled={!analytics} className="h-[46px] rounded-[10px] bg-[#f54a00] px-5 text-[13px] font-medium text-white hover:bg-[#d43f00] disabled:opacity-50">
               Generate PDF
             </button>
