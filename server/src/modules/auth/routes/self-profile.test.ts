@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { selfProfileSchema } from '../../../shared/utils/zod'
+import { reviewProfileSchema, selfProfileSchema, submitApplicationSchema } from '../../../shared/utils/zod'
+import { staffRecordPatch } from '../../employees/services/staff-record.schema'
 
 test('self profile update accepts only identity fields', () => {
   assert.deepEqual(selfProfileSchema.parse({ first_name: ' Ana ', middle_name: '', last_name: 'Cruz' }), { first_name: 'Ana', middle_name: null, last_name: 'Cruz' })
@@ -10,6 +11,25 @@ test('self profile update accepts only identity fields', () => {
   // Privilege fields are rejected outright, not silently dropped.
   for (const extra of [{ role_id: 'x' }, { status: 'Active' }, { email: 'a@b.c' }]) {
     assert.equal(selfProfileSchema.safeParse({ first_name: 'Ana', last_name: 'Cruz', ...extra }).success, false)
+  }
+})
+
+test('name fields refuse digits, symbols and markup but keep real Filipino names (SCRUM-28)', async () => {
+  // auth.service builds a Supabase client on import; placeholder values keep this test offline.
+  process.env.SUPABASE_URL ??= 'http://127.0.0.1:54321'
+  process.env.SUPABASE_ANON_KEY ??= 'test-anon-key'
+  const { createUserSchema, updateUserSchema } = await import('../services/auth.service.js')
+  const ok = selfProfileSchema.parse({ first_name: 'Ma. Ñiño', middle_name: "O'Neil-Dela Cruz", last_name: 'Santos Jr.' })
+  assert.deepEqual(ok, { first_name: 'Ma. Ñiño', middle_name: "O'Neil-Dela Cruz", last_name: 'Santos Jr.' })
+  for (const bad of [{ first_name: 'Ju4n!' }, { middle_name: '123' }, { last_name: '<b>Cruz</b>' }, { first_name: '<script>alert(1)</script>' }]) {
+    assert.equal(selfProfileSchema.safeParse({ first_name: 'Ana', last_name: 'Cruz', ...bad }).success, false, JSON.stringify(bad))
+  }
+  const account = { email: 'new.hire@example.com', password: 'abcd1234', role_id: '00000000-0000-4000-8000-000000000000' }
+  const schemas = [createUserSchema, updateUserSchema, submitApplicationSchema.shape.profile, reviewProfileSchema, staffRecordPatch.shape.profile]
+  for (const [index, schema] of schemas.entries()) {
+    const extra = index === 0 ? account : {}
+    assert.equal(schema.safeParse({ ...extra, first_name: 'Ana', last_name: 'Dela Cruz' }).success, true, `schema ${index} good name`)
+    assert.equal(schema.safeParse({ ...extra, first_name: 'Ana', last_name: '<b>Cruz</b>' }).success, false, `schema ${index} markup`)
   }
 })
 

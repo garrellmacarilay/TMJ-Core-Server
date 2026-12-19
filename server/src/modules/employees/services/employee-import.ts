@@ -2,11 +2,15 @@ import { createHash } from 'node:crypto'
 import ExcelJS from 'exceljs'
 import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
 import {
+  PERSON_NAME,
+  PERSON_NAME_MESSAGE,
   validatePagibigNumber,
   validatePhilhealthNumber,
   validateSssNumber,
   validateTinNumber,
 } from '../../../shared/utils/validation'
+
+const NAME_KEYS = new Set(['first_name', 'middle_name', 'last_name'])
 
 /** Limits of one import file. The database function enforces the row limit again. */
 export const IMPORT_MAX_BYTES = 5 * 1024 * 1024
@@ -151,7 +155,12 @@ export async function parseEmployeeWorkbook(buffer: Buffer): Promise<ParsedImpor
           out[column.key] = text
         }
       } else {
-        out[column.key] = value instanceof Date ? null : String(value)
+        const text = value instanceof Date ? null : String(value)
+        if (text !== null && NAME_KEYS.has(column.key) && !PERSON_NAME.test(text)) {
+          problems.push(`${column.header}: ${PERSON_NAME_MESSAGE}`)
+        } else {
+          out[column.key] = text
+        }
       }
     }
 

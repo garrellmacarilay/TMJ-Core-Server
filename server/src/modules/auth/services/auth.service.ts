@@ -2,6 +2,7 @@ import { supabase } from '../../../config/supabase'
 import { z } from 'zod'
 import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
 import { purgeDeletedFiles } from '../../../shared/storage/deleted-files'
+import { PERSON_NAME, PERSON_NAME_MESSAGE } from '../../../shared/utils/validation'
 
 /** US-4.6 AC1: account creation input. Password strength is enforced here
  *  (the PRD requires password-strength validation at signup) and email is
@@ -11,9 +12,9 @@ export const createUserSchema = z.object({
   email: z.string().email('A valid email address is required'),
   // Matches the Supabase Auth password policy (Gar, 2026-12-11): 8+ characters with letters and digits.
   password: z.string().min(8, 'Password must be at least 8 characters').regex(/^(?=.*[A-Za-z])(?=.*\d)/, 'Password must include letters and numbers'),
-  first_name: z.string().min(1, 'First name is required'),
-  middle_name: z.string().nullable().optional(),
-  last_name: z.string().min(1, 'Last name is required'),
+  first_name: z.string().min(1, 'First name is required').regex(PERSON_NAME, PERSON_NAME_MESSAGE),
+  middle_name: z.string().regex(PERSON_NAME, PERSON_NAME_MESSAGE).nullable().optional(),
+  last_name: z.string().min(1, 'Last name is required').regex(PERSON_NAME, PERSON_NAME_MESSAGE),
   role_id: z.string().uuid('A valid role is required'),
   // Matches the `profile_status` enum (migration 00001) — a bad value would
   // otherwise surface as a Postgres 22P02 500 instead of a clean 400.
@@ -25,9 +26,9 @@ export type CreateUserInput = z.infer<typeof createUserSchema>
 /** US-4.6 AC2: account edit input. All fields optional — only the fields
  *  present in the payload are touched (see AuthService.updateUser). */
 export const updateUserSchema = z.object({
-  first_name: z.string().min(1, 'First name is required').optional(),
-  middle_name: z.string().nullable().optional(),
-  last_name: z.string().min(1, 'Last name is required').optional(),
+  first_name: z.string().min(1, 'First name is required').regex(PERSON_NAME, PERSON_NAME_MESSAGE).optional(),
+  middle_name: z.string().regex(PERSON_NAME, PERSON_NAME_MESSAGE).nullable().optional(),
+  last_name: z.string().min(1, 'Last name is required').regex(PERSON_NAME, PERSON_NAME_MESSAGE).optional(),
   role_id: z.string().uuid('A valid role is required').optional(),
   // Matches the `profile_status` enum (migration 00001).
   status: z.enum(['Active', 'Inactive', 'Suspended']).optional(),

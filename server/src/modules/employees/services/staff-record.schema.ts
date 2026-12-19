@@ -1,9 +1,10 @@
 import { z } from 'zod'
-import { validatePagibigNumber, validatePhilhealthNumber, validateSssNumber, validateTinNumber } from '../../../shared/utils/validation'
+import { PERSON_NAME, PERSON_NAME_MESSAGE, validatePagibigNumber, validatePhilhealthNumber, validateSssNumber, validateTinNumber } from '../../../shared/utils/validation'
 
 const text = z.string().trim().max(255).nullable()
 const short = z.string().trim().max(100).nullable()
-const name = z.string().trim().min(1).max(100)
+const name = z.string().trim().min(1).max(100).regex(PERSON_NAME, PERSON_NAME_MESSAGE)
+const middleName = z.string().trim().max(100).regex(PERSON_NAME, PERSON_NAME_MESSAGE).nullable()
 const contact = z.string().trim().max(50).nullable()
 const address = z.string().trim().max(2000).nullable()
 const date = z.iso.date().nullable()
@@ -13,7 +14,7 @@ const identifier = z.string().trim().max(13)
 
 // A patch contains changed fields only. History rows cannot be inserted, unlinked or deleted.
 export const staffRecordPatch = z.strictObject({
-  profile: z.strictObject({ first_name: name, middle_name: short, last_name: name }).partial(),
+  profile: z.strictObject({ first_name: name, middle_name: middleName, last_name: name }).partial(),
   personal_information: z.strictObject({
     address, birth_date: date, birth_place: text, civil_status: short, citizenship: short, religion: short,
     gender: z.string().trim().max(50).nullable(), height: measure, weight: measure, contact_number: contact,

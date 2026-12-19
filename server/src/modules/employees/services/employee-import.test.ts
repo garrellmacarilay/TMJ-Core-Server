@@ -77,6 +77,14 @@ test('ID numbers: numbers and text are accepted, wrong formats are rejected with
   assert.equal(bad.rows[0].sss, null, 'an invalid number is left out of the row sent to the database')
 })
 
+test('name cells with digits, symbols or markup are row errors (SCRUM-28)', async () => {
+  const bad = await parseEmployeeWorkbook(await workbook([row({ 'First Name': 'Ju4n!', 'Last Name': '<b>Cruz</b>' })]))
+  assert.deepEqual(bad.errors.map((e) => e.message), [
+    'First Name: Names may contain only letters, spaces, periods, apostrophes and hyphens.',
+    'Last Name: Names may contain only letters, spaces, periods, apostrophes and hyphens.',
+  ])
+})
+
 test('files that are not workable are refused with a clear message', async () => {
   const cases: Array<[Buffer, RegExp]> = [
     [Buffer.from('Employee No,First Name\nE-1,Ana\n'), /not an \.xlsx file/],

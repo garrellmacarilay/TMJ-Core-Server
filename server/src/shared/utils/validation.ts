@@ -10,6 +10,12 @@ const PHILHEALTH_RE = /^\d{12}$/
 const PAGIBIG_RE = /^\d{12}$/
 const TIN_RE = /^\d{9}-\d{3}$/
 
+/** Person names (SCRUM-28): letters in any script, spaces, period, apostrophe and hyphen only,
+ *  so "Ma. Ñiño O'Neil-Dela Cruz Jr." passes but digits, "!" and markup such as "<b>" are refused.
+ *  Surrounding spaces and an empty value are left to each schema's own trim/required rules. */
+export const PERSON_NAME = /^\s*(?:[\p{L}\p{M}][\p{L}\p{M} \u00a0.'’-]*)?$/u
+export const PERSON_NAME_MESSAGE = 'Names may contain only letters, spaces, periods, apostrophes and hyphens.'
+
 export function validateSssNumber(value: string | null | undefined): boolean {
   if (!value) return true
   return SSS_RE.test(value.trim())

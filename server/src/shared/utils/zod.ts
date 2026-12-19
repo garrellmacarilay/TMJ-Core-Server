@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PERSON_NAME, PERSON_NAME_MESSAGE } from './validation'
 
 export const educationLevelSchema = z.enum([
   'Elementary',
@@ -77,9 +78,9 @@ export const documentSchema = z.object({
 
 export const submitApplicationSchema = z.object({
   profile: z.object({
-    first_name: z.string().min(1, 'First name is required'),
-    middle_name: z.string().nullable().optional(),
-    last_name: z.string().min(1, 'Last name is required'),
+    first_name: z.string().min(1, 'First name is required').regex(PERSON_NAME, PERSON_NAME_MESSAGE),
+    middle_name: z.string().regex(PERSON_NAME, PERSON_NAME_MESSAGE).nullable().optional(),
+    last_name: z.string().min(1, 'Last name is required').regex(PERSON_NAME, PERSON_NAME_MESSAGE),
   }),
   personal_information: personalInformationSchema,
   legal_information: legalInformationSchema,
@@ -94,9 +95,9 @@ export type SubmitApplicationInput = z.infer<typeof submitApplicationSchema>
 
 /** Profile name fields HR Staff may correct while reviewing an application. */
 export const reviewProfileSchema = z.object({
-  first_name: z.string().min(1, 'First name is required'),
-  middle_name: z.string().nullable().optional(),
-  last_name: z.string().min(1, 'Last name is required'),
+  first_name: z.string().min(1, 'First name is required').regex(PERSON_NAME, PERSON_NAME_MESSAGE),
+  middle_name: z.string().regex(PERSON_NAME, PERSON_NAME_MESSAGE).nullable().optional(),
+  last_name: z.string().min(1, 'Last name is required').regex(PERSON_NAME, PERSON_NAME_MESSAGE),
 })
 
 /** Educational-background row in a review correction. `id` marks an existing
@@ -168,9 +169,9 @@ export const positionSchema = z.object({
 
 /** Self-service identity fields only; role, status, and email are not editable here. */
 export const selfProfileSchema = z.object({
-  first_name: z.string().trim().min(1, 'First name is required.').max(100),
-  middle_name: z.string().trim().max(100).transform((value) => value || null).nullable().optional(),
-  last_name: z.string().trim().min(1, 'Last name is required.').max(100),
+  first_name: z.string().trim().min(1, 'First name is required.').max(100).regex(PERSON_NAME, PERSON_NAME_MESSAGE),
+  middle_name: z.string().trim().max(100).regex(PERSON_NAME, PERSON_NAME_MESSAGE).transform((value) => value || null).nullable().optional(),
+  last_name: z.string().trim().min(1, 'Last name is required.').max(100).regex(PERSON_NAME, PERSON_NAME_MESSAGE),
 }).strict()
 
 export const documentRejectionSchema = z.object({
