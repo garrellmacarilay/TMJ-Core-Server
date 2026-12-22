@@ -76,8 +76,8 @@ function files(dir) {
 
 test('every page that shows the navigation gets the bell from it, and no page draws a second one', () => {
   const sidebar = readFileSync(new URL('./AppSidebar.tsx', import.meta.url), 'utf8')
-  assert.match(sidebar, /id="app-sidebar-drawer"[\s\S]*?<NotificationBell variant="sidebar" \/>\s*<nav/)
-  assert.match(sidebar, /<NotificationBell variant="sidebar" collapsed=\{collapsed\} \/>\s*<nav/)
+  assert.match(sidebar, /id="app-sidebar-drawer"[\s\S]*?<\/nav>\s*<NotificationBell variant="sidebar" \/>/)
+  assert.match(sidebar, /<\/nav>\s*<NotificationBell variant="sidebar" collapsed=\{collapsed\} \/>/)
   const applicant = readFileSync(new URL('../../modules/applicants/components/ApplicantApplicationForm.tsx', import.meta.url), 'utf8')
   assert.equal((applicant.match(/<NotificationBell variant="topbar" \/>/g) ?? []).length, 2)
 

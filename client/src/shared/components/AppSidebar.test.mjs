@@ -83,7 +83,7 @@ test('only HR Staff gets the pending-applications badge, and only HR Staff fetch
 test('the sidebar is pinned to the viewport: only the nav scrolls and the profile stays at the bottom', () => {
   const html = render('HR Staff', 'Dashboard')
   assert.match(html, /<aside id="app-sidebar"[^>]*class="[^"]*\bsticky\b[^"]*\btop-0\b[^"]*\bh-dvh\b/)
-  assert.match(html, /<nav [^>]*class="[^"]*\bmin-h-0\b[^"]*\bflex-1\b[^"]*\boverflow-y-auto\b/)
+  assert.match(html, /<div class="[^"]*\bmin-h-0\b[^"]*\bflex-1\b[^"]*\boverflow-y-auto\b[^"]*"><nav /)
   assert.ok(html.indexOf('</nav>') < html.indexOf('rounded-full object-cover'), 'profile comes after the nav')
   assert.match(source, /className=\{cn\('flex h-\[52px\] w-full shrink-0 items-center/)
   assert.match(source, /print:hidden/)
@@ -160,14 +160,12 @@ test('page stylesheets cannot restyle the navigation: its buttons revert to the 
   assert.match(readFileSync(new URL('./AppSidebar.tsx', import.meta.url), 'utf8'), /<header id="app-topbar"/)
 })
 
-test('each sidebar role gets the notification bell between the logo and page links', () => {
+test('each sidebar role gets one notification bell immediately after its page links', () => {
   for (const role of ['Owner', 'HR Manager', 'HR Staff', 'Employee']) {
     for (const activePage of ['Dashboard', null]) {
       const html = render(role, activePage)
       assert.equal((html.match(/data-bell="sidebar"/g) ?? []).length, 1, role)
-      assert.match(html, /alt="TMJ Manpower"[\s\S]*?data-bell="sidebar"[\s\S]*?<nav/)
-      // The bell is not a navigation item: it sits outside the navigation landmark.
-      assert.doesNotMatch(html.match(/<nav[\s\S]*?<\/nav>/)?.[0] ?? '', /data-bell/)
+      assert.match(html, /<\/nav><button[^>]*data-bell="sidebar"[^>]*><\/button><\/div>/)
     }
   }
 })

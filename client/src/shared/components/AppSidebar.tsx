@@ -211,10 +211,12 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
                 <NavIcon name="close" className="h-5 w-5" />
               </button>
             </div>
-            <NotificationBell variant="sidebar" />
-            <nav aria-label={ROLE_NAV_ARIA_LABEL[role]} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-              {navItems(false, () => closeDrawer(false))}
-            </nav>
+            <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+              <nav aria-label={ROLE_NAV_ARIA_LABEL[role]} className="flex shrink-0 flex-col gap-1">
+                {navItems(false, () => closeDrawer(false))}
+              </nav>
+              <NotificationBell variant="sidebar" />
+            </div>
             {profile(false, () => closeDrawer(false))}
           </div>
         </div>
@@ -234,10 +236,12 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
           {!collapsed && <span className="whitespace-nowrap text-sm font-medium">TMJ Manpower</span>}
         </div>
 
-        <NotificationBell variant="sidebar" collapsed={collapsed} />
-        <nav aria-label={ROLE_NAV_ARIA_LABEL[role]} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-          {navItems(collapsed)}
-        </nav>
+        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+          <nav aria-label={ROLE_NAV_ARIA_LABEL[role]} className="flex shrink-0 flex-col gap-1">
+            {navItems(collapsed)}
+          </nav>
+          <NotificationBell variant="sidebar" collapsed={collapsed} />
+        </div>
 
         {profile(collapsed)}
 
