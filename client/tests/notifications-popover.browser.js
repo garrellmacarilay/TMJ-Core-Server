@@ -62,16 +62,19 @@ async (page) => {
   };
 
   const verifyNotifications = async () => {
-    const trigger = page.getByRole('button', { name: /^(View notifications|Notifications)/ }).first();
+    const trigger = page.getByRole('button', { name: /^View notifications/ });
+    const lastLink = await page.getByRole('navigation').getByRole('button').last().boundingBox();
     const triggerBox = await trigger.boundingBox();
+    check(lastLink && triggerBox && triggerBox.y === lastLink.y + lastLink.height + 4, `${role} bell should follow the last page link`);
     await trigger.click();
     const popover = page.getByRole('dialog', { name: 'Your Notifications' });
     await popover.waitFor();
+    await popover.getByRole('tab', { name: /^Documents\s*1$/ }).waitFor();
     const box = await popover.boundingBox();
     check(box && Math.round(box.width) === 420, `${role} popover width is ${Math.round(box?.width || 0)}px instead of 420px`);
     check(box && Math.round(box.height) <= 480, `${role} popover exceeds the 480px maximum height`);
     check(box && triggerBox && Math.abs(box.y - (triggerBox.y + triggerBox.height + 8)) <= 1, `${role} popover is not 8px below the bell`);
-    check(box && triggerBox && Math.abs((box.x + box.width) - (triggerBox.x + triggerBox.width)) <= 1, `${role} popover is not right-aligned to the bell`);
+    check(box && box.x === 8, `${role} sidebar popover should respect the left viewport margin`);
     check(await popover.getByRole('tab', { name: /^All/ }).count() === 1, `${role} All filter is missing`);
     check(await popover.getByRole('tab', { name: /^Compliance/ }).count() === 1, `${role} Compliance filter is missing`);
     check(await popover.getByRole('tab', { name: /^Documents/ }).count() === 1, `${role} Documents filter is missing`);
@@ -93,6 +96,16 @@ async (page) => {
     await page.keyboard.press('Escape');
     await popover.waitFor({ state: 'hidden' });
     check(await trigger.evaluate(element => document.activeElement === element), `${role} bell focus was not restored`);
+
+    await page.setViewportSize({ width: 667, height: 375 });
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    await trigger.click();
+    await page.waitForFunction(() => {
+      const dialog = document.getElementById('owner-notifications-modal');
+      return dialog && dialog.getBoundingClientRect().bottom <= window.innerHeight - 8 && dialog.querySelector('ul')?.clientHeight > 0;
+    });
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1440, height: 1024 });
   };
 
   await page.setViewportSize({ width: 1440, height: 1024 });
@@ -106,6 +119,6 @@ async (page) => {
     await verifyNotifications();
   }
 
-  await page.getByRole('button', { name: /^Notifications/ }).click();
+  await page.getByRole('button', { name: /^View notifications/ }).click();
   await page.screenshot({ path: '.playwright-cli/notifications-worker.png', fullPage: true });
 }

@@ -104,10 +104,12 @@ export default function OwnerNotificationsModal({ anchorRef, items: providedItem
         setPosition({ left: rect.right + 8, bottom: Math.max(8, window.innerHeight - rect.bottom), maxHeight: Math.max(96, Math.min(480, rect.bottom - 8)) })
         return
       }
-      const top = (rect?.bottom ?? 64) + 8
+      // Leave room for the header, filters and a notification on short screens.
+      const minPanelHeight = 240
+      const top = Math.max(8, Math.min((rect?.bottom ?? 64) + 8, window.innerHeight - minPanelHeight - 8))
       setPosition({
         left: Math.max(8, Math.min((rect?.right ?? window.innerWidth - 8) - width, window.innerWidth - width - 8)),
-        maxHeight: Math.max(96, Math.min(480, window.innerHeight - top - 8)),
+        maxHeight: Math.min(480, window.innerHeight - top - 8),
         top,
       })
     }
