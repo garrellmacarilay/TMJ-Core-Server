@@ -6,6 +6,9 @@ import { fetchFaqAnswers } from '../api/marketing.api'
 import './LandingPage.css'
 
 const asset = (name: string) => `/images/landing/${name}`
+// Hero width per the LandingPage.css breakpoints, so phones get the 800w file (about half the bytes) instead of 1200w.
+// No <link rel="preload"> for it in index.html: on slow 4G that took bandwidth from the JS and delayed first paint.
+const heroSizes = '(max-width: 640px) 100vw, (max-width: 1199px) max(50vw, 524px), 558px'
 const links = [['About Us', 'about'], ['Services', 'services'], ['FAQs', 'faqs'], ['Contact', 'contact']]
 const services = [
   ['Talent Sourcing', 'Discovering and vetting the ideal candidates for your open positions.', '2b381.svg'],
@@ -65,7 +68,7 @@ export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: L
             <p>Streamlined Recruitment. Compliance Deployment<br className="landing-desktop-break" /> Tracking. Reliable Manpower for Operational success.</p>
             <button className="landing-button landing-join" onClick={onNavigateToSignup}>Join Our Network</button>
           </div>
-          <img className="landing-hero-image" src={asset('dc0ef.webp')} width="558" height="349" alt="TMJ Manpower Services team gathered at a business event" fetchPriority="high" />
+          <img className="landing-hero-image" src={asset('dc0ef.webp')} srcSet={`${asset('dc0ef-800.webp')} 800w, ${asset('dc0ef.webp')} 1200w`} sizes={heroSizes} width="558" height="349" alt="TMJ Manpower Services team gathered at a business event" fetchPriority="high" />
         </section>
         <section id="services" className="landing-services landing-container" aria-labelledby="services-title">
           <h2 id="services-title">Our Services</h2>
