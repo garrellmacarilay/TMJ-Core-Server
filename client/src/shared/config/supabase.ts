@@ -32,6 +32,8 @@ const sessionStorageChoice = {
   },
 }
 
+// The landing page decides whether to load this module from the stored "sb-…-auth-token" key and auth redirects in
+// the URL (modules/auth/sessionHint.ts). Setting storageKey, userStorage or flowType here means updating that hint too.
 export const supabase = createClient(supabaseUrl || '', supabaseAnonKey || '', {
   auth: { storage: sessionStorageChoice },
 })
