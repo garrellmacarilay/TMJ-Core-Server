@@ -6,6 +6,9 @@ import { useRole } from '@/modules/auth/hooks/useRole'
 import { validateHrRole } from '@/modules/auth/api/auth.api'
 import IdleSessionGuard from '@/modules/auth/components/IdleSessionGuard'
 import { queryClient } from './query-client'
+// The landing page is the public entry and holds the LCP image, so it ships in the main bundle:
+// lazy-loading it added a whole extra round trip before the hero could start downloading.
+import LandingPage from '@/modules/marketing/components/LandingPage'
 
 // Each screen is its own chunk so a visitor only downloads the code for the page they open
 // (the landing page no longer ships the dashboards, charts and spreadsheet tools).
@@ -14,7 +17,6 @@ const SignupForm = lazy(() => import('@/modules/auth/components/SignupForm'))
 const PasswordChangeForm = lazy(() => import('@/modules/auth/components/PasswordChangeForm'))
 const AccessDeniedView = lazy(() => import('@/modules/auth/components/AccessDeniedView'))
 const UserAccounts = lazy(() => import('@/modules/auth/components/UserAccounts'))
-const LandingPage = lazy(() => import('@/modules/marketing/components/LandingPage'))
 const Dashboard = lazy(() => import('@/modules/analytics/components/Dashboard'))
 const ContractRenewals = lazy(() => import('@/modules/analytics/components/ContractRenewals'))
 const ManagerDashboard = lazy(() => import('@/modules/analytics/components/ManagerDashboard'))
