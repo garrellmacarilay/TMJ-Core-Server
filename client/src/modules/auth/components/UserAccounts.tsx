@@ -247,7 +247,7 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
         if (!result.success) {
           setListError(result.error || 'Failed to delete the account')
         } else if (result.files_pending) {
-          setListError('The account was deleted, but some stored files could not be removed yet. The system will try again.')
+          setListError('The account was deleted. Some stored files from deleted accounts could not be removed yet; the system will try again.')
         }
       }
       setConfirmTarget(null)
