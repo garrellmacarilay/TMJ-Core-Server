@@ -1,6 +1,7 @@
 # DRAFT (governed: personal-data deletion, schema, audit logging): make account deletion work
 
-Status: **DRAFT, awaiting Gar's approval. Nothing is applied, pushed or deployed, and no data was deleted.**
+Status: **APPROVED by Gar for rollout on 2026-12-29, without a database backup. NOT APPLIED YET:** the Supabase confirmation
+expired twice. Nothing is pushed or deployed, and no data was deleted.
 SQL: `2026-12-29-account-deletion.sql`. Database test: `2026-12-29-account-deletion.test.sql`.
 Server and client code: branch `agent/account-deletion`.
 
@@ -28,7 +29,7 @@ on purpose in one guarded function, and adds the same rule where it was missing:
    record can be deleted, including Approved ones. TMJ still has to decide its retention rule; this draft claims no legal one.
 2. **Audit copies:** redact, without the name. Log rows stay; personal values go.
 
-## Still to approve
+## Also approved with the rollout (2026-12-29)
 
 - Applying the SQL, and deploying the branch.
 - **Worker records are protected everywhere.** `employees.profile_id` changes from CASCADE to RESTRICT, so the Supabase
@@ -73,7 +74,8 @@ former staff member wrote them.
 ## What this does not cover
 
 - **Rows moved to the wrong person.** HR Staff can already edit application rows directly through the database API. `TM006`
-  catches a moved document, or a moved application that has documents, but not a moved application without any.
+  catches a document, or an application with documents, moved onto the person being deleted. It does not catch a moved
+  application without documents, or a document moved away from that person.
 - **Former staff.** If someone's role was changed to Applicant before deletion, their name is not kept, so their old log
   entries no longer show who wrote them.
 - **An HR decision made in the same moment.** Approving, rejecting or correcting an application writes its log row just after the
@@ -82,7 +84,8 @@ former staff member wrote them.
   before publishing the new wording. Supabase, Render and Backblaze also keep their own service logs.
 - **Same person, two records.** An imported worker who also applied under a separate account is only recognised if
   `employees.applicant_id` links them, and no live row has that link. HR must search Worker Records by name first.
-- **Database backups** keep deleted data until they expire. Check the Supabase plan's backup period before promising a time.
+- **There are no automatic database backups.** The Supabase project is on the free plan, so a deletion cannot be undone. Any
+  backup someone makes by hand keeps deleted people's data until that file is deleted.
 - **B2** hides a deleted file at once and removes it after about one day (bucket rule in the PRD).
 - **The two older files in Supabase storage belong to workers**, not applicants, so they stay.
 - **Existing correction logs** of people who have not asked for deletion are not changed. One live row holds such details, and
@@ -91,7 +94,7 @@ former staff member wrote them.
 
 ## Rollout, after approval
 
-1. Take a database backup. Move the SQL to `migrations/` with a timestamp and apply it.
+1. No backup: Gar chose to apply without one, because the SQL changes no existing rows. Move the SQL to `migrations/` with a timestamp and apply it.
 2. Deploy the server, then the client. The new server needs the migration first; until then deletion returns an error and
    changes nothing. Once the SQL is applied, the old server cannot erase a worker record.
 3. Delete one invented applicant who has a document. Confirm the file is gone from B2 and the log row shows no name.
@@ -100,13 +103,13 @@ former staff member wrote them.
 ## Rollback
 
 Deploy the previous server code, then run the ROLLBACK block at the end of the SQL file. Keep the worker protection and the
-`file_assets` restriction unless they cause a problem; the old code works with both. The four applicant rules never changed. **Deleted accounts, files and redacted values cannot be restored**, except from a database backup.
+`file_assets` restriction unless they cause a problem; the old code works with both. The four applicant rules never changed. **Deleted accounts, files and redacted values cannot be restored.**
 
 ## Wording to publish only after rollout
 
 `PolicyPage.tsx`, Data Deletion, "What happens to your data":
 
-- "We delete your account, application and uploaded documents. Copies in our backups are removed when those backups expire."
+- "We delete your account, application and uploaded documents."
 - "If you have a worker record with us, we keep it and turn off your login instead. We will tell you what we keep and why."
 - "Activity records stay to show what was done. We remove your name and personal details from them."
 
