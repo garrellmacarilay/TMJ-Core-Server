@@ -128,6 +128,11 @@ export default function LandingPage({ onNavigateToLogin, onNavigateToSignup }: L
           </div>
           <div className="landing-footer-divider"><img src={asset('23e3e.svg')} width="1152" height="1" alt="" /></div>
           <p className="landing-copyright"><img src={asset('de242.svg')} width="18" height="18" alt="Copyright" />2026 TMJ Manpower Services. All rights reserved.</p>
+          <nav aria-label="Policies" className="mt-4 flex-row! flex-wrap">
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms">Terms of Use</a>
+            <a href="/data-deletion">Data Deletion</a>
+          </nav>
         </div>
       </footer>
     </div>
