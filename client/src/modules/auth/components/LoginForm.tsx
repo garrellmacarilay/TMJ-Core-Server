@@ -6,15 +6,17 @@ interface LoginFormProps {
   onLoginSuccess?: (user: unknown) => void
   onBackToLanding?: () => void
   onNavigateToSignup?: () => void
+  /** Shown on arrival, e.g. after a failed Facebook or email-link redirect. */
+  initialError?: string
 }
 
-export default function LoginForm({ onLoginSuccess, onBackToLanding, onNavigateToSignup }: LoginFormProps) {
+export default function LoginForm({ onLoginSuccess, onBackToLanding, onNavigateToSignup, initialError = '' }: LoginFormProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(initialError)
   const [success, setSuccess] = useState('')
   const [forgotMode, setForgotMode] = useState(false)
 

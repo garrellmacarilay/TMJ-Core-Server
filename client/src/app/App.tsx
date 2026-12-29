@@ -4,6 +4,7 @@ import { supabase } from '@/shared/config/supabase'
 import { useSession } from '@/modules/auth/hooks/useSession'
 import { useRole } from '@/modules/auth/hooks/useRole'
 import { validateHrRole } from '@/modules/auth/api/auth.api'
+import { authRedirectError } from '@/modules/auth/sessionHint'
 import IdleSessionGuard from '@/modules/auth/components/IdleSessionGuard'
 import { queryClient } from './query-client'
 // The landing page is the public entry and holds the LCP image, so it ships in the main bundle:
@@ -98,7 +99,9 @@ function PageFallback() {
 function AppContent() {
   const { session, loading: loadingSession, setSession, recovering, setRecovering } = useSession()
   const [view, setView] = useState<View>('landing')
-  const { pathname } = useLocation()
+  const { pathname, hash, search } = useLocation()
+  // Failed Facebook and email-link redirects land on '/' with the error in the URL; navigating anywhere clears it.
+  const redirectError = authRedirectError({ hash, search })
   const navigate = useNavigate()
   const [needsPasswordChange, setNeedsPasswordChange] = useState(false)
   const userId = session?.user?.id ?? null
@@ -176,6 +179,12 @@ function AppContent() {
     if (userId && pathname !== '/') navigate('/', { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, pathname])
+
+  // Already signed in: drop a failed redirect's error so it does not reappear after logout.
+  useEffect(() => {
+    if (session && redirectError) navigate('/', { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, redirectError])
 
   // Check password change requirement when session is established
   useEffect(() => {
@@ -403,9 +412,10 @@ function AppContent() {
   }
 
   // Unauthenticated views follow the URL (SCRUM-14).
-  if (pathname === '/login') {
+  if (pathname === '/login' || redirectError) {
     return (
       <LoginForm
+        initialError={redirectError}
         onBackToLanding={() => navigate('/')}
         onNavigateToSignup={() => navigate('/signup')}
         onLoginSuccess={checkPasswordChangeRequired}
