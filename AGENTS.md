@@ -102,7 +102,6 @@ Do not silently resolve standing issues, even if a solution seems obvious. Conti
 
 These issues are explicitly unresolved and require confirmation before deciding their intended behavior:
 - User Stories 3.7 and 3.8 are duplicated or mislabeled and have near-identical acceptance criteria.
-- The Facebook login scope differs between the Feature List and User Stories.
 
 When a task touches one of these issues, explain the conflict and ask for a decision. Do not choose an interpretation silently.
 
@@ -111,6 +110,8 @@ When a task touches one of these issues, explain the conflict and ask for a deci
 The outdated OCR-era wording in User Story 3.4 has been resolved. Its wording should describe the Online Application Portal end to end. See `rules/TASKS.md` entry `TMJ-035` for the project's record of this decision.
 
 `compliance_status` design (TMJ-060) was decided by Gar on 2026-12-04: it is computed in the database on read from requirement status and expiry date. Do not add a stored column or a trigger for it without a new approval. See `rules/TASKS.md` entry `TMJ-060`.
+
+Facebook login scope (TMJ-011) was decided by Gar on 2026-12-29: Facebook login is for Applicants and Deployed Workers only. HR Staff, HR Manager/Admin and Agency Owner use email and password. Blocking Facebook for those three roles in code is a separate governed change. See `rules/TASKS.md` entry `TMJ-011`.
 
 ## 7. Architecture and Coding Conventions
 
