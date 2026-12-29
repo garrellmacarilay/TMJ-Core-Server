@@ -67,6 +67,7 @@ const KEPT_RECORDS = 'This account is linked to records that must be kept. Deact
 /** Database refusals of delete_user_account(), as the HR Manager sees them. */
 const DELETE_ERRORS: Record<string, [number, string]> = {
   TM004: [409, 'This person has a worker record, which must be kept. Archive the worker and deactivate the account instead.'],
+  TM006: [409, 'This application contains a document from another account. Have it checked before deleting anything.'],
   // A row that restricts deletion, such as a contract extension this staff member recorded.
   '23503': [409, KEPT_RECORDS],
   '23001': [409, KEPT_RECORDS],

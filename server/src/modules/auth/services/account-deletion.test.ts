@@ -39,6 +39,7 @@ test('the session actor deletes the account in the database first, then the file
 test('a refused deletion touches no file and explains why without leaking database text', async () => {
   const expected: Array<[string, number, RegExp]> = [
     ['TM004', 409, /worker record.*deactivate the account/i],
+    ['TM006', 409, /another account/],
     ['23503', 409, /must be kept\. Deactivate/],
     ['23001', 409, /must be kept\. Deactivate/],
     ['P0002', 404, /not found/],
