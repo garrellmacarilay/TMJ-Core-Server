@@ -863,7 +863,7 @@ export interface DispatchFormData {
 
 export interface StaffRecordData extends DispatchFormData {
   profile: Pick<HrProfileSummary, 'first_name' | 'middle_name' | 'last_name'>
-  deployment: (Pick<HrDeploymentRecord, 'id' | 'company_id' | 'position' | 'department' | 'contract_start' | 'contract_end' | 'employment_status' | 'status'> & { hired_at: string | null }) | null
+  deployment: (Pick<HrDeploymentRecord, 'id' | 'company_id' | 'position' | 'department' | 'contract_start' | 'contract_end' | 'employment_status' | 'status'> & { hired_at: string | null; company?: { company_name: string } | null }) | null
   educational_background: Array<Omit<EducationalBackground, 'employee_id'>>
   employment_history: Array<Omit<EmploymentHistory, 'employee_id'>>
 }

@@ -547,6 +547,10 @@ function RecordFormModal({ open, mode, initialRecord, onClose, referenceData, on
     ? [initialRecord.profile?.first_name, initialRecord.profile?.last_name].filter(Boolean).join(' ')
     : ''
   const companyOptions = (referenceData?.companies ?? []).map((company) => ({ value: company.id, label: company.company_name }))
+  // A deleted factory is not in the reference list, but the worker's own record keeps its name.
+  if (referenceData && companyId && companyId === initialRecord?.company_id && !companyOptions.some((option) => option.value === companyId)) {
+    companyOptions.unshift({ value: companyId, label: initialRecord.company_name || 'Current client' })
+  }
   const positionOptions = (referenceData?.positions ?? []).map((item) => ({ value: item.name, label: item.name }))
   if (position && !positionOptions.some((option) => option.value === position)) positionOptions.unshift({ value: position, label: position })
 

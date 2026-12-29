@@ -228,7 +228,7 @@ export default function StaffEditRecord({ employeeId, referenceData, onClose, on
               {deployment ? <div className="grid gap-[18px] sm:grid-cols-2 md:grid-cols-3">
                 <label>Client Factory
                   <select name="deployment.company_id" defaultValue={deployment.company_id} required disabled={!referenceData}>
-                    {!referenceData?.companies.some(c => c.id === deployment.company_id) && <option value={deployment.company_id}>Current client</option>}
+                    {!referenceData?.companies.some(c => c.id === deployment.company_id) && <option value={deployment.company_id}>{deployment.company?.company_name ?? 'Current client'}</option>}
                     {referenceData?.companies.map(c => <option key={c.id} value={c.id}>{c.company_name}</option>)}
                   </select>
                 </label>
