@@ -1,6 +1,7 @@
--- DRAFT, GOVERNED (personal-data deletion, schema, audit logging). NOT APPLIED. Needs Gar's approval.
--- Rationale, decisions, rollback and test steps: 2026-12-29-account-deletion.md
--- Apply before deploying the server code that calls delete_user_account().
+-- Account deletion: applicants can be deleted, worker records cannot, audit copies are redacted.
+-- Design and live application approved by Gar 2026-12-29; applied the same day without a backup, also his decision.
+-- Rationale: account-deletion.md in pending-review. Apply before deploying the server code that calls
+-- delete_user_account(). Rollback steps are at the end.
 
 -- 1. Files whose owner was deleted. The row outlives the account until the stored file is really gone, so a storage
 --    failure can be retried and never leaves a forgotten document behind.

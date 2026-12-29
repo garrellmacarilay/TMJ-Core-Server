@@ -1,8 +1,8 @@
-# DRAFT (governed: personal-data deletion, schema, audit logging): make account deletion work
+# APPLIED (governed: personal-data deletion, schema, audit logging): make account deletion work
 
-Status: **APPROVED by Gar for rollout on 2026-12-29, without a database backup. NOT APPLIED YET:** the Supabase confirmation
-expired twice. Nothing is pushed or deployed, and no data was deleted.
-SQL: `2026-12-29-account-deletion.sql`. Database test: `2026-12-29-account-deletion.test.sql`.
+Status: **Approved by Gar and applied on 2026-12-29** as migration `20261229140441`, without a database backup. The migration
+deleted no data.
+SQL: `migrations/20261229140441_account_deletion.sql`. Database test: `2026-12-29-account-deletion.test.sql`.
 Server and client code: branch `agent/account-deletion`.
 
 ## Problem

@@ -1,4 +1,4 @@
--- Check for 2026-12-29-account-deletion.sql. Run on a TEST database that has every migration plus the draft.
+-- Check for migration 20261229140441_account_deletion.sql. Run on a TEST database that has every migration.
 -- NEVER run it on the shared database. All people here are invented. It rolls itself back and stops at the first failure.
 begin;
 
