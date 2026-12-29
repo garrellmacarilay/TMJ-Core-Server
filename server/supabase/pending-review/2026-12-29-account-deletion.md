@@ -19,8 +19,8 @@ The public `/data-deletion` page promises that TMJ deletes an account, its appli
   dashboard feed also sends them to HR Managers, who cannot open applications.
 
 **Why RESTRICT was chosen:** migration `20261126102900` cites US-3.11, "no cascading hard deletes". That story protects
-historical *worker* records from accidental loss. The rule is worth keeping, so this draft keeps all four and deletes the
-rows on purpose, in one guarded function.
+historical *worker* records from accidental loss. The rule is worth keeping, so this draft keeps all four, deletes the rows
+on purpose in one guarded function, and adds the same rule where it was missing: from `employees` to `profiles`.
 
 ## Decided by Gar (2026-12-29)
 
@@ -31,18 +31,23 @@ rows on purpose, in one guarded function.
 ## Still to approve
 
 - Applying the SQL, and deploying the branch.
+- **Worker records are protected everywhere.** `employees.profile_id` changes from CASCADE to RESTRICT, so the Supabase
+  dashboard and older server code cannot erase a worker record either.
+- **Browsers lose write access to `file_assets`.** HR Staff could insert and change these rows directly. With this feature,
+  that would let them make the server delete any stored file, including a worker's. No page or server code uses that access.
 - **Application corrections log field names only**, not old and new values (commits `424eb96` and `75d0cbd`). Staff record
   corrections already work this way since 2026-12-18. It conflicts with the PRD line on the Activity Logs page, which lists
   "before/after values", so that line needs an exception for applications. Without this change, new copies keep being made,
   but deletion still redacts them.
-- **Dashboard history returns the employee number only** to every role (commit `2f37a46`). No screen used the rest.
+- **Dashboard history returns the employee number only** to every role (commit `2f37a46`). No screen used the rest. The Owner's
+  feed can now also show the number when only the old values hold it.
 
 ## Deletion order
 
-`delete_user_account(actor, target, ip)` runs steps 1 to 6 in one transaction, so a failure undoes all of them.
+`delete_user_account(actor, target, ip, bucket)` runs steps 1 to 6 in one transaction, so a failure undoes all of them.
 
 1. Check that the actor is active, has `users:manage` and is not deleting their own account.
-2. Lock the profile and applications, so no upload or worker record can appear halfway.
+2. Lock the profile and applications. A new upload, application or worker record for this person waits, then fails.
 3. Refuse if a worker record exists, linked by profile or by application (`TM004`).
 4. Mark the files for deletion and blank their names: application documents in every version, uploads never submitted, and
    the photo. A file that a worker record uses is skipped.
@@ -51,7 +56,8 @@ rows on purpose, in one guarded function.
 6. Write the audit row: who did it, when, the account id, role, application number and file count. For staff accounts it also
    keeps the name, as today.
 7. After the commit, the server deletes each marked file from B2 and then its `file_assets` row. A failed file keeps its row
-   and is retried on the next account deletion and on every server start. HR sees a message if any file is left.
+   and is retried on the next account deletion and on every server start. HR sees a message while any deleted account's file
+   is still waiting. A server set up for a different or unknown bucket never counts a file as deleted.
 
 Staff who recorded a contract extension still cannot be deleted (`extended_by` is RESTRICT, so the record keeps its author).
 HR now gets a clear message to deactivate them instead.
@@ -60,10 +66,15 @@ HR now gets a clear message to deactivate them instead.
 
 Kept: actor, time, module, action, record ids, application number, role, status and the names of the changed fields.
 Removed: every other value, including names, email, remarks and rejection reasons, and the IP address on rows the applicant
-created. It is an allow-list, so a new log field is removed by default. Rows about other people are not touched.
+created. It is an allow-list, so a new log field is removed by default. Rows about other people are not touched, even when a
+former staff member wrote them.
 
 ## What this does not cover
 
+- **An HR decision made in the same moment.** Approving, rejecting or correcting an application writes its log row just after the
+  change. If the deletion lands in between, that one row can keep a remark. HR should not review an application being deleted.
+- **Supabase's own Auth log** (`auth.audit_log_entries`) can hold email addresses. It had no rows on 2026-12-29; check again
+  before publishing the new wording. Supabase, Render and Backblaze also keep their own service logs.
 - **Same person, two records.** An imported worker who also applied under a separate account is only recognised if
   `employees.applicant_id` links them, and no live row has that link. HR must search Worker Records by name first.
 - **Database backups** keep deleted data until they expire. Check the Supabase plan's backup period before promising a time.
@@ -77,14 +88,14 @@ created. It is an allow-list, so a new log field is removed by default. Rows abo
 
 1. Take a database backup. Move the SQL to `migrations/` with a timestamp and apply it.
 2. Deploy the server, then the client. The new server needs the migration first; until then deletion returns an error and
-   changes nothing.
+   changes nothing. Once the SQL is applied, the old server cannot erase a worker record.
 3. Delete one invented applicant who has a document. Confirm the file is gone from B2 and the log row shows no name.
 4. Update the wording below in the same task.
 
 ## Rollback
 
-Deploy the previous server code, then run the ROLLBACK block at the end of the SQL file. The four RESTRICT rules never
-changed. **Deleted accounts, files and redacted values cannot be restored**, except from a database backup.
+Deploy the previous server code, then run the ROLLBACK block at the end of the SQL file. Keep the worker protection and the
+`file_assets` restriction unless they cause a problem; the old code works with both. The four applicant rules never changed. **Deleted accounts, files and redacted values cannot be restored**, except from a database backup.
 
 ## Wording to publish only after rollout
 
@@ -103,10 +114,13 @@ Activity Logs exception above.
 
 - **Database:** all 29 repo migrations, this draft and the test file ran on a local, disposable PostgreSQL 17.5 (PGlite) with
   small stand-ins for Supabase's `auth`, `vault` and `storage` schemas. An applicant with documents was deleted; a worker, a
-  worker linked only through an application, another applicant and staff history stayed intact. Five deliberate breaks of the
-  draft were each caught by the test.
-- **Server and client:** see the commit checks on the branch. Files were tested with a stand-in for B2.
-- **Not tested:** the real Supabase project, real B2 deletion, and the dialog in a browser.
+  worker linked only through an application, another applicant and staff history stayed intact. Each protection was then removed
+  from the draft in turn, and the test caught every removal.
+- **Server and client:** 120 server tests and 174 client tests passed, both type checks passed and the client built. Files were
+  tested with a stand-in for B2. `check-analytics-dashboard` fails, as it did before this branch. `check-master-list` and
+  `check-id-card-pdf` need a `.env` and were not run.
+- **Not tested:** the real Supabase project, real B2 deletion, the dialog in a browser, and two sessions at once (the test
+  database has one connection, so the row locks were only reviewed).
 
 To repeat the database test, use an empty test database with every migration applied, never the shared one. Run the draft SQL,
 then the test file. It rolls itself back and prints "account deletion: all checks passed".

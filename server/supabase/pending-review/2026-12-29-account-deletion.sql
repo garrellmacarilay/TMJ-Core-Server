@@ -7,8 +7,17 @@
 alter table public.file_assets add column delete_requested_at timestamptz;
 create index idx_file_assets_delete_requested on public.file_assets (delete_requested_at)
   where delete_requested_at is not null;
+-- The server deletes the stored file of every marked row, so browsers must not mark rows or change paths. HR Staff held
+-- table-wide INSERT and UPDATE; only the service role and the two SECURITY DEFINER submit functions use them.
+revoke insert, update on public.file_assets from anon, authenticated;
 
--- 2. Audit copies: keep who, when, what kind of change and record numbers. Every other value is replaced by its field
+-- 2. Worker records must never be hard-deleted (US-3.11, PRD), whichever way the account is deleted: this function, the
+--    Supabase dashboard or older server code.
+alter table public.employees
+  drop constraint employees_profile_id_fkey,
+  add constraint employees_profile_id_fkey foreign key (profile_id) references public.profiles(id) on delete restrict;
+
+-- 3. Audit copies: keep who, when, what kind of change and record numbers. Every other value is replaced by its field
 --    name. An allow-list, so a field added to the logs later is removed by default.
 create function public.redact_log_values(p_values jsonb)
 returns jsonb language sql immutable set search_path = '' as $$
@@ -24,11 +33,12 @@ returns jsonb language sql immutable set search_path = '' as $$
 $$;
 revoke all on function public.redact_log_values(jsonb) from public, anon, authenticated;
 
--- 3. One transaction: permission check, protection check, file marking, deletion, redaction and audit row.
+-- 4. One transaction: permission check, protection check, file marking, deletion, redaction and audit row.
 --    The ON DELETE RESTRICT rules on the applicant tables stay: only this function removes those rows, on purpose.
 --    SECURITY DEFINER because service_role cannot delete from auth.users. Only the authenticated Express handler
 --    may call it, and it supplies the actor.
-create function public.delete_user_account(p_actor uuid, p_target uuid, p_ip text)
+--    p_bucket is the server's storage bucket, so the photo is only ever looked for where it was stored.
+create function public.delete_user_account(p_actor uuid, p_target uuid, p_ip text, p_bucket text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare
   person         public.profiles%rowtype;
@@ -42,7 +52,7 @@ begin
     select 1 from public.profiles p
     join public.role_permissions rp on rp.role_id = p.role_id
     where p.id = p_actor and p.status = 'Active'::public.profile_status and rp.permission_key = 'users:manage'
-  ) or p_actor = p_target then raise insufficient_privilege; end if;
+  ) or p_actor = p_target then raise exception 'Not allowed to delete this account' using errcode = 'TM005'; end if;
 
   -- FOR UPDATE conflicts with the key-share lock taken by a new upload, application or worker record for this person,
   -- so none can appear between the checks below and the deletion.
@@ -55,7 +65,7 @@ begin
   select coalesce(array_agg(a.id), '{}'), coalesce(array_agg(a.application_no::text), '{}')
     into v_applicants, v_applications from public.applicants a where a.profile_id = p_target;
 
-  -- PRD: historical worker records must not be hard-deleted. employees cascades from profiles, so stop here.
+  -- Also covers a worker record that is linked only through the application.
   if exists (select 1 from public.employees e where e.profile_id = p_target or e.applicant_id = any (v_applicants)) then
     raise exception 'This person has a worker record' using errcode = 'TM004';
   end if;
@@ -71,8 +81,8 @@ begin
     and not exists (select 1 from public.generated_documents g where g.file_asset_id = f.id);
   get diagnostics v_files = row_count;
   if person.avatar_path is not null then
-    insert into public.file_assets (resource_type, storage_provider, storage_path, delete_requested_at)
-    values ('profile_photo', 'b2', person.avatar_path, now());
+    insert into public.file_assets (resource_type, storage_provider, bucket, storage_path, delete_requested_at)
+    values ('profile_photo', 'b2', p_bucket, person.avatar_path, now());
     v_files := v_files + 1;
   end if;
 
@@ -82,7 +92,7 @@ begin
   delete from public.applicant_employment_history where applicant_id = any (v_applicants);
 
   -- Rows about the application, and for a non-staff account also rows about the account itself.
-  -- Rows a staff member wrote about other people are not touched.
+  -- Rows this person wrote about other people are not touched, even if they were staff before.
   update public.logs l
   set old_values = public.redact_log_values(l.old_values),
       new_values = public.redact_log_values(l.new_values),
@@ -92,7 +102,7 @@ begin
      or l.new_values->>'applicant_id' = any (v_applicants::text[])
      or l.old_values->>'application_no' = any (v_applications)
      or l.new_values->>'application_no' = any (v_applications)
-     or (not v_staff and (l.profile_id = p_target
+     or (not v_staff and ((l.profile_id = p_target and l.module in ('profiles', 'applicants'))
        or l.old_values->>'user_id' = p_target::text
        or l.new_values->>'user_id' = p_target::text
        or l.new_values->>'created_user_id' = p_target::text));
@@ -111,12 +121,16 @@ begin
     p_ip);
 end;
 $$;
-revoke all on function public.delete_user_account(uuid, uuid, text) from public, anon, authenticated;
-grant execute on function public.delete_user_account(uuid, uuid, text) to service_role;
+revoke all on function public.delete_user_account(uuid, uuid, text, text) from public, anon, authenticated;
+grant execute on function public.delete_user_account(uuid, uuid, text, text) to service_role;
 
 -- ROLLBACK (deploy the previous server code first). Deleted accounts and redacted values cannot be restored.
---   drop function public.delete_user_account(uuid, uuid, text);
+--   drop function public.delete_user_account(uuid, uuid, text, text);
 --   drop function public.redact_log_values(jsonb);
 --   Finish or export pending rows first: select id, bucket, storage_path from public.file_assets
 --     where delete_requested_at is not null;
 --   alter table public.file_assets drop column delete_requested_at;  -- also drops the index
+--   Optional, and not advised, because they bring back the unsafe behaviour:
+--   grant insert, update on public.file_assets to authenticated;
+--   alter table public.employees drop constraint employees_profile_id_fkey, add constraint employees_profile_id_fkey
+--     foreign key (profile_id) references public.profiles(id) on delete cascade;

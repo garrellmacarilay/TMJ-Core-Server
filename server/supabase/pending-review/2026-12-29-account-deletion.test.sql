@@ -36,7 +36,7 @@ end $$;
 -- Runs a deletion and returns the error code, or 'ok'. A failed call leaves nothing behind.
 create function pg_temp.try_delete(p_actor uuid, p_target uuid) returns text language plpgsql as $$
 begin
-  perform public.delete_user_account(p_actor, p_target, '10.0.0.9');
+  perform public.delete_user_account(p_actor, p_target, '10.0.0.9', 'main');
   return 'ok';
 exception when others then return sqlstate;
 end $$;
@@ -51,6 +51,9 @@ declare
   wes     uuid := '00000000-0000-4000-8000-00000000000c'; wes_emp uuid := '00000000-0000-4000-8000-0000000000cc';
   lia     uuid := '00000000-0000-4000-8000-00000000000d'; lia_app uuid := '00000000-0000-4000-8000-0000000000dd'; -- worker via applicant_id
   imp     uuid := '00000000-0000-4000-8000-00000000000e';
+  exstaff uuid := '00000000-0000-4000-8000-00000000000f'; -- was staff, now has the Applicant role
+  cal     uuid := '00000000-0000-4000-8000-000000000010'; cal_app uuid := '00000000-0000-4000-8000-0000000000c1';
+  idle    uuid := '00000000-0000-4000-8000-000000000011'; -- deactivated manager
   v_company uuid; v_deployment uuid; v_req uuid; v_file uuid; v_emp_req uuid; v_logs_before bigint; v_ben_before text; v_code text; v_row record;
 begin
   perform pg_temp.new_person(manager, 'Manager', 'HR Manager');
@@ -60,7 +63,12 @@ begin
   perform pg_temp.new_person(ben, 'Ben', 'Applicant');
   perform pg_temp.new_person(wes, 'Wes', 'Employee');
   perform pg_temp.new_person(lia, 'Lia', 'Applicant');
+  perform pg_temp.new_person(exstaff, 'Exstaff', 'Applicant');
+  perform pg_temp.new_person(cal, 'Cal', 'Applicant');
+  perform pg_temp.new_person(idle, 'Idle', 'HR Manager');
+  update public.profiles set status = 'Inactive' where id = idle;
   perform pg_temp.new_application(ana, ana_app, 'APP-ANA');
+  perform pg_temp.new_application(cal, cal_app, 'APP-CAL');
   perform pg_temp.new_application(ben, ben_app, 'APP-BEN');
   perform pg_temp.new_application(lia, lia_app, 'APP-LIA');
   update public.profiles set avatar_path = 'avatars/' || id || '/photo/p.png' where id in (ana, staff);
@@ -93,19 +101,29 @@ begin
        jsonb_build_object('user_id', ana, 'first_name', 'ana-secret'), '10.0.0.2'),
     (manager, 'user_management', 'Create', null, jsonb_build_object('created_user_id', ana, 'email', 'ana-secret'), '10.0.0.2'),
     (ana, 'profiles', 'Update', jsonb_build_object('last_name', 'ana-secret'), null, '10.0.0.3'),
+    (exstaff, 'deployment_records', 'Update', jsonb_build_object('employee_id', wes_emp, 'contract_end', 'worker-kept'), null, '10.0.0.5'),
+    (exstaff, 'profiles', 'Update', jsonb_build_object('last_name', 'exstaff-secret'), null, '10.0.0.6'),
     (staff2, 'applications', 'Update', jsonb_build_object('applicant_id', ben_app, 'personal_information', 'ben-kept'), null, '10.0.0.4');
   select count(*) into v_logs_before from public.logs;
 
-  -- The problem: the plain cascade is refused for an applicant, and erases an unprotected worker.
+  -- The problem: the plain cascade is refused for an applicant.
   begin
     delete from auth.users where id = ana;
     raise exception 'FAIL: the plain cascade should be blocked by RESTRICT';
   exception when foreign_key_violation or restrict_violation then null;
   end;
 
+  -- A worker record with nothing else attached cannot be erased through the profile either (dashboard, old server code).
+  begin
+    delete from public.profiles where id = imp;
+    raise exception 'FAIL: deleting the profile must not erase a worker record';
+  exception when foreign_key_violation or restrict_violation then null;
+  end;
+
   -- Refusals leave everything in place.
-  assert pg_temp.try_delete(staff, ana) = '42501', 'HR Staff may not delete accounts';
-  assert pg_temp.try_delete(manager, manager) = '42501', 'nobody deletes their own account';
+  assert pg_temp.try_delete(staff, ana) = 'TM005', 'HR Staff may not delete accounts';
+  assert pg_temp.try_delete(idle, ana) = 'TM005', 'a deactivated manager may not delete accounts';
+  assert pg_temp.try_delete(manager, manager) = 'TM005', 'nobody deletes their own account';
   assert pg_temp.try_delete(manager, gen_random_uuid()) = 'P0002', 'unknown account';
   assert pg_temp.try_delete(manager, wes) = 'TM004', 'a worker record is protected';
   assert pg_temp.try_delete(manager, lia) = 'TM004', 'a worker record linked through the application is protected';
@@ -134,6 +152,8 @@ begin
   assert (select count(*) from public.file_assets where delete_requested_at is not null
     and (storage_path not like '%' || ana || '/%' or original_filename is not null or uploaded_by is not null)) = 0, 'only Ana''s files, no names';
 
+  assert (select bucket from public.file_assets where resource_type = 'profile_photo') = 'main', 'the photo remembers its bucket';
+
   -- Audit: no row lost, personal values gone, structure kept, other people untouched.
   assert (select count(*) from public.logs) = v_logs_before + 1, 'no log row is erased';
   assert not exists (select 1 from public.logs where concat(old_values, new_values) ~* 'ana-secret|"Ana|Ana-surname'), 'no personal values left';
@@ -154,6 +174,22 @@ begin
     and (select count(*) from public.employee_requirement_submissions where file_asset_id = v_file) = 1
     and (select delete_requested_at is null and original_filename = 'worker.pdf' from public.file_assets where id = v_file), 'worker record intact';
 
+  -- Files a worker record uses are never queued, one kind of link at a time (Cal's two documents and a loose upload).
+  update public.employee_requirements set file_asset_id = (select file_asset_id from public.applicant_documents where applicant_id = cal_app and is_current)
+    where id = v_emp_req;
+  insert into public.employee_requirement_submissions (employee_requirement_id, file_asset_id, version_number, is_current)
+    select v_emp_req, file_asset_id, 2, false from public.applicant_documents where applicant_id = cal_app and not is_current;
+  with loose as (insert into public.file_assets (uploaded_by, original_filename, storage_path, storage_provider, resource_type)
+      values (cal, 'coe.pdf', 'applicants/' || cal || '/doc/coe', 'b2', 'applicant_document') returning id)
+    insert into public.generated_documents (employee_id, file_asset_id, document_type) select wes_emp, id, 'COE' from loose;
+  assert pg_temp.try_delete(manager, cal) = 'ok', 'an applicant whose files a worker record uses can be deleted';
+  assert (select count(*) from public.file_assets where storage_path like 'applicants/' || cal || '/%' and delete_requested_at is null) = 3, 'files a worker record uses are kept';
+
+  -- A former staff member: their own details go, their work on other people's records stays.
+  assert pg_temp.try_delete(manager, exstaff) = 'ok', 'former staff can be deleted';
+  assert (select old_values->>'contract_end' = 'worker-kept' and ip_address = '10.0.0.5' from public.logs where old_values->>'employee_id' = wes_emp::text), 'worker history written by former staff stays';
+  assert not exists (select 1 from public.logs where concat(old_values, new_values) like '%exstaff-secret%'), 'their own details go';
+
   -- Staff accounts still delete; what they did, their name and files they uploaded for workers stay.
   assert pg_temp.try_delete(manager, staff2) = 'ok', 'staff without protected links can be deleted';
   assert (select old_values->>'personal_information' from public.logs where old_values->>'applicant_id' = ben_app::text) = 'ben-kept', 'staff work is not redacted';
@@ -162,10 +198,13 @@ begin
 
   -- The guard rails stay on, and browsers cannot call the functions.
   assert (select count(*) from pg_constraint where contype = 'f' and confrelid = 'public.applicants'::regclass and confdeltype = 'r') = 4, 'RESTRICT rules stay';
-  assert not has_function_privilege('authenticated', 'public.delete_user_account(uuid, uuid, text)', 'execute')
-    and not has_function_privilege('anon', 'public.delete_user_account(uuid, uuid, text)', 'execute')
+  assert not has_table_privilege('authenticated', 'public.file_assets', 'insert') and not has_any_column_privilege('authenticated', 'public.file_assets', 'insert, update')
+    and not has_any_column_privilege('anon', 'public.file_assets', 'insert, update'), 'browsers cannot mark files or change their paths';
+  assert has_table_privilege('authenticated', 'public.file_assets', 'select') and has_table_privilege('service_role', 'public.file_assets', 'insert, update, delete'), 'reading and the server still work';
+  assert not has_function_privilege('authenticated', 'public.delete_user_account(uuid, uuid, text, text)', 'execute')
+    and not has_function_privilege('anon', 'public.delete_user_account(uuid, uuid, text, text)', 'execute')
     and not has_function_privilege('authenticated', 'public.redact_log_values(jsonb)', 'execute')
-    and has_function_privilege('service_role', 'public.delete_user_account(uuid, uuid, text)', 'execute'), 'service role only';
+    and has_function_privilege('service_role', 'public.delete_user_account(uuid, uuid, text, text)', 'execute'), 'service role only';
   raise notice 'account deletion: all checks passed';
 end $$;
 
