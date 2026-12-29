@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   fetchHrRecords,
   fetchHrRecord,
@@ -11,6 +11,7 @@ import {
   fetchContractExtensions,
   createClientCompany,
   updateClientCompany,
+  manageFactoryDeletion,
   fetchCatalogPositions,
   createPosition,
   updatePosition,
@@ -25,7 +26,7 @@ import {
   fetchComplianceAlerts,
   fetchAnalyticsDashboard,
 } from '../api/hr.api'
-import type { ComplianceBadge, EmployeeSortColumn, ClientSortColumn, ComplianceAlert, ClientCompanyInput, PositionInput } from '../api/hr.api'
+import type { ComplianceBadge, EmployeeSortColumn, ClientSortColumn, ComplianceAlert, ClientCompanyInput, FactoryDeletionAction, PositionInput } from '../api/hr.api'
 
 export const HR_RECORDS_QUERY_KEY = ['hr-deployment-records'] as const
 export const HR_RECORD_QUERY_KEY = ['hr-deployment-record'] as const
@@ -469,13 +470,14 @@ export function useEmployeeMaster(params: {
   })
 }
 
-/** Client/Factory Master List (US-3.9) with worker rollups. */
-export function useClientMaster(params: {
+interface ClientMasterParams {
   search?: string
   sort?: ClientSortColumn
   direction?: 'asc' | 'desc'
-} = {}) {
-  return useQuery({
+}
+
+function clientMasterQuery(params: ClientMasterParams) {
+  return queryOptions({
     queryKey: [...HR_CLIENT_MASTER_QUERY_KEY, params],
     queryFn: async () => {
       const result = await fetchClientMaster(params)
@@ -488,6 +490,33 @@ export function useClientMaster(params: {
   })
 }
 
+/** Client/Factory Master List (US-3.9) with worker rollups. */
+export function useClientMaster(params: ClientMasterParams = {}) {
+  return useQuery(clientMasterQuery(params))
+}
+
+/** Factories waiting for the HR Manager's decision (sidebar badge). Reads the unfiltered list the Factories page also uses. */
+export function usePendingFactoryDeletionCount(enabled: boolean) {
+  return useQuery({
+    ...clientMasterQuery({}),
+    select: ({ data }) => data.filter((row) => row.deletion_requested_at).length,
+    enabled,
+  })
+}
+
+/** Request, cancel, approve, reject or carry out a factory deletion. */
+export function useManageFactoryDeletion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action, reason }: { id: string; action: FactoryDeletionAction; reason?: string }) =>
+      manageFactoryDeletion(id, action, reason),
+    // Also after an error: a conflict means someone else changed the factory and the list is stale.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: HR_CLIENT_MASTER_QUERY_KEY })
+      queryClient.invalidateQueries({ queryKey: HR_REFERENCE_QUERY_KEY })
+    },
+  })
+}
 
 export const CATALOG_POSITIONS_QUERY_KEY = ['hr-catalog-positions'] as const
 

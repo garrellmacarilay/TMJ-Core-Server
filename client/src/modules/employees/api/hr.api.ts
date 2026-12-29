@@ -688,6 +688,10 @@ export interface ClientMasterRow {
   created_at: string
   active_workers: number
   total_workers: number
+  /** Set while HR Staff's deletion request waits for the HR Manager. Deleted factories are not returned. */
+  deletion_requested_at: string | null
+  deletion_reason: string | null
+  deletion_requested_by_name: string | null
 }
 
 export type ClientSortColumn =
@@ -798,6 +802,16 @@ export function createClientCompany(input: ClientCompanyInput) {
 
 export function updateClientCompany(id: string, input: Partial<ClientCompanyInput>) {
   return sendHrMutation(`catalog/companies/${encodeURIComponent(id)}`, 'PATCH', input)
+}
+
+/** HR Staff request or cancel a factory deletion; the HR Manager approves, rejects or deletes. */
+export type FactoryDeletionAction = 'request' | 'cancel' | 'approve' | 'reject' | 'delete'
+
+/** `reason` is required for request and delete, and not accepted otherwise. */
+export function manageFactoryDeletion(id: string, action: FactoryDeletionAction, reason?: string) {
+  return sendHrMutation(
+    `master/companies/${encodeURIComponent(id)}/deletion/${action}`, 'POST', reason === undefined ? undefined : { reason },
+  )
 }
 
 export async function fetchCatalogPositions(): Promise<CatalogPosition[]> {
