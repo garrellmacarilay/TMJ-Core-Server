@@ -25,7 +25,7 @@ export function authRedirectError(url: { hash: string; search: string }): string
   const description = read('error_description')
 
   if (!error && !code && !description) return ''
-  if (code === 'otp_expired') return 'This email link has expired or was already used. Please request a new one.'
+  if (code === 'otp_expired') return 'This email link has expired or was already used. If you were confirming your account, try logging in. To reset your password, request a new link.'
   if (code === 'provider_email_needs_verification') return 'Check your email to confirm your address, then log in.'
   if (/email from external provider/i.test(description)) {
     return 'Facebook did not share an email address. Add a confirmed email to your Facebook account and allow access to it, or sign up with your email instead.'
