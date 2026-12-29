@@ -1,8 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
 import './LandingPage.css'
 
-// DRAFT, not approved. Every statement was checked against the code or docs/TMJ_Core_PRD.md. When a feature, role or
-// service provider changes, change the text too. Facts nobody has confirmed stay visible as [TO CONFIRM: ...].
+// These pages make public promises. When a feature, role, service provider or office process changes, change the text
+// and the effective date too. Contact, retention and deletion wording was decided by Gar on 2026-12-29.
+const effectiveDate = 'December 29, 2026'
 
 export type PolicyPageName = 'privacy' | 'terms' | 'data-deletion'
 
@@ -13,10 +14,6 @@ const titles: Record<PolicyPageName, string> = {
 }
 const pages = Object.keys(titles) as PolicyPageName[]
 const linkClass = 'font-medium text-[#a33000]! underline!'
-
-function Confirm({ children }: { children: string }) {
-  return <mark className="rounded bg-amber-200 px-1 text-black">[TO CONFIRM: {children}]</mark>
-}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -37,8 +34,7 @@ function Office() {
       TMJ Manpower Services<br />
       60 Bagbaguin Rd, Meycauayan, 3020 Bulacan<br />
       Phone: <a className={linkClass} href="tel:+639449130088">0944 913 0088</a><br />
-      Office hours: Monday to Friday, 9:00 AM to 6:00 PM<br />
-      Email: <Confirm>office email address</Confirm>
+      Office hours: Monday to Friday, 9:00 AM to 6:00 PM
     </address>
   )
 }
@@ -52,7 +48,8 @@ function Privacy() {
       </p>
       <Section title="Who is responsible">
         <p>
-          TMJ Manpower Services runs TMJ Core. <Confirm>registered business name, and the person or office that handles privacy questions</Confirm>
+          TMJ Manpower Services runs TMJ Core and is responsible for the personal information in it. The HR Manager handles
+          privacy questions and requests.
         </p>
       </Section>
       <Section title="Information we collect">
@@ -98,7 +95,6 @@ function Privacy() {
           <li>To give TMJ management reports about workers and client factories.</li>
           <li>To keep a record of who changed what.</li>
         </List>
-        <p><Confirm>the legal basis for each use, and how consent is collected. The application form does not ask for privacy consent today</Confirm></p>
       </Section>
       <Section title="Who can see it">
         <List>
@@ -118,8 +114,8 @@ function Privacy() {
           </li>
         </List>
         <p>
-          TMJ Core does not send your information to SSS, PhilHealth, Pag-IBIG or DMW systems.{' '}
-          <Confirm>what TMJ gives to client factories or government offices outside this website, such as printed forms</Confirm>
+          TMJ Core does not send your information to SSS, PhilHealth, Pag-IBIG or DMW systems. If you are deployed, HR Staff
+          can print documents about you, such as a Dispatch Form or Dispatch Slip, for use outside this website.
         </p>
       </Section>
       <Section title="Companies that help run the website">
@@ -132,8 +128,8 @@ function Privacy() {
           <li><strong>Google:</strong> fonts on the website and the map on the home page. Your browser connects to Google to load them.</li>
         </List>
         <p>
-          These companies may keep data outside the Philippines.{' '}
-          <Confirm>the countries where the live database and document storage are located, and the company that sends account emails</Confirm>
+          These companies may keep or process data outside the Philippines. Our database is in South Korea and our server runs
+          in Singapore.
         </p>
       </Section>
       <Section title="How we protect it">
@@ -154,8 +150,9 @@ function Privacy() {
       </Section>
       <Section title="How long we keep it">
         <p>
-          Records of workers who are no longer active are archived, not erased.{' '}
-          <Confirm>how long applications, documents, worker records and activity records are kept</Confirm>
+          We keep your information while we need it for your application, your employment or our legal duties. We have not set
+          a fixed period yet. Records of workers who are no longer active are archived, not erased. You can ask us to delete
+          your information at any time.
         </p>
       </Section>
       <Section title="Your rights">
@@ -190,7 +187,6 @@ function Terms() {
           <li>Keep your password private, and tell the office if you think someone else used your account.</li>
           <li>TMJ can deactivate an account. A deactivated account cannot open records.</li>
         </List>
-        <p><Confirm>minimum age and other rules on who may apply</Confirm></p>
       </Section>
       <Section title="Your application">
         <List>
@@ -215,8 +211,8 @@ function Terms() {
       <Section title="Your personal information">
         <p>The <a className={linkClass} href="/privacy">Privacy Policy</a> explains what we collect and who can see it.</p>
       </Section>
-      <Section title="Other terms">
-        <p><Confirm>responsibility and liability, governing law, and how changes to these terms are announced</Confirm></p>
+      <Section title="Changes to these terms">
+        <p>If we change these terms, we will post the new version on this page with a new effective date.</p>
       </Section>
       <Section title="Contact us"><Office /></Section>
     </>
@@ -232,18 +228,20 @@ function DataDeletion() {
       </p>
       <Section title="How to ask">
         <ol className="flex list-decimal flex-col gap-2 pl-6">
-          <li>Call or visit the office using the details below.</li>
+          <li>Call or visit the office using the details below, and ask for the HR Manager.</li>
           <li>Say that you want your TMJ Core data deleted.</li>
           <li>Give your full name and the email address on your account. If you used Facebook, say so.</li>
         </ol>
-        <p>Do not send your password or government ID numbers with your request.</p>
-        <p><Confirm>how TMJ checks who is asking, and how and when it replies</Confirm></p>
+        <p>
+          We will check that the request is really from you, by phone or at the office, before we delete anything. We will
+          never ask for your password.
+        </p>
         <Office />
       </Section>
       <Section title="If you used Facebook to log in">
         <p>
-          You can also remove TMJ Core from your Facebook account. In Facebook, open Settings, find Apps and Websites, choose
-          TMJ Core and select Remove. <Confirm>the app name shown on Facebook</Confirm>
+          You can also disconnect Facebook from TMJ Core. In your Facebook settings, find Apps and Websites, choose the app
+          you used to log in to TMJ Core and select Remove.
         </p>
         <p>
           This disconnects Facebook but does not delete what is already saved in TMJ Core, including your name, email address
@@ -252,16 +250,11 @@ function DataDeletion() {
       </Section>
       <Section title="What happens to your data">
         <List>
-          <li>An HR Manager can delete a login account. Its profile photo in TMJ Core is deleted with it.</li>
-          <li>
-            Submitted applications and uploaded documents need separate handling. Deleting the login alone does not delete
-            the uploaded files.
-          </li>
+          <li>We delete your account, application and uploaded documents, except records the law requires us to keep.</li>
+          <li>If we must keep a record, we will tell you which one and why.</li>
+          <li>We do this by hand, so it can take some time.</li>
           <li>The activity record of a deleted account keeps the person&apos;s name and role, to show what was done.</li>
         </List>
-        <p>
-          <Confirm>the steps for deleting submitted applications and documents, which records TMJ must keep and why, and for how long</Confirm>
-        </p>
       </Section>
       <p>See the <a className={linkClass} href="/privacy">Privacy Policy</a> for your rights and what we collect.</p>
     </>
@@ -286,12 +279,9 @@ export default function PolicyPage({ page }: { page: PolicyPageName }) {
       </header>
       <main id="policy" className="landing-container flex-1 py-12">
         <div className="mx-auto flex max-w-3xl flex-col gap-8 break-words">
-          <p role="note" className="rounded-lg border border-amber-500 bg-amber-50 p-4">
-            <strong>Draft for review.</strong> TMJ Manpower Services has not approved this page yet. Items marked [TO CONFIRM] are still missing.
-          </p>
           <div className="flex flex-col gap-2">
             <h1 className="text-3xl font-semibold sm:text-4xl">{titles[page]}</h1>
-            <p>Effective date: <Confirm>date of approval</Confirm></p>
+            <p>Effective date: {effectiveDate}</p>
           </div>
           <Body />
         </div>
