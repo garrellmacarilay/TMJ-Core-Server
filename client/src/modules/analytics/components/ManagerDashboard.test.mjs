@@ -11,7 +11,7 @@ const sidebar = readFileSync(new URL('../../../shared/components/AppSidebar.tsx'
 test('manager dashboard matches the approved Admin navigation boundary', () => {
   // The Manager's items come from the shared role navigation, rendered by the shared sidebar.
   const managerItems = navigation.match(/'HR Manager': \[([\s\S]*?)\],/)?.[1] ?? ''
-  for (const label of ['Dashboard', 'Deployment Records', 'User Accounts', 'Reports']) {
+  for (const label of ['Dashboard', 'Deployment Records', 'Factories', 'User Accounts', 'Reports']) {
     assert.match(managerItems, new RegExp(`label: '${label}'`))
   }
   assert.doesNotMatch(managerItems, /Application Review|Master Lists/)

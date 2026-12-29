@@ -19,10 +19,12 @@ const result = await build({
   packages: 'external',
   alias: { '@': fileURLToPath(new URL('../..', import.meta.url)) },
   plugins: [{ name: 'app-sidebar-fixtures', setup(b) {
-    b.onResolve({ filter: /useApplicationReview|useAvatar|ProfileMenu|NotificationBell/ }, (args) => ({ path: args.path, namespace: 'fixture' }))
+    b.onResolve({ filter: /useApplicationReview|useHrRecords|useAvatar|ProfileMenu|NotificationBell/ }, (args) => ({ path: args.path, namespace: 'fixture' }))
     b.onLoad({ filter: /.*/, namespace: 'fixture' }, (args) => ({
       contents: args.path.includes('useApplicationReview')
         ? 'export const usePendingApplicationCount = (enabled) => { globalThis.pendingEnabled = enabled; return globalThis.pending }'
+        : args.path.includes('useHrRecords')
+          ? 'export const usePendingFactoryDeletionCount = (enabled) => { globalThis.pendingDeletionsEnabled = enabled; return globalThis.pendingDeletions }'
         : args.path.includes('NotificationBell')
           ? "export default function NotificationBell(props) { return globalThis.h('button', { type: 'button', 'data-bell': props.variant, 'aria-label': 'View notifications' }) }"
         : args.path.includes('useAvatar')
@@ -38,6 +40,7 @@ const source = readFileSync(new URL('./AppSidebar.tsx', import.meta.url), 'utf8'
 
 function render(role, activePage, extra = {}) {
   globalThis.pending = { data: 4, isLoading: false, isError: false }
+  globalThis.pendingDeletions ??= { data: 2, isLoading: false, isError: false }
   return renderToStaticMarkup(React.createElement(AppSidebar, {
     role, activePage, user: { id: 'u1', email: 'someone@example.com', user_metadata: { full_name: 'Maria Santos' } },
     onLogout() {}, onNavigate() {}, ...extra,
@@ -49,7 +52,7 @@ const labelsIn = (html) => [...(html.match(/<nav[\s\S]*?<\/nav>/)?.[0] ?? '').ma
 test('each role sees exactly its own navigation, in order, under its own landmark', () => {
   const expected = {
     Owner: ['Dashboard', 'Reports'],
-    'HR Manager': ['Dashboard', 'Deployment Records', 'User Accounts', 'Reports'],
+    'HR Manager': ['Dashboard', 'Deployment Records', 'Factories', 'User Accounts', 'Reports'],
     'HR Staff': ['Dashboard', 'Records', 'Applicants'],
     Employee: ['Dashboard'],
   }
@@ -78,6 +81,20 @@ test('only HR Staff gets the pending-applications badge, and only HR Staff fetch
   assert.match(renderToStaticMarkup(React.createElement(AppSidebar, { role: 'HR Staff', activePage: 'Dashboard', user: { id: 'u', user_metadata: {} }, onLogout() {}, onNavigate() {} })), /Loading pending applications/)
   globalThis.pending = { data: undefined, isLoading: false, isError: true }
   assert.match(renderToStaticMarkup(React.createElement(AppSidebar, { role: 'HR Staff', activePage: 'Dashboard', user: { id: 'u', user_metadata: {} }, onLogout() {}, onNavigate() {} })), /Application count unavailable/)
+})
+
+test('only HR Manager gets the pending-deletions badge, and only HR Manager fetches it', () => {
+  assert.match(render('HR Manager', 'Factories'), /aria-label="2 pending factory deletions"[^>]*>2</)
+  assert.equal(globalThis.pendingDeletionsEnabled, true)
+  for (const role of ['HR Staff', 'Owner', 'Employee']) {
+    assert.doesNotMatch(render(role, 'Dashboard'), /factory deletion/i)
+    assert.equal(globalThis.pendingDeletionsEnabled, false, role)
+  }
+  globalThis.pendingDeletions = { data: undefined, isLoading: true, isError: false }
+  assert.match(render('HR Manager', 'Dashboard'), /Loading pending factory deletions/)
+  globalThis.pendingDeletions = { data: undefined, isLoading: false, isError: true }
+  assert.match(render('HR Manager', 'Dashboard'), /Factory deletion count unavailable/)
+  delete globalThis.pendingDeletions
 })
 
 test('the sidebar is pinned to the viewport: only the nav scrolls and the profile stays at the bottom', () => {

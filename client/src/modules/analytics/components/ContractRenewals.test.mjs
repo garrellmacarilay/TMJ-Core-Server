@@ -26,9 +26,9 @@ test('contract renewals preserves semantic table and live states', () => {
 })
 
 test("contract renewals keeps each role's own navigation and the local asset boundary", () => {
-  // Master prompt §7: Owner = Dashboard, Reports; Manager = 4 items; Staff = 3 items.
+  // Master prompt §7: Owner = Dashboard, Reports; Manager = 5 items (Factories added 2026-12-29); Staff = 3 items.
   assert.match(navigationSource, /Owner: \[\s*\{ label: 'Dashboard'[\s\S]*?\{ label: 'Reports'[^\]]*\],/)
-  assert.match(navigationSource, /'HR Manager': \[\s*\{ label: 'Dashboard'[\s\S]*?'Deployment Records'[\s\S]*?'User Accounts'[\s\S]*?'Reports'/)
+  assert.match(navigationSource, /'HR Manager': \[\s*\{ label: 'Dashboard'[\s\S]*?'Deployment Records'[\s\S]*?'Factories'[\s\S]*?'User Accounts'[\s\S]*?'Reports'/)
   assert.match(navigationSource, /'HR Staff': \[\s*\{ label: 'Dashboard'[\s\S]*?'Records'[\s\S]*?'Applicants'/)
   assert.doesNotMatch(navigationSource, /label: '(?:Application Review|Contract Renewals)'/)
   assert.match(source, /<AppSidebar role=\{role\} activePage="Dashboard"/)

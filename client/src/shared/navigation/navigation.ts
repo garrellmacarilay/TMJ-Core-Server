@@ -3,7 +3,7 @@ import type { User } from '@supabase/supabase-js'
 /** The four portal roles that render the shared sidebar. Applicants use their own application portal. */
 export type PortalRole = 'Owner' | 'HR Manager' | 'HR Staff' | 'Employee'
 
-export type NavIconName = 'dashboard' | 'records' | 'applicants' | 'accounts' | 'reports'
+export type NavIconName = 'dashboard' | 'records' | 'applicants' | 'accounts' | 'reports' | 'factories'
 
 export interface NavItem {
   label: string
@@ -25,6 +25,7 @@ export const ROLE_NAVIGATION: Record<PortalRole, readonly NavItem[]> = {
   'HR Manager': [
     { label: 'Dashboard', icon: 'dashboard' },
     { label: 'Deployment Records', icon: 'records' },
+    { label: 'Factories', icon: 'factories' },
     { label: 'User Accounts', icon: 'accounts' },
     { label: 'Reports', icon: 'reports' },
   ],

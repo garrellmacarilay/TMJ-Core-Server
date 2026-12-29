@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { cn } from '@/lib/utils'
 import { usePendingApplicationCount } from '@/modules/applicants/hooks/useApplicationReview'
+import { usePendingFactoryDeletionCount } from '@/modules/employees/hooks/useHrRecords'
 import { useAvatarUrl } from '@/modules/auth/hooks/useAvatar'
 import NotificationBell from '@/shared/components/NotificationBell'
 import ProfileMenu from '@/shared/components/ProfileMenu'
@@ -45,7 +46,7 @@ export interface AppSidebarProps {
  * when it has to.
  *
  * Mobile and tablet (< 1024 px): a slim top bar with a hamburger button opens the same navigation, profile
- * menu and pending-applications badge in a drawer. Choosing a page, pressing Escape, tapping outside or
+ * menu and pending-work badge in a drawer. Choosing a page, pressing Escape, tapping outside or
  * resizing up to desktop closes it. The page root must be a column on small screens (`max-lg:flex-col`).
  *
  * Items come from ROLE_NAVIGATION, so each role sees the same entries, icons, spacing and active state on
@@ -57,7 +58,14 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
   const hamburger = useRef<HTMLButtonElement>(null)
   const drawer = useRef<HTMLDivElement>(null)
   const name = displayName ?? sidebarDisplayName(user, role)
-  const { data: pendingCount, isLoading: pendingLoading, isError: pendingError } = usePendingApplicationCount(role === 'HR Staff')
+  const applications = usePendingApplicationCount(role === 'HR Staff')
+  const factoryDeletions = usePendingFactoryDeletionCount(role === 'HR Manager')
+  // The one navigation item per role that shows how much work is waiting.
+  const badge = role === 'HR Staff'
+    ? { page: 'Applicants', noun: 'pending applications', unavailable: 'Application count unavailable', query: applications }
+    : role === 'HR Manager'
+      ? { page: 'Factories', noun: 'pending factory deletions', unavailable: 'Factory deletion count unavailable', query: factoryDeletions }
+      : null
   // The user's own profile photo (default avatar when none); shared with the profile menu and My Account.
   const { data: avatarUrl } = useAvatarUrl(user.id)
 
@@ -111,7 +119,6 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
   const navItems = (isCollapsed: boolean, afterSelect?: () => void): ReactNode =>
     ROLE_NAVIGATION[role].map(({ label, icon }) => {
       const active = activePage === label
-      const showBadge = role === 'HR Staff' && label === 'Applicants' && !isCollapsed
       return (
         <button
           key={label}
@@ -130,12 +137,12 @@ export default function AppSidebar({ role, activePage, user, onLogout, onNavigat
         >
           <NavIcon name={icon} className={cn('h-5 w-5', active ? 'text-[#f54a00]' : 'text-[#525252]')} />
           {!isCollapsed && <span className="min-w-0 flex-1 whitespace-nowrap">{label}</span>}
-          {showBadge && (
+          {badge?.page === label && !isCollapsed && (
             <span
-              aria-label={pendingLoading ? 'Loading pending applications' : pendingError ? 'Application count unavailable' : `${pendingCount ?? 0} pending applications`}
+              aria-label={badge.query.isLoading ? `Loading ${badge.noun}` : badge.query.isError ? badge.unavailable : `${badge.query.data ?? 0} ${badge.noun}`}
               className="flex min-w-[20px] items-center justify-center rounded-[10px] bg-[#e7000b] px-[7px] py-0.5 text-[11px] font-medium text-white"
             >
-              {pendingLoading ? '…' : pendingError ? '!' : pendingCount ?? 0}
+              {badge.query.isLoading ? '…' : badge.query.isError ? '!' : badge.query.data ?? 0}
             </span>
           )}
         </button>
