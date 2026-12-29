@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { WorkerController } from '../controllers/worker.controller'
 import { HrController } from '../controllers/hr.controller'
 import { correctStaffRecord } from '../controllers/staff-record.controller'
+import { factoryDeletion } from '../controllers/factory-deletion.controller'
 import { IdCardController } from '../controllers/id-card.controller'
 import { CoeController } from '../controllers/coe.controller'
 import { DispatchSlipController } from '../controllers/dispatch-slip.controller'
@@ -41,7 +42,14 @@ workerRouter.get('/employees/contract-renewals', requirePermission('contracts:vi
 workerRouter.get('/employees/reference', requirePermission('workers:manage'), hrController.reference)
 // US-3.9: Master Lists (literal segments — must precede '/employees/:id').
 workerRouter.get('/employees/master/employees', requirePermission('catalog:manage'), hrController.employeeMasterList)
-workerRouter.get('/employees/master/companies', requirePermission('catalog:manage'), hrController.clientMasterList)
+// workers:manage = HR Staff and HR Manager: the Manager reads this list to decide deletion requests.
+workerRouter.get('/employees/master/companies', requirePermission('workers:manage'), hrController.clientMasterList)
+// TMJ-123: Staff request a factory deletion, the Manager approves, rejects or deletes directly.
+workerRouter.post('/employees/master/companies/:id/deletion/request', requirePermission('catalog:manage'), factoryDeletion('request'))
+workerRouter.post('/employees/master/companies/:id/deletion/cancel', requirePermission('catalog:manage'), factoryDeletion('cancel'))
+workerRouter.post('/employees/master/companies/:id/deletion/approve', requirePermission('catalog:approve'), factoryDeletion('approve'))
+workerRouter.post('/employees/master/companies/:id/deletion/reject', requirePermission('catalog:approve'), factoryDeletion('reject'))
+workerRouter.post('/employees/master/companies/:id/deletion/delete', requirePermission('catalog:approve'), factoryDeletion('delete'))
 // Excel import (HR Staff only, workers:import). Literal segments — must precede '/employees/:id'. The upload is
 // parsed only after the permission check.
 workerRouter.get('/employees/import/template', requirePermission('workers:import'), employeeImportController.template)

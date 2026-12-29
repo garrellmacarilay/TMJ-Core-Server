@@ -155,6 +155,11 @@ export const clientCompanySchema = z.object({
   contact_number: optionalText(50),
 })
 
+/** The controller requires a reason for the request and delete actions only. */
+export const factoryDeletionSchema = z.object({
+  reason: z.string().trim().max(500, 'The reason must be 500 characters or fewer.').optional(),
+})
+
 export const positionSchema = z.object({
   name: z.string().trim().min(1, 'Position name is required.').max(255),
   description: optionalText(1000),
