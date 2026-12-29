@@ -652,7 +652,7 @@ export class WorkerService {
     const logsQuery = (ownerSummary ? getSupabaseAdmin() : client)
       .from('logs')
       .select(
-        `id, profile_id, module, action, old_values, new_values, ip_address, created_at,
+        `id, profile_id, module, action, old_values, new_values, created_at,
          profile:profiles(first_name, middle_name, last_name)`
       )
       .in('action', ['Create', 'Update', 'Delete'])
@@ -705,16 +705,16 @@ export class WorkerService {
       typeof company.company_name === 'string' && company.company_name.trim() ? company.company_name : 'Client unavailable',
     ]))
 
+    const employeeNo = (log: any) => log.new_values?.employee_no ?? log.old_values?.employee_no
     const recent_history: AnalyticsAuditEntry[] = (logsRows || []).map((log: any) => ({
       id: log.id,
       profile_id: ownerSummary ? null : log.profile_id,
       module: log.module,
       action: log.action,
-      old_values: ownerSummary ? null : log.old_values ?? null,
-      new_values: ownerSummary
-        ? (typeof log.new_values?.employee_no === 'string' ? { employee_no: log.new_values.employee_no } : null)
-        : log.new_values ?? null,
-      ip_address: ownerSummary ? null : log.ip_address ?? null,
+      // RA 10173: the feed shows a record number only. Changed values and IP addresses never leave the server here.
+      old_values: null,
+      new_values: typeof employeeNo(log) === 'string' ? { employee_no: employeeNo(log) } : null,
+      ip_address: null,
       created_at: log.created_at,
       actor: log.profile
         ? {
