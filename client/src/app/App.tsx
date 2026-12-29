@@ -28,9 +28,10 @@ const ArchivedWorkers = lazy(() => import('@/modules/analytics/components/Archiv
 const ApplicationReview = lazy(() => import('@/modules/recruitment/components/ApplicationReview'))
 const ApplicantApplicationForm = lazy(() => import('@/modules/applicants/components/ApplicantApplicationForm'))
 const MasterList = lazy(() => import('@/modules/employees/components/MasterList'))
+const Factories = lazy(() => import('@/modules/employees/components/Factories'))
 const WorkerDashboardView = lazy(() => import('@/modules/employees/components/WorkerDashboardView'))
 
-type View = 'landing' | 'contract-renewals' | 'my-account' | 'manager-reports' | 'owner-reports' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'user-accounts' | 'password-change'
+type View = 'landing' | 'contract-renewals' | 'my-account' | 'manager-reports' | 'owner-reports' | 'deployment-records' | 'archived-workers' | 'application-review' | 'master-lists' | 'factories' | 'user-accounts' | 'password-change'
 
 /** Map role-owned sidebar labels to their app views; unknown labels fall back
  *  to the role dashboard. */
@@ -52,6 +53,8 @@ function pageToView(page: string, role?: string): View {
     case 'Master List of Positions':
     case 'Master Lists':
       return 'master-lists'
+    case 'Factories':
+      return 'factories'
     case 'User Accounts':
       return 'user-accounts'
     case 'Account':
@@ -342,6 +345,13 @@ function AppContent() {
     if (view === 'master-lists') {
       return role === 'HR Staff'
         ? <MasterList user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
+        : <AccessDeniedView user={session.user} onLogout={handleLogout} />
+    }
+
+    // Factory deletion: only the HR Manager approves, rejects or deletes (catalog:approve on the server).
+    if (view === 'factories') {
+      return role === 'HR Manager'
+        ? <Factories user={session.user} onLogout={handleLogout} onNavigate={(page) => setView(pageToView(page, role))} />
         : <AccessDeniedView user={session.user} onLogout={handleLogout} />
     }
 
