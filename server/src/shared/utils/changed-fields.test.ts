@@ -30,7 +30,9 @@ test('a list section is named when a row is edited, added or removed', () => {
 
 test('an application correction logs the record and field names only', () => {
   const service = readFileSync(join(__dirname, '../../modules/applicants/services/applicant.service.ts'), 'utf8')
-  const audit = service.split('async updateApplicationData(')[1].split('async decideApplication(')[0].split('writeAuditLog(')[1]
-  assert.match(audit, /changed_fields: changedFields\(before, \{/)
+  const update = service.split('async updateApplicationData(')[1].split('async decideApplication(')[0]
+  const audit = update.split('writeAuditLog(')[1]
+  assert.match(update, /const correctedFields = changedFields\(before, \{/)
+  assert.match(audit, /changed_fields: correctedFields,/)
   assert.doesNotMatch(audit, /oldValues|\.\.\./)
 })

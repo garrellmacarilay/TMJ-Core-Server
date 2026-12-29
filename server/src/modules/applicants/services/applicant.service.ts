@@ -294,6 +294,13 @@ export class ApplicantService {
     }
 
     // RA 10173: name the corrected fields, never the applicant's details. The values live only in the application.
+    const correctedFields = changedFields(before, {
+      profile,
+      personal_information: personalInformation,
+      legal_information: legalInformation,
+      educational_background: educationalBackground,
+      employment_history: employmentHistory,
+    })
     await writeAuditLog({
       profileId: actingProfileId,
       module: 'applications',
@@ -301,13 +308,7 @@ export class ApplicantService {
       newValues: {
         applicant_id: applicantId,
         application_no: before.application_no,
-        changed_fields: changedFields(before, {
-          profile,
-          personal_information: personalInformation,
-          legal_information: legalInformation,
-          educational_background: educationalBackground,
-          employment_history: employmentHistory,
-        }),
+        changed_fields: correctedFields,
       },
       ipAddress,
       accessToken,
