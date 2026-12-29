@@ -1,7 +1,8 @@
 # DRAFT (governed: authentication / signup profile creation): use the Facebook name at signup
 
 Status: **DRAFT, awaiting Gar's approval. Not applied.** SQL: `2026-12-29-facebook-signup-names.sql`.
-The SQL has not been run on any PostgreSQL yet (see How to test).
+The name-splitting expressions gave the expected result for all 13 cases below on PostgreSQL 17.12 (read-only
+`SELECT`, 2026-12-29). The function itself has not been run yet (see How to test).
 
 ## Problem
 
