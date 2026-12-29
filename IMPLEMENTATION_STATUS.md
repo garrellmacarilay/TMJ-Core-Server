@@ -171,7 +171,7 @@ Walkthrough complete for HR Manager, HR Staff, Worker, Owner. Applicant role not
 2. **Excel import** — template, duplicate rule, account-creation rule, and the parser dependency.
 3. **Dispatch Slip / Dispatch Form** — flow still marked unresolved (open decision).
 4. **`compliance_status`** — decided 2026-12-04 (computed on read in the database, no trigger). The database view `employee_compliance` is applied (2026-12-04); the server's worker list, overview and analytics now read it (2026-12-04). The list's compliance filter now runs before pagination (2026-12-04). Remaining: decide the label for workers with no requirement rows. Contract-expiry / document notifications need a scheduled check.
-5. **User Stories 3.7/3.8** — open issue (AGENTS.md §6). **Facebook login scope** — decided 2026-12-29: Applicants and Deployed Workers only (TMJ-011). Remaining: publish the Facebook app in Meta, approve the policy pages and the signup-name migration, and decide how to block Facebook login for the other three roles.
+5. **User Stories 3.7/3.8** — open issue (AGENTS.md §6). **Facebook login scope** — decided 2026-12-29: Applicants and Deployed Workers only (TMJ-011). Remaining: publish the Facebook app in Meta, approve the signup-name migration, make account deletion work for applicants with submitted documents, and decide how to block Facebook login for the other three roles.
 6. **Approve or reject the re-upload draft** (`4d21e60`, `476f47a`).
 7. **Production rollout** of the 12 migrations + reconciling TMJ_Core's migration history (separate approval).
 8. **Merge to `main`** — requires Gar's approval.
