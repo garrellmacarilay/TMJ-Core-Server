@@ -7,7 +7,6 @@ const read = (...parts: string[]) => readFileSync(join(__dirname, '..', ...parts
 const routes = read('routes', 'auth.routes.ts')
 const controller = read('controllers', 'avatar.controller.ts')
 const upload = read('middleware', 'avatar-upload.ts')
-const authService = read('services', 'auth.service.ts')
 const avatarLines = routes.split(/\r?\n/).filter((line) => line.includes("'/auth/me/avatar'"))
 
 test('there are exactly three photo routes, all behind authentication and the account:self permission', () => {
@@ -34,10 +33,4 @@ test('uploads are limited to one 2 MB file in the "photo" field and fail with th
   assert.match(upload, /\.single\('photo'\)/)
   assert.match(upload, /LIMIT_FILE_SIZE[\s\S]*?413/)
   assert.match(upload, /multer\.memoryStorage\(\)/)
-})
-
-test('deleting an account also deletes its stored photo', () => {
-  const deleteUser = authService.split('async deleteUser')[1]?.split('async needsPasswordChange')[0] ?? ''
-  assert.match(deleteUser, /avatarService\.purge\(userId\)/)
-  assert.ok(deleteUser.indexOf('avatarService.purge') < deleteUser.indexOf('auth.admin.deleteUser'), 'the file is removed before the account row is gone')
 })

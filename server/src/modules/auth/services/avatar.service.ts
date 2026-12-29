@@ -98,13 +98,7 @@ export function createAvatarService(deps: { admin: () => any; storage: AvatarSto
     })
   }
 
-  /** Delete the stored file only, when the whole account is being deleted (RA 10173: nothing left behind). */
-  async function purge(profileId: string): Promise<void> {
-    const path = await currentPath(profileId)
-    if (path) await deps.storage.remove(path)
-  }
-
-  return { getUrl, set, remove, purge }
+  return { getUrl, set, remove }
 }
 
 export const avatarService = createAvatarService()

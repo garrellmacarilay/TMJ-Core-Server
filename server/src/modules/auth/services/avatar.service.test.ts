@@ -113,15 +113,6 @@ test('getUrl returns null without a photo and a signed URL with one', async () =
   assert.match(url ?? '', /signed\.example\/avatars\//)
 })
 
-test('purge removes the stored file when an account is deleted, and is a no-op otherwise', async () => {
-  const { service, calls } = setup({ path: `avatars/${ID}/photo/p.png` })
-  await service.purge(ID)
-  assert.deepEqual(calls.removed, [`avatars/${ID}/photo/p.png`])
-  const none = setup()
-  await none.service.purge(ID)
-  assert.deepEqual(none.calls.removed, [])
-})
-
 test('every database lookup is scoped to the profile id it was given', async () => {
   const { service, calls } = setup({ path: `avatars/${ID}/photo/p.png` })
   await service.getUrl(ID)

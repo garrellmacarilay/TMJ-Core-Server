@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { createClient } from '@supabase/supabase-js'
+import { z } from 'zod'
 import { AuthService, createUserSchema, updateUserSchema } from '../services/auth.service'
 import { authenticate, AuthenticatedRequest } from '../../../shared/middleware/auth.middleware'
 import { HR_ROLES } from '../../../shared/middleware/role.middleware'
@@ -472,45 +473,14 @@ export class AuthController {
         return
       }
 
-      // Snapshot before the delete so the audit row records what was removed
-      // (after the delete the profile row is gone and cannot be re-read).
-      const { data: before, error: beforeError } = await this.caller(req)
-        .from('profiles')
-        .select('id, first_name, middle_name, last_name, role_id, status, roles(name)')
-        .eq('id', targetId)
-        .single()
-      if (beforeError || !before) {
+      if (!z.uuid().safeParse(targetId).success) {
         res.status(404).json({ error: 'User account not found' })
         return
       }
 
-      await this.authService.deleteUser(targetId)
-
-      // FATAL on failure: a failed audit insert aborts the response (500) so
-      // the hard delete is never reported as successful without its audit
-      // row. The delete is committed first — if the audit then fails the row
-      // is already gone and the caller sees an error (the known
-      // non-atomicity of sequential writes); the before-snapshot above keeps
-      // the removed account's identity in old_values regardless.
-      await writeAuditLog({
-        profileId: actorId,
-        module: 'user_management',
-        action: 'Delete',
-        oldValues: {
-          user_id: before.id,
-          email_removed: true,
-          first_name: before.first_name,
-          middle_name: before.middle_name,
-          last_name: before.last_name,
-          role_id: before.role_id,
-          role_name: (before as any).roles?.name ?? null,
-          status: before.status,
-        },
-        ipAddress: getRequestIp(req),
-        accessToken: req.accessToken,
-      })
-
-      res.json({ success: true })
+      // The database function writes the audit row in the same transaction as the deletion.
+      const filesPending = await this.authService.deleteUser({ actorId, userId: targetId, ipAddress: getRequestIp(req) })
+      res.json({ success: true, files_pending: filesPending })
     } catch (err) {
       next(err)
     }

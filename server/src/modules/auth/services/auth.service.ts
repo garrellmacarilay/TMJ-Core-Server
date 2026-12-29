@@ -1,6 +1,7 @@
 import { supabase } from '../../../config/supabase'
 import { z } from 'zod'
-import { avatarService } from './avatar.service'
+import { getSupabaseAdmin } from '../../../config/supabaseAdmin'
+import { purgeDeletedFiles } from '../../../shared/storage/deleted-files'
 
 /** US-4.6 AC1: account creation input. Password strength is enforced here
  *  (the PRD requires password-strength validation at signup) and email is
@@ -59,6 +60,18 @@ function serviceRoleClient() {
   }
   const { createClient } = require('@supabase/supabase-js')
   return createClient(url, key)
+}
+
+const KEPT_RECORDS = 'This account is linked to records that must be kept. Deactivate it instead.'
+
+/** Database refusals of delete_user_account(), as the HR Manager sees them. */
+const DELETE_ERRORS: Record<string, [number, string]> = {
+  TM004: [409, 'This person has a worker record, which must be kept. Archive the worker and deactivate the account instead.'],
+  // A row that restricts deletion, such as a contract extension this staff member recorded.
+  '23503': [409, KEPT_RECORDS],
+  '23001': [409, KEPT_RECORDS],
+  P0002: [404, 'User account not found'],
+  '42501': [403, 'You are not allowed to delete this account.'],
 }
 
 export class AuthService {
@@ -297,29 +310,27 @@ export class AuthService {
   }
 
   /**
-   * US-4.6 AC3: hard-delete a user account.
+   * US-4.6 AC3: hard-delete a user account. Returns how many stored files are still waiting to be removed.
    *
-   * Deletion is a HARD delete — it removes the auth user and cascades the
-   * profile row (FK `ON DELETE CASCADE`). This is deliberately separate from
-   * deactivation (soft, reversible) and is restricted to HR Manager/Admin
-   * callers by the route guard. Every delete is audit-logged by the
-   * controller with a full before-value snapshot.
+   * delete_user_account() checks the actor, refuses people with a worker record, deletes the account and
+   * application, redacts the audit copies and writes the audit row in one transaction. Files are removed only
+   * after that commits, so a refused deletion never costs anyone their photo or documents.
    */
-  async deleteUser(userId: string): Promise<void> {
-    const sb = serviceRoleClient()
-
-    // RA 10173: deleting the account must not leave the person's photo behind in storage. Best effort and
-    // logged: a storage hiccup must not stop an authorised account deletion.
-    await avatarService.purge(userId).catch((err) => console.error('[auth] could not delete the profile photo while deleting the account:', err?.message))
-
-    const { error } = await sb.auth.admin.deleteUser(userId)
+  async deleteUser(params: { actorId: string; userId: string; ipAddress?: string }): Promise<number> {
+    const { error } = await getSupabaseAdmin().rpc('delete_user_account', {
+      p_actor: params.actorId, p_target: params.userId, p_ip: params.ipAddress ?? null,
+    })
     if (error) {
-      // `deleteUser` on a non-existent user returns a "not found" style error;
-      // treat that as already gone so the UI does not surface a confusing
-      // failure for an account that was removed out-of-band.
-      if (/not found|does not exist|not found over query/i.test(error.message)) return
-      throw new Error(`Failed to delete user account: ${error.message}`)
+      const [status, message] = DELETE_ERRORS[error.code] ?? [500, 'Unable to delete this account. Please try again.']
+      if (status === 500) console.error('[auth] account deletion failed:', error.code, error.message)
+      throw Object.assign(new Error(message), { status })
     }
+
+    // The account is already gone, so a cleanup problem is reported, not thrown. Marked files are retried later.
+    return purgeDeletedFiles().catch((err) => {
+      console.error('[auth] file cleanup after an account deletion failed:', err?.message)
+      return 1
+    })
   }
 
   /**

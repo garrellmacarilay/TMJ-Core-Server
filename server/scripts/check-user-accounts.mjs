@@ -129,7 +129,7 @@ console.log('2. role-based permissions (users:manage guard, server roles, self-a
 // --- 3. AC3: audit trail of account modifications -----------------------------
 // Every account mutation writes a user_management audit row.
 const auditWriteCount = authController.split("module: 'user_management'").length - 1
-assert.ok(auditWriteCount >= 5, `expected >= 5 user_management audit writes (create/update/deactivate/reactivate/delete), found ${auditWriteCount}`)
+assert.ok(auditWriteCount >= 4, `expected >= 4 user_management audit writes (create/update/deactivate/reactivate), found ${auditWriteCount}`)
 // All of them are attributed to the acting manager and carry the Bearer token
 // (anon inserts are rejected 42501 — verified live in check 4d).
 const auditCalls = extractAuditCalls(authController)
@@ -141,11 +141,12 @@ for (const params of auditCalls) {
   assert.ok(/ipAddress:\s*getRequestIp\(req\)/.test(params), 'a user_management audit write does not record the request IP')
   auditedMutationWrites += 1
 }
-assert.ok(auditedMutationWrites >= 5, `expected >= 5 attributed user_management audit writes, found ${auditedMutationWrites}`)
+assert.ok(auditedMutationWrites >= 4, `expected >= 4 attributed user_management audit writes, found ${auditedMutationWrites}`)
 // Edits and deletes snapshot before-values (the US-3.11 before/after discipline).
 assert.ok(/oldValues/.test(authController), 'update/delete audit rows carry no oldValues')
 assert.ok(/Snapshot the target account before mutating/.test(authController), 'updateUser does not snapshot before-values for the audit row')
-assert.ok(/Snapshot before the delete/.test(authController), 'deleteUser does not snapshot before-values for the audit row')
+// Deletion is audited by delete_user_account() inside its own transaction.
+assert.ok(authService.includes("rpc('delete_user_account'"), 'deleteUser does not use the audited database function')
 // Audit writes for mutations are FATAL on failure — none of the user_management
 // writes may be `.catch()`-tolerated (contrast with the US-4.0 Login write,
 // which is deliberately best-effort for a read-path event). The Login write
