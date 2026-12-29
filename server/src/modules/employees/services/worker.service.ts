@@ -58,6 +58,12 @@ function httpError(status: number, message: string) {
   return Object.assign(new Error(message), { status })
 }
 
+export const FACTORY_DELETED_MESSAGE = 'This factory has been deleted. Choose another factory.'
+
+/** TM003 is raised by the deployment trigger when the factory is deleted. */
+const deploymentError = (error: { code?: string; message: string }) =>
+  error.code === 'TM003' ? httpError(409, FACTORY_DELETED_MESSAGE) : new Error(error.message)
+
 export class WorkerService {
   /**
    * Fetch complete dashboard data for a worker
@@ -1102,7 +1108,7 @@ export class WorkerService {
     const client = this.hrClient(accessToken)
 
     const [companiesRes, positionsRes, requirementsRes] = await Promise.all([
-      client.from('client_companies').select('id, company_name').order('company_name'),
+      client.from('client_companies').select('id, company_name').is('archived_at', null).order('company_name'),
       client.from('positions').select('id, name').order('name'),
       client
         .from('requirements')
@@ -1125,6 +1131,13 @@ export class WorkerService {
     }
   }
 
+  /** Refuse a deleted factory before any other row is written; the trigger still covers the race. */
+  private async assertFactoryNotDeleted(client: any, companyId: string) {
+    const { data, error } = await client.from('client_companies').select('archived_at').eq('id', companyId).maybeSingle()
+    if (error) throw new Error(error.message)
+    if (data?.archived_at) throw httpError(409, FACTORY_DELETED_MESSAGE)
+  }
+
   /** Create a new deployment record for an employee. */
   async createDeploymentRecord(params: {
     accessToken: string
@@ -1139,6 +1152,8 @@ export class WorkerService {
   }): Promise<string> {
     const { accessToken, profileId, employeeNo, employmentStatus, companyId, position, department, contractStart, contractEnd } = params
     const client = this.hrClient(accessToken)
+
+    await this.assertFactoryNotDeleted(client, companyId)
 
     // 1. Create the employee row.
     const { data: employeeData, error: empError } = await client
@@ -1177,7 +1192,7 @@ export class WorkerService {
       // creation attempt leaves a traceable, read-only audit record instead
       // of silently disappearing; the audit trail keeps the full picture.
       await client.from('profiles').update({ status: 'Inactive' }).eq('id', profileId)
-      throw new Error(depError.message)
+      throw deploymentError(depError)
     }
 
     // 3. Initialize employee_requirements for each active requirement.
@@ -1218,6 +1233,14 @@ export class WorkerService {
     const { data: oldEmployee } = await client.from('employees').select('*, profiles!profile_id(first_name, middle_name, last_name)').eq('id', employeeId).single()
     const { data: oldDeployment } = await client.from('deployment').select('*').eq('employee_id', employeeId).order('created_at', { ascending: false }).limit(1).single()
 
+    // Same rule as the database trigger: moving to a factory or reopening an ended
+    // deployment needs a live one; other edits to its history are allowed.
+    const targetCompany = companyId ?? oldDeployment?.company_id
+    const reopened = oldDeployment?.status === 'Ended' && status !== undefined && status !== 'Ended'
+    if (targetCompany && (targetCompany !== oldDeployment?.company_id || reopened)) {
+      await this.assertFactoryNotDeleted(client, targetCompany)
+    }
+
     // Update employee row if employment status changed.
     const employeeUpdates: Record<string, unknown> = {}
     if (employmentStatus !== undefined) employeeUpdates.employment_status = employmentStatus
@@ -1254,7 +1277,7 @@ export class WorkerService {
         .from('deployment')
         .update(deploymentUpdates)
         .eq('id', latest?.[0]?.id ?? '')
-      if (depError) throw new Error(depError.message)
+      if (depError) throw deploymentError(depError)
     }
   }
 
@@ -1627,7 +1650,7 @@ export class WorkerService {
     return { data: formatted, count }
   }
 
-  /** Client/Factory Master List (US-3.9): all client companies with worker
+  /** Client/Factory Master List (US-3.9): all client companies that are not deleted, with worker
    *  rollups derived from `deployment` (embed is scoped under RLS so counts
    *  only include workers the HR caller may read — all of them, for HR roles).
    *
@@ -1656,9 +1679,12 @@ export class WorkerService {
       .from('client_companies')
       .select(
         `id, company_name, manager_name, address, contact_person, contact_number, created_at,
+         deletion_requested_at, deletion_reason,
+         deletion_requester:profiles!deletion_requested_by(first_name, last_name),
          deployment(employee_id, status)`,
         { count: 'exact' }
       )
+      .is('archived_at', null)
 
     if (countSort) {
       // Full fetch for the JS sort; paging is applied to the mapped rows below.
@@ -1692,6 +1718,11 @@ export class WorkerService {
         created_at: row.created_at,
         active_workers: active,
         total_workers: new Set(deployments.map((d: any) => d.employee_id)).size,
+        deletion_requested_at: row.deletion_requested_at ?? null,
+        deletion_reason: row.deletion_reason ?? null,
+        deletion_requested_by_name: row.deletion_requester
+          ? `${row.deletion_requester.first_name} ${row.deletion_requester.last_name}`.trim()
+          : null,
       }
     })
 

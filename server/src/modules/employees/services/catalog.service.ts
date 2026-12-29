@@ -9,8 +9,8 @@ const httpError = (status: number, message: string) => Object.assign(new Error(m
 /**
  * Client factory and position catalogue (HR Staff, `catalog:manage`).
  * Runs under the caller's token so the TMJ-121 `*_insert_staff` /
- * `*_update_staff` policies apply. There is no delete: deployments keep
- * pointing at historical companies, and positions are deactivated instead.
+ * `*_update_staff` policies apply. There is no delete here: factories are archived
+ * through factory-deletion.controller, and positions are deactivated instead.
  */
 export class CatalogService {
   private client(accessToken: string) {
@@ -25,6 +25,8 @@ export class CatalogService {
     // ilike with escaped wildcards = case-insensitive equality.
     const pattern = name.replace(/[\\%_]/g, (c) => `\\${c}`)
     let query = this.client(accessToken).from(table).select('id').ilike(column, pattern).limit(1)
+    // A deleted factory frees its name; positions has no archived_at.
+    if (table === 'client_companies') query = query.is('archived_at', null)
     if (exceptId) query = query.neq('id', exceptId)
     const { data, error } = await query
     if (error) throw new Error(error.message)
@@ -55,7 +57,7 @@ export class CatalogService {
     const client = this.client(accessToken)
     const { data: before, error: readError } = await client.from(table).select('*').eq('id', id).maybeSingle()
     if (readError) throw new Error(readError.message)
-    if (!before) throw httpError(404, 'Record not found.')
+    if (!before || before.archived_at) throw httpError(404, 'Record not found.')
     const name = values[NAME_COLUMN[table]] as string | undefined
     if (name) await this.assertUniqueName(accessToken, table, name, id)
 

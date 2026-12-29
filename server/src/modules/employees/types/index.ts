@@ -396,6 +396,10 @@ export interface HrClientMasterRow {
   created_at: string
   active_workers: number
   total_workers: number
+  /** Set while a deletion request waits for the HR Manager. */
+  deletion_requested_at: string | null
+  deletion_reason: string | null
+  deletion_requested_by_name: string | null
 }
 
 export type HrClientSortColumn =
