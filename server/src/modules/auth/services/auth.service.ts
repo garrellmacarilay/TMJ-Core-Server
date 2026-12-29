@@ -71,7 +71,7 @@ const DELETE_ERRORS: Record<string, [number, string]> = {
   '23503': [409, KEPT_RECORDS],
   '23001': [409, KEPT_RECORDS],
   P0002: [404, 'User account not found'],
-  '42501': [403, 'You are not allowed to delete this account.'],
+  TM005: [403, 'You are not allowed to delete this account.'],
 }
 
 export class AuthService {
@@ -310,7 +310,7 @@ export class AuthService {
   }
 
   /**
-   * US-4.6 AC3: hard-delete a user account. Returns how many stored files are still waiting to be removed.
+   * US-4.6 AC3: hard-delete a user account. Returns how many stored files of deleted accounts still wait to be removed.
    *
    * delete_user_account() checks the actor, refuses people with a worker record, deletes the account and
    * application, redacts the audit copies and writes the audit row in one transaction. Files are removed only
@@ -319,6 +319,7 @@ export class AuthService {
   async deleteUser(params: { actorId: string; userId: string; ipAddress?: string }): Promise<number> {
     const { error } = await getSupabaseAdmin().rpc('delete_user_account', {
       p_actor: params.actorId, p_target: params.userId, p_ip: params.ipAddress ?? null,
+      p_bucket: process.env.B2_BUCKET ?? null,
     })
     if (error) {
       const [status, message] = DELETE_ERRORS[error.code] ?? [500, 'Unable to delete this account. Please try again.']

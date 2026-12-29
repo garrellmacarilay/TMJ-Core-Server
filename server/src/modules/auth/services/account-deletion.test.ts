@@ -5,6 +5,7 @@ import { test } from 'node:test'
 process.env.SUPABASE_URL = 'http://127.0.0.1:54321'
 process.env.SUPABASE_ANON_KEY = 'test-anon-key'
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-key'
+process.env.B2_BUCKET = 'main'
 
 const TARGET = '3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b'
 const PHOTO = { id: 'f1', bucket: 'elsewhere', storage_path: `avatars/${TARGET}/photo/p.png`, storage_provider: 'b2' }
@@ -32,7 +33,7 @@ test('the session actor deletes the account in the database first, then the file
   const { status, body, calls } = await run()
   assert.equal(status, 200)
   assert.deepEqual(body, { success: true, files_pending: 0 })
-  assert.deepEqual(calls, [['delete_user_account', { p_actor: 'actor-1', p_target: TARGET, p_ip: '10.0.0.1' }], 'file_assets'])
+  assert.deepEqual(calls, [['delete_user_account', { p_actor: 'actor-1', p_target: TARGET, p_ip: '10.0.0.1', p_bucket: 'main' }], 'file_assets'])
 })
 
 test('a refused deletion touches no file and explains why without leaking database text', async () => {
@@ -41,7 +42,8 @@ test('a refused deletion touches no file and explains why without leaking databa
     ['23503', 409, /must be kept\. Deactivate/],
     ['23001', 409, /must be kept\. Deactivate/],
     ['P0002', 404, /not found/],
-    ['42501', 403, /not allowed/],
+    ['TM005', 403, /not allowed/],
+    ['42501', 500, /try again/], // a broken database grant is our fault, not the manager's
     ['XX000', 500, /try again/],
   ]
   for (const [code, status, message] of expected) {
