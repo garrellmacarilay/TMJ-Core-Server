@@ -69,7 +69,7 @@ created. It is an allow-list, so a new log field is removed by default. Rows abo
 - **Database backups** keep deleted data until they expire. Check the Supabase plan's backup period before promising a time.
 - **B2** hides a deleted file at once and removes it after about one day (bucket rule in the PRD).
 - **The two older files in Supabase storage belong to workers**, not applicants, so they stay.
-- **Existing correction logs** of people who have not asked for deletion are not changed. Six application log rows exist, and
+- **Existing correction logs** of people who have not asked for deletion are not changed. One live row holds such details, and
   an HR Manager can still read them directly from the database API.
 - **The last Agency Owner** can still be deleted by an HR Manager, although the PRD forbids it. That was already so.
 
@@ -101,7 +101,7 @@ Activity Logs exception above.
 
 ## How it was tested (2026-12-29)
 
-- **Database:** all 28 repo migrations, this draft and the test file ran on a local, disposable PostgreSQL 17.5 (PGlite) with
+- **Database:** all 29 repo migrations, this draft and the test file ran on a local, disposable PostgreSQL 17.5 (PGlite) with
   small stand-ins for Supabase's `auth`, `vault` and `storage` schemas. An applicant with documents was deleted; a worker, a
   worker linked only through an application, another applicant and staff history stayed intact. Five deliberate breaks of the
   draft were each caught by the test.
