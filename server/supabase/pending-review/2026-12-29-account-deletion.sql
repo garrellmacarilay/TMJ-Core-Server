@@ -70,6 +70,13 @@ begin
     raise exception 'This person has a worker record' using errcode = 'TM004';
   end if;
 
+  -- Uploads are always stored in their owner's folder. HR Staff can edit applicant_documents, so a file from another
+  -- folder means someone else's document (or application) was attached to this person: stop rather than destroy it.
+  if exists (
+    select 1 from public.applicant_documents d join public.file_assets f on f.id = d.file_asset_id
+    where d.applicant_id = any (v_applicants) and coalesce(f.storage_path, '') not like 'applicants/' || p_target || '/%'
+  ) then raise exception 'The application holds a document from another account' using errcode = 'TM006'; end if;
+
   -- Files: everything sent with the application, plus applicant uploads that were never submitted.
   -- A file that a worker record also uses is left alone.
   update public.file_assets f

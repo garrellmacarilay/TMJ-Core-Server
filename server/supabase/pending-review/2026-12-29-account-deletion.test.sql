@@ -133,6 +133,12 @@ begin
   assert (select count(*) from auth.users where id in (wes, lia, staff, ana)) = 4, 'refused accounts stay';
   assert (select count(*) from public.logs) = v_logs_before, 'refusals write no log';
 
+  -- Another applicant's document attached to this application stops the deletion.
+  update public.applicant_documents set applicant_id = ana_app where applicant_id = ben_app and not is_current;
+  assert pg_temp.try_delete(manager, ana) = 'TM006', 'a document from another account must stop the deletion';
+  update public.applicant_documents d set applicant_id = ben_app from public.file_assets f
+    where f.id = d.file_asset_id and d.applicant_id = ana_app and f.storage_path like 'applicants/' || ben || '/%';
+
   -- An applicant with documents can be deleted.
   select md5(string_agg(l::text, '|' order by l.id)) into v_ben_before from public.logs l where l.old_values->>'applicant_id' = ben_app::text;
   v_code := pg_temp.try_delete(manager, ana);

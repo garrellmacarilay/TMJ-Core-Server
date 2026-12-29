@@ -48,7 +48,8 @@ on purpose in one guarded function, and adds the same rule where it was missing:
 
 1. Check that the actor is active, has `users:manage` and is not deleting their own account.
 2. Lock the profile and applications. A new upload, application or worker record for this person waits, then fails.
-3. Refuse if a worker record exists, linked by profile or by application (`TM004`).
+3. Refuse if a worker record exists, linked by profile or by application (`TM004`), or if the application holds a file from
+   another person's folder (`TM006`), so a document attached to the wrong person is never destroyed.
 4. Mark the files for deletion and blank their names: application documents in every version, uploads never submitted, and
    the photo. A file that a worker record uses is skipped.
 5. Delete the four restricted tables, redact the logs, then delete the login. Its trigger removes the profile, and the
@@ -71,6 +72,10 @@ former staff member wrote them.
 
 ## What this does not cover
 
+- **Rows moved to the wrong person.** HR Staff can already edit application rows directly through the database API. `TM006`
+  catches a moved document, or a moved application that has documents, but not a moved application without any.
+- **Former staff.** If someone's role was changed to Applicant before deletion, their name is not kept, so their old log
+  entries no longer show who wrote them.
 - **An HR decision made in the same moment.** Approving, rejecting or correcting an application writes its log row just after the
   change. If the deletion lands in between, that one row can keep a remark. HR should not review an application being deleted.
 - **Supabase's own Auth log** (`auth.audit_log_entries`) can hold email addresses. It had no rows on 2026-12-29; check again
@@ -114,8 +119,8 @@ Activity Logs exception above.
 
 - **Database:** all 29 repo migrations, this draft and the test file ran on a local, disposable PostgreSQL 17.5 (PGlite) with
   small stand-ins for Supabase's `auth`, `vault` and `storage` schemas. An applicant with documents was deleted; a worker, a
-  worker linked only through an application, another applicant and staff history stayed intact. Each protection was then removed
-  from the draft in turn, and the test caught every removal.
+  worker linked only through an application, another applicant and staff history stayed intact. Each protection except the row
+  locks was then removed from the draft in turn, and the test caught every removal.
 - **Server and client:** 120 server tests and 174 client tests passed, both type checks passed and the client built. Files were
   tested with a stand-in for B2. `check-analytics-dashboard` fails, as it did before this branch. `check-master-list` and
   `check-id-card-pdf` need a `.env` and were not run.
