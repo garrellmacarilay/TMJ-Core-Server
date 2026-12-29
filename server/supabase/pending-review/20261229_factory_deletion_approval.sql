@@ -125,14 +125,15 @@ begin
   execute replace(v_def, v_old, v_new);
 end $$;
 
--- ROLLBACK (deploy the previous server code first):
+-- ROLLBACK (export the rows with archived_at set first: the previous server code shows deleted factories again;
+-- then deploy that code):
 --   drop trigger deployment_block_deleted_factory on public.deployment;
 --   drop function public.block_deleted_factory_assignment();
 --   drop function public.manage_factory_deletion(uuid, uuid, text, text, text);
---   re-run the import_employees definition from 20261204083532_employee_excel_import.sql;
+--   re-run only the import_employees function from 20261204083532_employee_excel_import.sql;
 --   alter policy "client_companies_update_staff" on public.client_companies
 --     using (public.current_user_has_permission('catalog:manage'));
 --   grant insert, update on public.client_companies to authenticated;
 --   delete from public.role_permissions where permission_key = 'catalog:approve';
 --   delete from public.permissions where key = 'catalog:approve';
---   Dropping the five columns un-hides deleted factories; export them first if any exist.
+--   Dropping the five columns is optional and loses who deleted what and why.
