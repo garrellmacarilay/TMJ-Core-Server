@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useEmployeeMaster, useClientMaster, useHrReference, useCatalogPositions, useSaveCatalogEntry } from '@/modules/employees/hooks/useHrRecords'
 import CatalogEntryModal from './CatalogEntryModal'
+import FactoryDeletionModal, { FactoryDeletionButton } from './FactoryDeletionModal'
 import AppSidebar from '@/shared/components/AppSidebar'
-import type { EmployeeMasterRow, ClientMasterRow, EmployeeSortColumn, ClientSortColumn } from '@/modules/employees/api/hr.api'
+import type { EmployeeMasterRow, ClientMasterRow, EmployeeSortColumn, ClientSortColumn, FactoryDeletionAction } from '@/modules/employees/api/hr.api'
 import AlertBanner from '@/shared/components/AlertBanner'
 import { downloadCsv } from '@/shared/utils/exportCsv'
 
@@ -70,6 +71,7 @@ function StatusPill({ value }: { value: string | null }) {
     Trainee: 'bg-[#e6f5f3] text-[#088078]',
     Regular: 'bg-[#e8f0fb] text-[#0f66c7]',
     Ended: 'bg-[#f2f2f2] text-[#525252]',
+    'Pending deletion': 'bg-amber-50 text-amber-800',
   }
   return (
     <span className={`inline-flex h-7 items-center justify-center rounded-[14px] px-2.5 text-xs font-medium ${value && styles[value] ? styles[value] : 'bg-[#f2f2f2] text-[#525252]'}`}>
@@ -87,6 +89,7 @@ interface MasterListProps {
 export default function MasterList({ user, onLogout, onNavigate }: MasterListProps) {
   const [tab, setTab] = useState<MasterTab>('employees')
   const [catalogEntry, setCatalogEntry] = useState<{ kind: 'company' | 'position'; id?: string; values: Record<string, string | null> } | null>(null)
+  const [deletion, setDeletion] = useState<{ factory: ClientMasterRow; action: FactoryDeletionAction } | null>(null)
   const [catalogNotice, setCatalogNotice] = useState<{ variant: 'success' | 'error'; message: string } | null>(null)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -249,6 +252,13 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
             onClose={() => setCatalogEntry(null)}
             onSaved={(message) => { setCatalogEntry(null); setCatalogNotice({ variant: 'success', message }) }}
           />
+          {deletion && (
+            <FactoryDeletionModal
+              {...deletion}
+              onClose={() => setDeletion(null)}
+              onDone={(message) => { setDeletion(null); setCatalogNotice({ variant: 'success', message }) }}
+            />
+          )}
           {catalogNotice && (
             <div className="mt-4" aria-live="polite">
               <AlertBanner variant={catalogNotice.variant} message={catalogNotice.message} onDismiss={() => setCatalogNotice(null)} />
@@ -392,8 +402,8 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                   )}
                 </div>
               ) : (
-                <div className="min-w-[940px]">
-                  <div className="grid h-[45px] grid-cols-[240px_200px_260px_180px_150px_130px_130px_70px] items-center gap-x-2 bg-[#f9f9f9] px-5">
+                <div className="min-w-[1656px]">
+                  <div className="grid h-[45px] grid-cols-[240px_200px_260px_180px_150px_130px_130px_270px] items-center gap-x-2 bg-[#f9f9f9] px-5">
                     <SortHeader label="Company" column="company_name" activeColumn={clientSort} direction={clientDirection} onSort={handleClientSort} />
                     <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Manager</span>
                     <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Address</span>
@@ -404,7 +414,7 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                     <span className="sr-only">Actions</span>
                   </div>
                   {clientRows.map((row) => (
-                    <div key={row.id} className="grid h-[60px] grid-cols-[240px_200px_260px_180px_150px_130px_130px_70px] items-center gap-x-2 border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
+                    <div key={row.id} className="grid h-[60px] grid-cols-[240px_200px_260px_180px_150px_130px_130px_270px] items-center gap-x-2 border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
                       <strong className="truncate text-sm font-medium">{row.company_name}</strong>
                       <span className="truncate text-[13px] text-[#525252]">{row.manager_name || '—'}</span>
                       <span className="truncate text-[13px] text-[#525252]">{row.address || '—'}</span>
@@ -412,14 +422,24 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                       <span className="truncate text-[13px] text-[#525252]">{row.contact_number || '—'}</span>
                       <span className="text-[13px] font-medium">{row.active_workers}</span>
                       <span className="text-[13px] text-[#525252]">{row.total_workers}</span>
-                      <button
-                        type="button"
-                        onClick={() => setCatalogEntry({ kind: 'company', id: row.id, values: { company_name: row.company_name, manager_name: row.manager_name, address: row.address, contact_person: row.contact_person, contact_number: row.contact_number } })}
-                        aria-label={`Edit ${row.company_name}`}
-                        className="text-[13px] font-medium text-[#f54a00] hover:underline"
-                      >
-                        Edit
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setCatalogEntry({ kind: 'company', id: row.id, values: { company_name: row.company_name, manager_name: row.manager_name, address: row.address, contact_person: row.contact_person, contact_number: row.contact_number } })}
+                          aria-label={`Edit ${row.company_name}`}
+                          className="text-[13px] font-medium text-[#f54a00] hover:underline"
+                        >
+                          Edit
+                        </button>
+                        {row.deletion_requested_at ? (
+                          <>
+                            <StatusPill value="Pending deletion" />
+                            <FactoryDeletionButton factory={row} action="cancel" onSelect={setDeletion} className="text-[#525252] hover:underline" />
+                          </>
+                        ) : (
+                          <FactoryDeletionButton factory={row} action="request" onSelect={setDeletion} className="text-[#525252] enabled:hover:underline" />
+                        )}
+                      </div>
                     </div>
                   ))}
                   {clientRows.length === 0 && (

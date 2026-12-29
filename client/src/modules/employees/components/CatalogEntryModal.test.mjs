@@ -17,11 +17,15 @@ test('catalog modal validates required names and persists through the catalog AP
   assert.doesNotMatch(api, /catalog[^\n]*'DELETE'/)
 })
 
-test('master list exposes add/edit for factories and a positions tab with activation, never delete', () => {
+test('master list exposes add/edit for factories and a positions tab with activation, never a direct delete', () => {
   assert.match(masterList, /\['employees', 'companies', 'positions'\]/)
   assert.match(masterList, /\+ Add Client Factory/)
   assert.match(masterList, /\+ Add Position/)
   assert.match(masterList, /aria-label=\{`Edit \$\{row\.company_name\}`\}/)
   assert.match(masterList, /values: \{ active: !row\.active \}/)
   assert.doesNotMatch(masterList, />Delete</)
+  // HR Staff may only ask for a factory to be deleted, or withdraw that request; the HR Manager decides.
+  assert.match(masterList, /action="request"/)
+  assert.match(masterList, /action="cancel"/)
+  assert.doesNotMatch(masterList, /action="(?:approve|reject|delete)"/)
 })
