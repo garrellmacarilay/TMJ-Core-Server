@@ -20,6 +20,10 @@ export default function Modal({ open, onClose, title, description, children, cla
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const titleId = useId()
   const descriptionId = useId()
+  // Callers pass a new onClose on every render; reading it from a ref keeps the
+  // focus effect from re-running (and refocusing the first button) while typing.
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
 
   useEffect(() => {
     setMounted(true)
@@ -37,7 +41,7 @@ export default function Modal({ open, onClose, title, description, children, cla
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab' || !dialog) return
@@ -65,7 +69,7 @@ export default function Modal({ open, onClose, title, description, children, cla
       document.body.style.overflow = ''
       previousFocusRef.current?.focus()
     }
-  }, [open, onClose, mounted])
+  }, [open, mounted])
 
   if (!open || !mounted) return null
 

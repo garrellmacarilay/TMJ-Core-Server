@@ -13,3 +13,9 @@ test('Modal exposes dialog semantics and manages keyboard focus', () => {
   assert.match(source, /event\.key !== 'Tab'/)
   assert.match(source, /previousFocusRef\.current\?\.focus\(\)/)
 })
+
+test('Modal focus effect does not re-run when onClose changes (SCRUM-30)', () => {
+  assert.match(source, /onCloseRef\.current = onClose/)
+  assert.match(source, /\}, \[open, mounted\]\)/)
+  assert.doesNotMatch(source, /\[open, onClose, mounted\]/)
+})
