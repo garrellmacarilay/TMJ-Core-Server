@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import { app } from './app'
+import { purgeDeletedFiles } from './shared/storage/deleted-files'
 
 const PORT = Number(process.env.PORT) || 3000
 // 0.0.0.0 so the process is reachable from outside a container (Render, Docker Compose).
@@ -8,6 +9,10 @@ const HOST = '0.0.0.0'
 const server = app.listen(PORT, HOST, () => {
   console.log(`Server running on http://${HOST}:${PORT}`)
 })
+
+// Retry files of deleted accounts that storage could not remove at the time.
+// ponytail: retried on server start and on the next account deletion; add a schedule if files ever wait for days.
+void purgeDeletedFiles().catch((err) => console.error('[storage] deleted-file cleanup could not run:', err?.message))
 
 // Render's free tier sleeps after 15 idle minutes. Request our own public URL (Render sets
 // RENDER_EXTERNAL_URL) so it counts as inbound traffic; the GitHub cron in keep-alive.yml is
