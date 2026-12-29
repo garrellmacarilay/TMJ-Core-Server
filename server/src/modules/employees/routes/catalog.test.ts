@@ -25,4 +25,6 @@ test('catalog is HR Staff only, mounted ahead of /employees/:id, and never delet
   assert.match(service, /writeAuditLog\(\{[\s\S]*?action: 'Update'/)
   assert.equal(hasPermission('HR Staff', 'catalog:manage'), true)
   for (const role of ['HR Manager', 'Owner', 'Employee', 'Applicant'] as const) assert.equal(hasPermission(role, 'catalog:manage'), false)
+  assert.equal(hasPermission('HR Manager', 'catalog:approve'), true)
+  for (const role of ['HR Staff', 'Owner', 'Employee', 'Applicant'] as const) assert.equal(hasPermission(role, 'catalog:approve'), false)
 })

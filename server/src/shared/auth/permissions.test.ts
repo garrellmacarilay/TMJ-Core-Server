@@ -7,7 +7,8 @@ import { TMJ_PERMISSIONS, ROLE_PERMISSIONS, TMJ_ROLES } from './permissions'
 const { readFileSync } = require('node:fs') as typeof import('node:fs')
 const { join } = require('node:path') as typeof import('node:path')
 const dir = join(__dirname, '../../../supabase/migrations')
-const sql = ['20261203142225_tmj_020_permission_tables.sql', '20261203144137_tmj_021_025_permission_policies.sql', '20261204083532_employee_excel_import.sql', '20261218030832_applicant_notifications.sql']
+// The last file is still a draft: change its path to its migrations name when it is approved and moved there.
+const sql = ['20261203142225_tmj_020_permission_tables.sql', '20261203144137_tmj_021_025_permission_policies.sql', '20261204083532_employee_excel_import.sql', '20261218030832_applicant_notifications.sql', '../pending-review/20261229_factory_deletion_approval.sql']
   .map((f) => readFileSync(join(dir, f), 'utf8'))
   .join('\n')
 
@@ -31,6 +32,6 @@ test('migrations seed exactly the role/permission pairs in ROLE_PERMISSIONS', ()
     ...[...sql.matchAll(/select r\.id, '([a-z]+:[a-z]+)'\s+from public\.roles r\s+where r\.name = '([A-Za-z ]+)'/g)].map((m) => `${m[2]}|${m[1]}`),
   ].sort()
   const expected = TMJ_ROLES.flatMap((role) => ROLE_PERMISSIONS[role].map((p) => `${role}|${p}`)).sort()
-  assert.equal(expected.length, 36)
+  assert.equal(expected.length, 37)
   assert.deepEqual(seeded, expected)
 })
