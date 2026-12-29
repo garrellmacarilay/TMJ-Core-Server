@@ -138,7 +138,7 @@ export async function reactivateUserAccount(userId: string): Promise<{ success: 
 }
 
 /** Hard-delete a user account (US-4.6 AC2). Owner/HR Manager only server-side. */
-export async function deleteUserAccount(userId: string): Promise<{ success: boolean; error?: string }> {
+export async function deleteUserAccount(userId: string): Promise<{ success: boolean; error?: string; files_pending?: number }> {
   const headers = await authHeaders()
   const res = await fetch(`${API_BASE}/auth/users/${encodeURIComponent(userId)}`, {
     method: 'DELETE',
@@ -148,5 +148,5 @@ export async function deleteUserAccount(userId: string): Promise<{ success: bool
   if (!res.ok) {
     return { success: false, error: data?.error || data?.message || `Request failed (${res.status})` }
   }
-  return { success: true }
+  return { success: true, files_pending: data.files_pending }
 }

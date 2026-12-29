@@ -246,6 +246,8 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
         const result = await deleteMutation.mutateAsync(confirmTarget.id)
         if (!result.success) {
           setListError(result.error || 'Failed to delete the account')
+        } else if (result.files_pending) {
+          setListError('The account was deleted, but some stored files could not be removed yet. The system will try again.')
         }
       }
       setConfirmTarget(null)
@@ -587,11 +589,11 @@ export default function UserAccounts({ user, onLogout, onNavigate }: UserAccount
             <p className="mt-2 text-[13px] text-[#525252]">
               {confirmAction === 'deactivate'
                 ? `${fullName(confirmTarget)} will be signed out and blocked from logging in. The account and its history are preserved and can be reactivated later.`
-                : `${fullName(confirmTarget)} (${confirmTarget.email ?? 'no email'}) will be PERMANENTLY deleted, together with their linked records. This cannot be undone.`}
+                : `${fullName(confirmTarget)} (${confirmTarget.email ?? 'no email'}) will be PERMANENTLY deleted, together with their application and uploaded documents. This cannot be undone. People with a worker record cannot be deleted.`}
             </p>
             {confirmAction === 'delete' && (
               <p className="mt-2 rounded-lg bg-[#fef2f2] px-3 py-2 text-[12px] text-[#db2626]">
-                Prefer Deactivate for everyday access control — deletion is reserved for removing accounts in error.
+                Prefer Deactivate for everyday access control. Delete only accounts made in error, or when the person asked for it and you have checked their identity.
               </p>
             )}
             <div className="mt-6 flex justify-end gap-2">
