@@ -7,8 +7,7 @@ import { TMJ_PERMISSIONS, ROLE_PERMISSIONS, TMJ_ROLES } from './permissions'
 const { readFileSync } = require('node:fs') as typeof import('node:fs')
 const { join } = require('node:path') as typeof import('node:path')
 const dir = join(__dirname, '../../../supabase/migrations')
-// The last file is still a draft: change its path to its migrations name when it is approved and moved there.
-const sql = ['20261203142225_tmj_020_permission_tables.sql', '20261203144137_tmj_021_025_permission_policies.sql', '20261204083532_employee_excel_import.sql', '20261218030832_applicant_notifications.sql', '../pending-review/20261229_factory_deletion_approval.sql']
+const sql = ['20261203142225_tmj_020_permission_tables.sql', '20261203144137_tmj_021_025_permission_policies.sql', '20261204083532_employee_excel_import.sql', '20261218030832_applicant_notifications.sql', '20261229103351_factory_deletion_approval.sql']
   .map((f) => readFileSync(join(dir, f), 'utf8'))
   .join('\n')
 

@@ -1,5 +1,5 @@
--- DRAFT, NOT APPLIED (governed: schema + RBAC). Design approved by Gar 2026-12-29; applying it needs a separate OK.
 -- TMJ-123: HR Staff request factory deletion, HR Manager approves, rejects or deletes. Deleting archives the row.
+-- Design and live application approved by Gar 2026-12-29; applied the same day.
 -- Apply before deploying the server code that selects these columns. Rollback steps are at the end.
 
 alter table public.client_companies
