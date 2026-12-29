@@ -60,11 +60,11 @@ export function createAvatarService(deps: { admin: () => any; storage: AvatarSto
     const previous = await currentPath(profileId)
     const key = await deps.storage.upload(profileId, buffer, contentType)
 
-    const { error } = await deps.admin().from('profiles').update({ avatar_path: key }).eq('id', profileId)
-    if (error) {
-      // Do not leave an orphaned file behind when the database refused the new path.
+    const { data: saved, error } = await deps.admin().from('profiles').update({ avatar_path: key }).eq('id', profileId).select('id')
+    if (error || !saved?.length) {
+      // Do not leave an orphaned file behind when the database refused the new path or the account was just deleted.
       await deps.storage.remove(key).catch(() => undefined)
-      throw new Error(error.message)
+      throw error ? new Error(error.message) : httpError(404, 'This account no longer exists.')
     }
     if (previous) await deps.storage.remove(previous).catch((err) => console.error('[avatar] could not delete the previous photo:', err?.message))
 

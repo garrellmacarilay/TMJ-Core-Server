@@ -6,7 +6,7 @@ const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(
 const ID = '11111111-1111-4111-8111-111111111111'
 
 /** Fakes for the profiles table, B2 and the audit log; every call is recorded. */
-function setup(opts: { path?: string | null; updateError?: string } = {}) {
+function setup(opts: { path?: string | null; updateError?: string; accountGone?: boolean } = {}) {
   const state = { path: opts.path ?? null }
   const calls = { updates: [] as Array<Record<string, unknown>>, uploaded: [] as string[], removed: [] as string[], audits: [] as any[], filters: [] as string[] }
   const admin = () => ({
@@ -15,12 +15,12 @@ function setup(opts: { path?: string | null; updateError?: string } = {}) {
       return {
         select: () => ({ eq: (col: string, id: string) => { calls.filters.push(`${col}=${id}`); return { maybeSingle: async () => ({ data: { avatar_path: state.path }, error: null }) } } }),
         update: (values: Record<string, unknown>) => ({
-          eq: async (col: string, id: string) => {
+          eq: (col: string, id: string) => {
             calls.filters.push(`${col}=${id}`)
             calls.updates.push(values)
-            if (opts.updateError) return { error: { message: opts.updateError } }
-            state.path = values.avatar_path as string | null
-            return { error: null }
+            if (!opts.updateError && !opts.accountGone) state.path = values.avatar_path as string | null
+            const result = Promise.resolve(opts.updateError ? { data: null, error: { message: opts.updateError } } : { data: opts.accountGone ? [] : [{ id }], error: null })
+            return Object.assign(result, { select: () => result })
           },
         }),
       }
@@ -58,7 +58,7 @@ test('replacing a photo deletes the previous file, and a failed delete does not 
 
   // Backblaze fails when deleting the old file: the new photo is already active, so the change still succeeds.
   const svc = createAvatarService({
-    admin: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { avatar_path: `avatars/${ID}/photo/old.jpg` }, error: null }) }) }), update: () => ({ eq: async () => ({ error: null }) }) }) }),
+    admin: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { avatar_path: `avatars/${ID}/photo/old.jpg` }, error: null }) }) }), update: () => ({ eq: () => ({ select: async () => ({ data: [{ id: ID }], error: null }) }) }) }) }),
     storage: { upload: async () => `avatars/${ID}/photo/n.jpg`, signedUrl: async (k) => k, remove: async () => { throw new Error('b2 down') } },
     audit: (async () => undefined) as any,
   })
@@ -111,6 +111,13 @@ test('getUrl returns null without a photo and a signed URL with one', async () =
   assert.equal(await setup().service.getUrl(ID), null)
   const url = await setup({ path: `avatars/${ID}/photo/p.png` }).service.getUrl(ID)
   assert.match(url ?? '', /signed\.example\/avatars\//)
+})
+
+test('a photo uploaded while the account is being deleted is not left behind', async () => {
+  const { service, calls } = setup({ accountGone: true })
+  await assert.rejects(service.set(ID, JPEG), { status: 404 })
+  assert.deepEqual(calls.removed, calls.uploaded)
+  assert.equal(calls.audits.length, 0)
 })
 
 test('every database lookup is scoped to the profile id it was given', async () => {
