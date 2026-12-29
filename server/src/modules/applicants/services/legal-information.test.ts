@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fetchApplicantLegalInformation } from './legal-information'
-import { maskGovernmentIds, maskId } from '../../../shared/utils/mask-ids'
 
 function fakeClient(opts: { row?: any; rpc?: any; rpcError?: string }) {
   const calls = { selected: [] as string[], rpc: [] as Array<[string, unknown]> }
@@ -47,16 +46,6 @@ test('no row yields null data; an RPC error is surfaced', async () => {
   )
   assert.equal(denied.data, null)
   assert.equal(denied.error?.message, 'Not authorized to read applicant identifiers')
-})
-
-test('masking keeps only the last 4 characters and leaves other keys alone', () => {
-  assert.equal(maskId('123-456-789'), '****-789')
-  assert.equal(maskId(null), null)
-  assert.equal(maskId(''), null)
-  const masked = maskGovernmentIds({ id: 'x', sss_number: '1234567890', tin_number: '123-456-789', pagibig_number: null })
-  assert.deepEqual(masked, { id: 'x', sss_number: '****7890', tin_number: '****-789', pagibig_number: null })
-  assert.equal(maskGovernmentIds(null), null)
-  assert.doesNotMatch(JSON.stringify(masked), /1234567890|123-456-789/)
 })
 
 test('applicant ID writes never use upsert (it would drop corrections once the encrypt trigger is on)', () => {

@@ -11,7 +11,7 @@ import {
 } from '../types'
 import { callSubmitApplication } from '../../../shared/utils/rpc'
 import { writeAuditLog } from '../../../shared/utils/audit'
-import { maskGovernmentIds } from '../../../shared/utils/mask-ids'
+import { changedFields } from '../../../shared/utils/changed-fields'
 import { fetchApplicantLegalInformation } from './legal-information'
 import { createNotification } from '../../notifications/services/notification.service'
 import {
@@ -228,20 +228,10 @@ export class ApplicantService {
     const { accessToken, applicantId, actingProfileId, ipAddress, profile, personalInformation, legalInformation, educationalBackground, employmentHistory } = params
     const client = this.hrClient(accessToken)
 
-    // Snapshot the current record for the audit trail before mutating.
+    // Read the current record first: the audit trail compares against it.
     const before = await this.getApplicationForReview(applicantId, accessToken)
     if (!before) {
       throw new Error('Application not found.')
-    }
-    const oldValues = {
-      applicant_id: applicantId,
-      application_no: before.application_no,
-      profile: before.profile,
-      personal_information: before.personal_information,
-      // Audit rows never hold full government IDs (last 4 only).
-      legal_information: maskGovernmentIds(before.legal_information as Record<string, unknown> | null),
-      educational_background: before.educational_background,
-      employment_history: before.employment_history,
     }
 
     // 1. Correct the profile name fields (backed by profiles RLS: HR roles).
@@ -303,25 +293,21 @@ export class ApplicantService {
       })
     }
 
-    // The audit log records only the sections that were actually corrected so
-    // untouched sections don't read as "cleared to null" in before/after diffs.
-    const correctedSections = {
-      ...(profile ? { profile } : {}),
-      ...(personalInformation ? { personal_information: personalInformation } : {}),
-      ...(legalInformation ? { legal_information: maskGovernmentIds(legalInformation) } : {}),
-      ...(educationalBackground ? { educational_background: educationalBackground } : {}),
-      ...(employmentHistory ? { employment_history: employmentHistory } : {}),
-    }
-
+    // RA 10173: name the corrected fields, never the applicant's details. The values live only in the application.
     await writeAuditLog({
       profileId: actingProfileId,
       module: 'applications',
       action: 'Update',
-      oldValues,
       newValues: {
         applicant_id: applicantId,
         application_no: before.application_no,
-        ...correctedSections,
+        changed_fields: changedFields(before, {
+          profile,
+          personal_information: personalInformation,
+          legal_information: legalInformation,
+          educational_background: educationalBackground,
+          employment_history: employmentHistory,
+        }),
       },
       ipAddress,
       accessToken,
