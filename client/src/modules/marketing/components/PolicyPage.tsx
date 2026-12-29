@@ -61,7 +61,7 @@ function Privacy() {
             ask Facebook for your friends, posts or messages.
           </li>
           <li>
-            <strong>Application:</strong> birth date and place, gender, civil status, nationality, religion, blood type,
+            <strong>Application:</strong> birth date and place, gender, civil status, number of children, nationality, religion, blood type,
             height, weight, home address, contact number, languages, education, training and past jobs.
           </li>
           <li>
@@ -79,8 +79,8 @@ function Privacy() {
           </li>
           <li><strong>Profile photo:</strong> only if a worker or staff member adds one.</li>
           <li>
-            <strong>Activity records:</strong> changes made in the system, who made them, when, and the internet (IP)
-            address used.
+            <strong>Activity records:</strong> changes made in the system, who made them, when, the internet (IP) address
+            used, and when HR and Owner accounts log in.
           </li>
         </List>
         <p>Some of this, such as your religion, health documents and government ID numbers, is sensitive. Please upload only what is asked for.</p>
@@ -101,12 +101,13 @@ function Privacy() {
           <li><strong>Applicants</strong> see only their own application, documents and notifications.</li>
           <li><strong>Deployed Workers</strong> see only their own records.</li>
           <li>
-            <strong>HR Staff</strong> see applications, uploaded documents, worker records and government ID numbers, because
-            they review applications and keep the records.
+            <strong>HR Staff</strong> see applications, uploaded documents, worker records, government ID numbers and
+            activity records, because they review applications and keep the records.
           </li>
           <li>
             <strong>HR Managers</strong> see worker records, including workers&apos; government ID numbers, and activity
-            records, and they manage user accounts. They cannot open applications under review.
+            records, and they manage user accounts. They cannot open applications under review, but activity records can
+            include details from an application that HR Staff corrected.
           </li>
           <li>
             <strong>The Agency Owner</strong> has view-only dashboards, reports and contract renewals, which can include worker
@@ -120,7 +121,7 @@ function Privacy() {
       </Section>
       <Section title="Companies that help run the website">
         <List>
-          <li><strong>Supabase:</strong> login and database.</li>
+          <li><strong>Supabase:</strong> login, database and a few older files.</li>
           <li><strong>Backblaze B2:</strong> storage for uploaded documents and photos.</li>
           <li><strong>Render:</strong> runs the server.</li>
           <li><strong>Vercel:</strong> hosts the website.</li>
@@ -136,8 +137,11 @@ function Privacy() {
         <List>
           <li>Each role can open only what it is allowed to. The server and the database both check this.</li>
           <li>Government ID numbers are encrypted in the database. Activity records show only the last four characters.</li>
-          <li>Uploaded documents are in private storage and open only through links that expire within 15 minutes.</li>
-          <li>You are signed out after 15 minutes without activity.</li>
+          <li>Uploaded documents are in private storage and open only through links that expire within one hour.</li>
+          <li>
+            If the website is open and you do nothing for 15 minutes, you are signed out. If you choose Remember me, closing
+            the browser does not sign you out, so do not use it on a shared device.
+          </li>
           <li>Changes to records are logged.</li>
         </List>
         <p>No website can promise perfect security. Keep your password private and log out on shared devices.</p>
@@ -145,7 +149,7 @@ function Privacy() {
       <Section title="What is saved in your browser">
         <p>
           Your browser stores what keeps you logged in and a few display settings. We do not use advertising or visitor
-          tracking tools.
+          tracking tools. For HR Staff, it also stores when a document alert was first seen.
         </p>
       </Section>
       <Section title="How long we keep it">
@@ -253,7 +257,10 @@ function DataDeletion() {
           <li>We delete your account, application and uploaded documents, except records the law requires us to keep.</li>
           <li>If we must keep a record, we will tell you which one and why.</li>
           <li>We do this by hand, so it can take some time.</li>
-          <li>The activity record of a deleted account keeps the person&apos;s name and role, to show what was done.</li>
+          <li>
+            Activity records are kept to show what was done. They can include the person&apos;s name and role, and earlier
+            details from an application that HR corrected. Government ID numbers in them show only the last four characters.
+          </li>
         </List>
       </Section>
       <p>See the <a className={linkClass} href="/privacy">Privacy Policy</a> for your rights and what we collect.</p>
