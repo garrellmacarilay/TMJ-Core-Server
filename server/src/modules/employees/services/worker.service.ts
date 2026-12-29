@@ -1071,7 +1071,7 @@ export class WorkerService {
             .eq('applicant_id', row.applicant_id).order('start_date', { ascending: false })
         : none,
       editing
-        ? client.from('deployment').select('id, company_id, position, department, contract_start, contract_end, status')
+        ? client.from('deployment').select('id, company_id, company:client_companies(company_name), position, department, contract_start, contract_end, status')
             .eq('employee_id', employeeId).order('created_at', { ascending: false })
             .order('contract_start', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).limit(1)
         : none,

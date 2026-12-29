@@ -62,7 +62,7 @@ test('bad ids, missing reasons and long reasons are refused before the database 
 
 test('database error codes become clear responses and unknown errors leak nothing', async () => {
   const expected: Array<[string, number, RegExp]> = [
-    ['TM001', 409, /^This factory still has active workers\. Reassign them or end their deployments first\.$/],
+    ['TM001', 409, /^This factory still has active workers\. Reassign or archive them first\.$/],
     ['TM002', 409, /^This deletion request has changed\. Reload and try again\.$/],
     ['P0002', 404, /^This factory was not found or is already deleted\.$/],
     ['42501', 403, /./],

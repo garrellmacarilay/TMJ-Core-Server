@@ -20,7 +20,7 @@ export const factoryDeletion = (action: FactoryDeletionAction) => asyncHandler(a
     p_actor: req.hrProfileId, p_company: req.params.id, p_action: action, p_reason: reason ?? null, p_ip: getRequestIp(req) ?? null,
   })
   if (error) {
-    if (error.code === 'TM001') return sendError(res, 'This factory still has active workers. Reassign them or end their deployments first.', 409, 'FACTORY_HAS_WORKERS')
+    if (error.code === 'TM001') return sendError(res, 'This factory still has active workers. Reassign or archive them first.', 409, 'FACTORY_HAS_WORKERS')
     if (error.code === 'TM002') return sendError(res, 'This deletion request has changed. Reload and try again.', 409, 'REQUEST_CHANGED')
     if (error.code === 'P0002') return sendError(res, 'This factory was not found or is already deleted.', 404, 'NOT_FOUND')
     if (error.code === '42501') return sendError(res, 'You are not allowed to do this.', 403, 'FORBIDDEN')
