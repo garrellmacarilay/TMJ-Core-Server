@@ -13,7 +13,8 @@ const result = await build({
   plugins: [{ name: 'api-fixture', setup(b) {
     b.onResolve({ filter: /hr\.api$/ }, (a) => ({ path: a.path, namespace: 'fixture' }))
     b.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({
-      contents: 'module.exports = { manageFactoryDeletion: (...args) => globalThis.manageFactoryDeletion(...args) }',
+      contents: `module.exports = { manageFactoryDeletion: (...args) => globalThis.manageFactoryDeletion(...args),
+        createHrRecord: async () => ({}), updateHrRecord: async () => ({}), archiveHrRecord: async () => ({}) }`,
     }))
   } }],
 })
@@ -50,5 +51,15 @@ test('a deletion action refreshes the factory lists on success and on failure', 
     await mutateAsync({ id: 'c1', action: 'request', reason: 'Closed' }).catch(() => {})
     assert.deepEqual(sent, ['c1', 'request', 'Closed'])
     assert.deepEqual(refreshed.sort(), [hooks.HR_CLIENT_MASTER_QUERY_KEY[0], hooks.HR_REFERENCE_QUERY_KEY[0]].sort(), outcome)
+  }
+})
+
+test('moving, adding or archiving a worker refreshes the active-worker counts that block deletion', async () => {
+  for (const [hook, input] of [['useCreateHrRecord', {}], ['useUpdateHrRecord', { id: 'e1', payload: {} }], ['useArchiveHrRecord', { id: 'e1', reason: 'Left' }]]) {
+    const client = new QueryClient()
+    const refreshed = []
+    client.invalidateQueries = async ({ queryKey }) => { refreshed.push(queryKey[0]) }
+    await renderHook(client, () => hooks[hook]()).mutateAsync(input)
+    assert.ok(refreshed.includes(hooks.HR_CLIENT_MASTER_QUERY_KEY[0]), hook)
   }
 })

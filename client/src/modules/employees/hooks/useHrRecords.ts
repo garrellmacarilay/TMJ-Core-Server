@@ -261,6 +261,7 @@ export function useCreateHrRecord() {
       // US-4.5: headcount/factories/trend are derived from the roster —
       // a new worker changes them.
       queryClient.invalidateQueries({ queryKey: HR_ANALYTICS_QUERY_KEY })
+      queryClient.invalidateQueries({ queryKey: HR_CLIENT_MASTER_QUERY_KEY })
     },
   })
 }
@@ -276,6 +277,7 @@ export function useUpdateHrRecord() {
       queryClient.invalidateQueries({ queryKey: [...HR_RECORD_QUERY_KEY, vars.id] })
       // US-4.5: contract dates / status feed renewals + churn trend.
       queryClient.invalidateQueries({ queryKey: HR_ANALYTICS_QUERY_KEY })
+      queryClient.invalidateQueries({ queryKey: HR_CLIENT_MASTER_QUERY_KEY })
     },
   })
 }
@@ -287,6 +289,8 @@ export function invalidateWorkerViews(queryClient: ReturnType<typeof useQueryCli
   // US-4.5: these change headcount, churn, and the renewal list.
   queryClient.invalidateQueries({ queryKey: HR_ANALYTICS_QUERY_KEY })
   queryClient.invalidateQueries({ queryKey: CONTRACT_EXTENSIONS_QUERY_KEY })
+  // Active-worker counts decide whether a factory can be deleted.
+  queryClient.invalidateQueries({ queryKey: HR_CLIENT_MASTER_QUERY_KEY })
 }
 
 /** Mutation to archive a worker with a required reason. */
