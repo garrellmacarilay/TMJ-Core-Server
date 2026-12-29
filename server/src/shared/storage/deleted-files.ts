@@ -29,8 +29,8 @@ export async function purgeDeletedFiles(deps: DeletedFilesDeps = {
   let pending = 0
   for (const file of data ?? []) {
     try {
-      // Another bucket would answer "deleted" for a key it never had, and the real file would be forgotten.
-      if (file.storage_provider !== 'b2' || !file.storage_path || (file.bucket && file.bucket !== deps.bucket())) {
+      // Another bucket, or an unknown one, would answer "deleted" for a key it never had, and the real file would be forgotten.
+      if (file.storage_provider !== 'b2' || !file.storage_path || file.bucket !== deps.bucket()) {
         throw new Error('the file is not in the configured storage')
       }
       await deps.remove(file.storage_path)

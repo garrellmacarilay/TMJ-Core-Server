@@ -26,10 +26,10 @@ function setup(rows: Row[], failing: string[] = []) {
 const row = (id: string, extra: Partial<Row> = {}): Row => ({ id, bucket: 'main', storage_path: `applicants/${id}`, storage_provider: 'b2', ...extra })
 
 test('only marked files are read, and each row goes after its stored file', async () => {
-  const { deps, stored, removed, filters } = setup([row('a'), row('photo', { bucket: null })])
+  const { deps, stored, removed, filters } = setup([row('a'), row('b')])
   assert.equal(await purgeDeletedFiles(deps), 0)
   assert.deepEqual(filters, [['delete_requested_at', 'is', null]])
-  assert.deepEqual(removed, ['applicants/a', 'applicants/photo'])
+  assert.deepEqual(removed, ['applicants/a', 'applicants/b'])
   assert.equal(stored.size, 0)
 })
 
@@ -40,9 +40,9 @@ test('a storage failure keeps that row for a retry and does not stop the others'
   assert.deepEqual([...stored.keys()], ['a'])
 })
 
-test('a file in another bucket or provider is never reported as deleted', async () => {
-  const { deps, stored, removed } = setup([row('a', { bucket: 'other' }), row('b', { storage_provider: 'supabase' }), row('c', { storage_path: null })])
-  assert.equal(await purgeDeletedFiles(deps), 3)
+test('a file in another or unknown bucket or provider is never reported as deleted', async () => {
+  const { deps, stored, removed } = setup([row('a', { bucket: 'other' }), row('b', { storage_provider: 'supabase' }), row('c', { storage_path: null }), row('d', { bucket: null })])
+  assert.equal(await purgeDeletedFiles(deps), 4)
   assert.deepEqual(removed, [])
-  assert.equal(stored.size, 3)
+  assert.equal(stored.size, 4)
 })
