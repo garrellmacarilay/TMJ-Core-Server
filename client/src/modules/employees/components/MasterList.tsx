@@ -87,7 +87,7 @@ interface MasterListProps {
 }
 
 export default function MasterList({ user, onLogout, onNavigate }: MasterListProps) {
-  const [tab, setTab] = useState<MasterTab>('employees')
+  const [tab, setTab] = useState<MasterTab>('companies') // opened from "View Client Factory"
   const [catalogEntry, setCatalogEntry] = useState<{ kind: 'company' | 'position'; id?: string; values: Record<string, string | null> } | null>(null)
   const [deletion, setDeletion] = useState<{ factory: ClientMasterRow; action: FactoryDeletionAction } | null>(null)
   const [catalogNotice, setCatalogNotice] = useState<{ variant: 'success' | 'error'; message: string } | null>(null)
@@ -411,7 +411,7 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                     <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Contact No.</span>
                     <SortHeader label="Active Workers" column="active_workers" activeColumn={clientSort} direction={clientDirection} onSort={handleClientSort} />
                     <SortHeader label="Total Workers" column="total_workers" activeColumn={clientSort} direction={clientDirection} onSort={handleClientSort} />
-                    <span className="sr-only">Actions</span>
+                    <span className="flex h-full items-center justify-end bg-[#f9f9f9] text-[11px] font-medium uppercase tracking-wide text-[#525252] sm:sticky sm:right-0 sm:-mr-5 sm:pr-5">Actions</span>
                   </div>
                   {clientRows.map((row) => (
                     <div key={row.id} className="grid h-[60px] grid-cols-[240px_200px_260px_180px_150px_130px_130px_270px] items-center gap-x-2 border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
@@ -422,7 +422,8 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                       <span className="truncate text-[13px] text-[#525252]">{row.contact_number || '—'}</span>
                       <span className="text-[13px] font-medium">{row.active_workers}</span>
                       <span className="text-[13px] text-[#525252]">{row.total_workers}</span>
-                      <div className="flex items-center gap-3">
+                      {/* The table is wider than the page, so the actions stay in view at its right edge. */}
+                      <div className="flex h-full items-center justify-end gap-3 bg-white sm:sticky sm:right-0 sm:-mr-5 sm:pl-4 sm:pr-5 sm:shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.15)]">
                         <button
                           type="button"
                           onClick={() => setCatalogEntry({ kind: 'company', id: row.id, values: { company_name: row.company_name, manager_name: row.manager_name, address: row.address, contact_person: row.contact_person, contact_number: row.contact_number } })}
@@ -437,7 +438,7 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                             <FactoryDeletionButton factory={row} action="cancel" onSelect={setDeletion} className="text-[#525252] hover:underline" />
                           </>
                         ) : (
-                          <FactoryDeletionButton factory={row} action="request" onSelect={setDeletion} className="text-[#525252] enabled:hover:underline" />
+                          <FactoryDeletionButton factory={row} action="request" onSelect={setDeletion} className="text-[#b91c1c] enabled:hover:underline" />
                         )}
                       </div>
                     </div>
