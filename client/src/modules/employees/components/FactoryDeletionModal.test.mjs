@@ -56,6 +56,16 @@ test('every action names the factory and says what will happen, without promisin
   assert.match(render('request').html, /HR Manager/)
 })
 
+test('HR Staff press Delete, and the popup asks them to confirm that this only sends a request', () => {
+  const button = renderToStaticMarkup(React.createElement(FactoryDeletionButton, { factory, action: 'request', onSelect() {} }))
+  assert.match(button, /aria-label="Delete Everest Plastic"[^>]*>Delete<\/button>/)
+  const { html, calls } = render('request')
+  assert.match(html, /Delete this factory\?/)
+  assert.match(html, /Nothing changes until they approve/)
+  assert.match(html, /<button type="submit"[^>]*>Request deletion<\/button>/)
+  assert.equal(calls.mutate.length, 0, 'opening the popup sends nothing')
+})
+
 test('request and delete need a reason of at most 500 characters; the other actions have no field', () => {
   for (const action of ['request', 'delete']) {
     const { html, calls, submit } = render(action)

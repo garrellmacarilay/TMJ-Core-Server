@@ -18,11 +18,11 @@ const ACTIONS: Record<FactoryDeletionAction, {
   needsNoActiveWorkers?: boolean
 }> = {
   request: {
-    button: 'Request deletion',
-    buttonName: (name) => `Request deletion of ${name}`,
-    title: 'Request factory deletion',
-    effect: (name) => `The HR Manager will be asked to delete ${name}. Nothing changes until they approve. After that, it is hidden from lists, dropdowns and Excel import, and past worker records keep its name.`,
-    submit: 'Send request',
+    button: 'Delete',
+    buttonName: (name) => `Delete ${name}`,
+    title: 'Delete this factory?',
+    effect: (name) => `This sends a request to delete ${name} to the HR Manager. Nothing changes until they approve. After that, it is hidden from lists, dropdowns and Excel import. Past worker records keep its name.`,
+    submit: 'Request deletion',
     done: (name) => `Deletion of ${name} was requested. The HR Manager will review it.`,
     needsReason: true,
     needsNoActiveWorkers: true,
@@ -165,7 +165,7 @@ export default function FactoryDeletionModal({ factory, action, onClose, onDone 
           <button
             type="submit"
             disabled={manage.isPending}
-            className={cn('h-11 flex-1 rounded-[10px] text-sm font-medium text-white disabled:opacity-60', action === 'approve' || action === 'delete' ? 'bg-[#e7000b] hover:bg-[#c60009]' : 'bg-[#f54a00] hover:bg-[#d43f00]')}
+            className={cn('h-11 flex-1 rounded-[10px] text-sm font-medium text-white disabled:opacity-60', action === 'request' || action === 'approve' || action === 'delete' ? 'bg-[#e7000b] hover:bg-[#c60009]' : 'bg-[#f54a00] hover:bg-[#d43f00]')}
           >
             {manage.isPending ? 'Saving…' : submitLabel}
           </button>
