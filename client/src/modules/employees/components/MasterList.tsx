@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { cn } from '@/lib/utils'
 import type { User } from '@supabase/supabase-js'
 import { useEmployeeMaster, useClientMaster, useHrReference, useCatalogPositions, useSaveCatalogEntry } from '@/modules/employees/hooks/useHrRecords'
 import CatalogEntryModal from './CatalogEntryModal'
@@ -74,7 +75,7 @@ function StatusPill({ value }: { value: string | null }) {
     'Pending deletion': 'bg-amber-50 text-amber-800',
   }
   return (
-    <span className={`inline-flex h-7 items-center justify-center rounded-[14px] px-2.5 text-xs font-medium ${value && styles[value] ? styles[value] : 'bg-[#f2f2f2] text-[#525252]'}`}>
+    <span className={`whitespace-nowrap inline-flex h-7 items-center justify-center rounded-[14px] px-2.5 text-xs font-medium ${value && styles[value] ? styles[value] : 'bg-[#f2f2f2] text-[#525252]'}`}>
       {value || '—'}
     </span>
   )
@@ -321,7 +322,7 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
 
           {/* Table */}
           <section className="overflow-hidden rounded-xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
-            <div className="overflow-x-auto">
+            <div className={cn('overflow-x-auto', tab === 'companies' && 'sm:scroll-pr-[310px]')}>
               {listLoading ? (
                 <div className="flex h-64 items-center justify-center">
                   <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#f54a00] border-t-transparent" />
@@ -402,8 +403,8 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                   )}
                 </div>
               ) : (
-                <div className="min-w-[1656px]">
-                  <div className="grid h-[45px] grid-cols-[240px_200px_260px_180px_150px_130px_130px_270px] items-center gap-x-2 bg-[#f9f9f9] px-5">
+                <div className="min-w-[1676px]">
+                  <div className="grid h-[45px] grid-cols-[240px_200px_260px_180px_150px_130px_130px_290px] items-center gap-x-2 bg-[#f9f9f9] px-5">
                     <SortHeader label="Company" column="company_name" activeColumn={clientSort} direction={clientDirection} onSort={handleClientSort} />
                     <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Manager</span>
                     <span className="text-[11px] font-medium uppercase tracking-wide text-[#525252]">Address</span>
@@ -414,7 +415,7 @@ export default function MasterList({ user, onLogout, onNavigate }: MasterListPro
                     <span className="flex h-full items-center justify-end bg-[#f9f9f9] text-[11px] font-medium uppercase tracking-wide text-[#525252] sm:sticky sm:right-0 sm:-mr-5 sm:pr-5">Actions</span>
                   </div>
                   {clientRows.map((row) => (
-                    <div key={row.id} className="grid h-[60px] grid-cols-[240px_200px_260px_180px_150px_130px_130px_270px] items-center gap-x-2 border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
+                    <div key={row.id} className="grid h-[60px] grid-cols-[240px_200px_260px_180px_150px_130px_130px_290px] items-center gap-x-2 border-b border-[#e2e8f0] px-5 hover:bg-[#fbfbfb]">
                       <strong className="truncate text-sm font-medium">{row.company_name}</strong>
                       <span className="truncate text-[13px] text-[#525252]">{row.manager_name || '—'}</span>
                       <span className="truncate text-[13px] text-[#525252]">{row.address || '—'}</span>
