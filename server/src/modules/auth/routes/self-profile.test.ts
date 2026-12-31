@@ -33,6 +33,19 @@ test('name fields refuse digits, symbols and markup but keep real Filipino names
   }
 })
 
+test('an applicant with a refused name is told why the application was not sent (SCRUM-28)', async () => {
+  process.env.SUPABASE_URL ??= 'http://127.0.0.1:54321'
+  process.env.SUPABASE_ANON_KEY ??= 'test-anon-key'
+  const { ApplicantController } = await import('../../applicants/controllers/applicant.controller.js')
+  let status = 0
+  let body: any
+  const res = { status(s: number) { status = s; return this }, json(b: unknown) { body = b } }
+  const req = { userId: 'u1', accessToken: 't', body: { profile: { first_name: 'Juan 3', last_name: 'Cruz' } } }
+  await new ApplicantController().submitApplication(req as any, res as any, (err: unknown) => { throw err })
+  assert.equal(status, 400)
+  assert.match(body.error, /Names may contain only letters.*ask TMJ to correct the name/)
+})
+
 test('account-management reads never use the anon client (TMJ-121 revoked anon on roles/profiles)', () => {
   const controller = readFileSync(join(__dirname, '../controllers/auth.controller.ts'), 'utf8')
   assert.doesNotMatch(controller, /from '\.\.\/\.\.\/\.\.\/config\/supabase'/)

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { ApplicantService, ApplicantUploadFile } from '../services/applicant.service'
+import { PERSON_NAME_MESSAGE } from '../../../shared/utils/validation'
 import {
   submitApplicationSchema,
   updateApplicationSchema,
@@ -69,7 +70,8 @@ export class ApplicantController {
       const parsed = submitApplicationSchema.safeParse(req.body)
       if (!parsed.success) {
         const errors = parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ')
-        sendError(res, 'Validation failed.', 400, errors)
+        const badName = parsed.error.issues.some((e) => e.message === PERSON_NAME_MESSAGE)
+        sendError(res, badName ? `${PERSON_NAME_MESSAGE} Please ask TMJ to correct the name on your account, then submit again.` : 'Validation failed.', 400, errors)
         return
       }
 
@@ -157,7 +159,8 @@ export class ApplicantController {
       const parsed = updateApplicationSchema.safeParse(req.body)
       if (!parsed.success) {
         const errors = parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ')
-        sendError(res, 'Validation failed.', 400, errors)
+        const badName = parsed.error.issues.some((e) => e.message === PERSON_NAME_MESSAGE)
+        sendError(res, badName ? PERSON_NAME_MESSAGE : 'Validation failed.', 400, errors)
         return
       }
       if (Object.keys(parsed.data).length === 0) {
