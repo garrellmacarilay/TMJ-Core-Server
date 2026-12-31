@@ -2,6 +2,11 @@ import { useState, FormEvent } from 'react'
 import { supabase } from '@/shared/config/supabase'
 import './LoginForm.css'
 
+// Same rule as PERSON_NAME in server/src/shared/utils/validation.ts (SCRUM-28). Applicants cannot
+// edit their name later, so a name the server would refuse must be caught here.
+const NAME_PATTERN = "\\s*[\\p{L}\\p{M}][\\p{L}\\p{M} \\u00a0.'’\\-]*"
+const NAME_HINT = 'Names may contain only letters, spaces, periods, apostrophes and hyphens.'
+
 interface SignupFormProps {
   onNavigateToLogin: () => void
   onBackToLanding: () => void
@@ -78,11 +83,11 @@ export default function SignupForm({ onNavigateToLogin, onBackToLanding }: Signu
             <div className="login-name-row">
               <div className="login-field">
                 <label htmlFor="first-name">First name</label>
-                <input id="first-name" name="first-name" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+                <input id="first-name" name="first-name" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} pattern={NAME_PATTERN} title={NAME_HINT} required />
               </div>
               <div className="login-field">
                 <label htmlFor="last-name">Last name</label>
-                <input id="last-name" name="last-name" autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
+                <input id="last-name" name="last-name" autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} pattern={NAME_PATTERN} title={NAME_HINT} required />
               </div>
             </div>
             <div className="login-field">
