@@ -174,6 +174,16 @@ test('a factory deleted while the worker is being created is still a 409', async
   await assert.rejects((await workerService(client)).createDeploymentRecord(newWorker), DELETED)
 })
 
+test('a failed Add Record never changes the HR user\'s own account (SCRUM-27)', async () => {
+  const client = fakeClient((q) => {
+    if (q.table === 'client_companies') return archived(false)
+    if (q.table === 'deployment') return { error: { code: '23514', message: 'x' } }
+    return { data: { id: 'x' } }
+  })
+  await assert.rejects((await workerService(client)).createDeploymentRecord(newWorker))
+  assert.deepEqual(client.writes(), ['insert employees', 'insert deployment'])
+})
+
 /** A worker whose current deployment is at COMPANY with the given status. */
 const assigned = (status: string, factoryDeleted: boolean, updateError: DbError = null) => fakeClient((q) => {
   if (q.table === 'client_companies') return archived(factoryDeleted)

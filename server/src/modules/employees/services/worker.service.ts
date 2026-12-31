@@ -1187,11 +1187,8 @@ export class WorkerService {
       .single()
 
     if (depError) {
-      // Rollback WITHOUT a hard delete (US-3.11 AC1: never destroy historical
-      // worker records). The employee row is marked Inactive so a failed
-      // creation attempt leaves a traceable, read-only audit record instead
-      // of silently disappearing; the audit trail keeps the full picture.
-      await client.from('profiles').update({ status: 'Inactive' }).eq('id', profileId)
+      // No profile is touched here: `profileId` is the acting HR user, so setting it
+      // Inactive would lock them out of their own account (SCRUM-27).
       throw deploymentError(depError)
     }
 
