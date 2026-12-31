@@ -9,7 +9,7 @@ export const correctStaffRecord = asyncHandler(async (req, res) => {
   if (req.role !== 'HR Staff' || !req.hrProfileId) return sendError(res, 'Staff access required.', 403, 'FORBIDDEN')
   const patch = staffRecordPatch.safeParse(req.body)
   if (!z.uuid().safeParse(req.params.id).success || !patch.success) {
-    return sendError(res, 'Check the changed fields, dates and government ID formats.', 400, 'VALIDATION_ERROR')
+    return sendError(res, 'Check the changed fields, names, dates and government ID formats.', 400, 'VALIDATION_ERROR')
   }
   const { error } = await getSupabaseAdmin().rpc('correct_staff_record', {
     p_employee: req.params.id, p_actor: req.hrProfileId, p_patch: patch.data, p_ip: getRequestIp(req) ?? null,
