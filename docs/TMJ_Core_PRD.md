@@ -237,7 +237,7 @@ These significantly improve the experience but the core workflow functions witho
 - Document versioning — retain prior versions when a document is re-uploaded or renewed.
 - File type/size validation on document upload (PDF/JPG/PNG, size limits).
 - Data validation rules for government ID number formats (SSS/PhilHealth/Pag-IBIG) and duplicate-worker detection.
-- Person-name validation (SCRUM-28, 2026-12-19): every server endpoint that writes a profile first, middle or last name (My Account, HR account create/edit, application submit, application review correction, HR Staff record correction, Excel worker import) accepts only letters, spaces, periods, apostrophes and hyphens, and returns 400 (or a row error for the import) otherwise. Applicant self-signup sends names straight to Supabase Auth and is not covered by this rule.
+- Person-name validation (SCRUM-28, 2026-12-19): every server endpoint that writes a profile first, middle or last name (My Account, HR account create/edit, application submit, application review correction, HR Staff record correction, Excel worker import) accepts only letters, spaces, periods, apostrophes and hyphens, and returns 400 (or a row error for the import) otherwise. The applicant signup form applies the same rule in the browser; signup itself goes straight to Supabase Auth, so names from Facebook login or a direct API call are checked only when the application is submitted.
 - Escalation rules — auto-escalate an unresolved compliance alert to HR Manager after a configurable number of days.
 - Export to Excel/PDF for worker lists, compliance reports, and analytics views.
 - Printable compliance checklist per worker for physical filing alongside government submissions.
