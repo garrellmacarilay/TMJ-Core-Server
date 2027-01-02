@@ -5,7 +5,7 @@
 //
 // Covers:
 //  1. No hard deletes: source scan proves the employees module never calls
-//     .delete() on worker tables; archive is a soft-update (profile Inactive).
+//     .delete() on worker tables; archive is a soft-update (employees.archived_at).
 //  2. Audit writes are attributed: every writeAuditLog call site passes the
 //     caller's access token (RLS-enforced insert — verified live: anon
 //     inserts are rejected 42501).
@@ -29,12 +29,13 @@ const hrController = readFileSync(join(root, 'src/modules/employees/controllers/
 assert.ok(!/from\('employees'\)[\s\S]{0,80}\.delete\(/.test(workerService), 'employees hard delete found in worker.service.ts')
 assert.ok(!/from\('deployment'\)[\s\S]{0,80}\.delete\(/.test(workerService), 'deployment hard delete found in worker.service.ts')
 assert.ok(!/\.delete\(/.test(hrController), 'delete call found in hr.controller.ts')
-// The archive path must be the soft-delete (profile Inactive), not a DELETE.
-assert.ok(workerService.includes("update({ status: 'Inactive' })"), 'archive does not mark profile Inactive')
+// The archive path must be the soft-delete (employees.archived_at), not a DELETE.
+assert.ok(workerService.includes('update({ archived_at: archivedAt,'), 'archive does not set employees.archived_at')
 // The create-flow rollback must NOT hard-delete the just-created employee.
 const createBlock = workerService.split('async createDeploymentRecord')[1]?.split('async updateDeploymentRecord')[0] ?? ''
 assert.ok(!createBlock.includes('.delete('), 'create flow still hard-deletes on rollback')
-assert.ok(createBlock.includes("update({ status: 'Inactive' })"), 'create rollback does not soft-mark Inactive')
+// SCRUM-27: the only profile in scope is the acting HR user, so a failed create must not write to profiles.
+assert.ok(!createBlock.includes("from('profiles')"), 'create flow writes to the acting HR user profile')
 console.log('1. no hard deletes of worker records (source scan) OK')
 
 // --- 2. Every mutating HR route attributes its audit write ------------------
